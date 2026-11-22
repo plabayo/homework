@@ -1828,6 +1828,12 @@
 .fc-print-row.is-wide .print-write-line {
     flex: 1 1 8rem;
 }
+.fc-print-row.is-wide .print-write-line.is-long {
+    flex-basis: 100%;
+}
+.print-fill-list li:has(.is-long) {
+    column-span: all;
+}
 /* A fill-in grid takes the full width, its words in two columns. */
 .print-item:has(.print-fill-list) {
     grid-column: 1 / -1;

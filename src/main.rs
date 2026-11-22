@@ -174,10 +174,17 @@ async fn spawn_service_https(
     }
     .with_alpn_http_auto();
 
+    let h3_server = HttpServer::new_http3(weak_scope.clone());
     let h3_endpoint = match cfg.h3 {
-        Some(h3_bind) => {
-            Some(bind_http3(h3_bind, &tls_server_config, cfg.h3_mtu_upper_bound).await?)
-        }
+        Some(h3_bind) => Some(
+            bind_http3(
+                h3_bind,
+                &tls_server_config,
+                h3_server.http3(),
+                cfg.h3_mtu_upper_bound,
+            )
+            .await?,
+        ),
         None => None,
     };
     // Browsers always start over TCP; `Alt-Svc` tells them HTTP/3 is on
@@ -205,7 +212,7 @@ async fn spawn_service_https(
     if let Some(endpoint) = h3_endpoint.clone() {
         // The TCP stack caps request bodies at the connection; QUIC has no
         // such layer, so cap them per request instead.
-        let h3_server = HttpServer::new_http3(weak_scope.clone())
+        let h3_server = h3_server
             .service(RequestBodyLimitLayer::new(REQUEST_BODY_LIMIT).into_layer(svc.clone()));
         let local_addr = endpoint.local_addr().context("HTTP/3 endpoint address")?;
         let h3_scope = weak_scope.clone();
@@ -249,13 +256,14 @@ async fn spawn_service_https(
 async fn bind_http3(
     interface: SocketAddress,
     tls: &TlsServerConfig,
+    http3: &Http3Config,
     mtu_upper_bound: Option<u16>,
 ) -> Result<Endpoint, BoxError> {
     let tls = tls
         .clone()
         .with_alpn([ApplicationProtocol::HTTP_3].into_iter().collect());
     let mut transport = TransportConfig::default();
-    Http3Config::default()
+    http3
         .configure_transport(&mut transport)
         .context("HTTP/3 transport limits")?;
     if let Some(upper_bound) = mtu_upper_bound {
@@ -264,8 +272,10 @@ async fn bind_http3(
     }
     let mut config = ServerConfig::try_from_rama_tls_with_provider(
         &tls,
-        TlsOptions::default(),
-        &BoringTlsProvider,
+        TlsOptions::default()
+            .with_early_data(true)
+            .with_early_data_context(http3.early_data_context()?),
+        &BoringTlsProvider::new(),
     )
     .context("QUIC TLS server config")?;
     config.set_transport_config(Arc::new(transport));

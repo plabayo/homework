@@ -8,7 +8,7 @@
 import assert from "node:assert";
 import { test } from "node:test";
 
-import { cardSheets } from "./harness.mjs";
+import { cardSheets, exerciseSpec } from "./harness.mjs";
 
 const cards = (count) => Array.from({ length: count }, (_, i) => `c${i + 1}`);
 
@@ -34,4 +34,34 @@ test("cardSheets: twelve cards per sheet, the last one padded with empty slots",
 
 test("cardSheets: no cards, no sheets", () => {
     assert.deepEqual(cardSheets([]), []);
+});
+
+function renderTestCard(question) {
+    const root = {};
+    exerciseSpec.renderPrint(question, root, { index: 0, deck: [question] });
+    return root.innerHTML;
+}
+
+test("a test reserves handwriting space for the side the child must write", () => {
+    const sentence = "Het kompas wijst naar het noorden.";
+    const short = renderTestCard({ kind: "two-sided", front: sentence, back: "noord" });
+    assert.doesNotMatch(short, /is-wide/);
+    const reversed = renderTestCard({ kind: "two-sided", front: "noord", back: sentence });
+    assert.match(reversed, /is-wide/);
+    assert.equal(reversed.match(/print-write-line/g).length, 1);
+    assert.ok(!reversed.includes(sentence));
+});
+
+test("optional answers reserve room for the longest choice without counting its lines as answers", () => {
+    const sentence = "De naald van het kompas wijst altijd naar het magnetische noorden.";
+    for (const question of [
+        { kind: "multi-part", front: "Kompas", allParts: ["noord", sentence], partsRequired: 1 },
+        { kind: "image", wikimedia: "Kompas.jpg", back: "noord", parts: ["noord", sentence] },
+    ]) {
+        const html = renderTestCard(question);
+        assert.match(html, /is-wide/);
+        assert.equal(html.match(/print-write-line is-long/g).length, 2);
+        assert.doesNotMatch(html, /antwoorden/);
+        assert.ok(!html.includes(sentence));
+    }
 });

@@ -223,7 +223,8 @@ async fn print_sheet_flashcard_test_from_several_decks() -> TestResult<()> {
         localStorage.setItem('homework_flashcard_decks', JSON.stringify([
             {id:'fr',name:'Frans',mode:'two-sided',bidirectional:true,cards:words,createdAt:1},
             {id:'flags',name:'Vlaggen',mode:'two-sided',cards:[
-                {front:'België',back:'zwart',parts:['zwart','geel','rood']}],createdAt:2}
+                {front:'België',back:'zwart',parts:['zwart','geel','rood']},
+                {front:'Kompas',back:'De naald van het kompas wijst altijd naar het magnetische noorden.'}],createdAt:2}
         ]));
     "#,
             vec![],
@@ -237,7 +238,7 @@ async fn print_sheet_flashcard_test_from_several_decks() -> TestResult<()> {
     wait_for_text(driver, ".fc-selection-count", "2 decks", TIMEOUT).await?;
     click(driver, "#button-print").await?;
 
-    wait_for_css_count(driver, "#print-sheet .fc-print-row", 41, TIMEOUT).await?;
+    wait_for_css_count(driver, "#print-sheet .fc-print-row", 42, TIMEOUT).await?;
     wait_for_text(
         driver,
         "#print-sheet .print-title",
@@ -266,13 +267,24 @@ async fn print_sheet_flashcard_test_from_several_decks() -> TestResult<()> {
     // Several answers take the whole width, one line each, side by side.
     let wide = driver
         .execute(
-            "const row = document.querySelector('#print-sheet .fc-print-row.is-wide');
+            "const row = document.querySelector('#print-sheet .fc-print-row:has(.fc-print-hint)');
              const lines = [...row.querySelectorAll('.print-write-line')].map(l => l.getBoundingClientRect().top);
              return [row.closest('.print-item').offsetWidth === row.closest('.print-items').clientWidth, lines.length, new Set(lines).size];",
             vec![],
         )
         .await?;
     assert_eq!(wide.json(), &serde_json::json!([true, 3, 1]));
+
+    let sentence = driver
+        .execute(
+            "const row = document.querySelector('#print-sheet .fc-print-row:has(.is-long)');
+             const lines = [...row.querySelectorAll('.print-write-line')];
+             return [row.closest('.print-item').offsetWidth === row.closest('.print-items').clientWidth,
+                     lines.length, lines[1].offsetTop > lines[0].offsetTop];",
+            vec![],
+        )
+        .await?;
+    assert_eq!(sentence.json(), &serde_json::json!([true, 2, true]));
 
     driver.clone().quit().await?;
     Ok(())

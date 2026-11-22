@@ -311,9 +311,9 @@ dependencies = [
 
 [[package]]
 name = "brotli"
-version = "9.1.1"
+version = "9.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "627b7cfb0578f0eafce087a90fcd40add1231900b69e4d4de2d456260a4f5d81"
+checksum = "9071f285ed78f04f37d675abaaef5de7689e2f30a216c8dc6795465d81910a13"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
@@ -322,9 +322,9 @@ dependencies = [
 
 [[package]]
 name = "brotli-decompressor"
-version = "6.3.1"
+version = "6.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75c74c9c51b9140663e196b5fb88bc94c334d7a497c8311cb759d8557874747f"
+checksum = "cc031cd87c6529082b0b65c604e86af0ed7744841b17ccfe60b1e31fa606179e"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
@@ -344,18 +344,18 @@ checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
 
 [[package]]
 name = "bytes"
-version = "1.12.1"
+version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
+checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "cc"
-version = "1.11.2"
+version = "1.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33ef9e3e8154a45c7a95cff4c1299702106ad94062d7bb85fdc5d3a5afd91d45"
+checksum = "02f0e023adb368345ce0ca6cdfc0f24a06554468d0e8503e14a0841de79bfa69"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -408,9 +408,9 @@ dependencies = [
 
 [[package]]
 name = "clap"
-version = "4.6.7"
+version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa8876b300ab35ba921adea3dfd70157a46249b33f95c9084ae5709785478946"
+checksum = "844c5c0b65be192cb68d570cca1b21a6444431d24e39c084dc0336177015337c"
 dependencies = [
  "clap_builder",
  "clap_derive",
@@ -430,9 +430,9 @@ dependencies = [
 
 [[package]]
 name = "clap_derive"
-version = "4.6.7"
+version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9c751b79415d4e559e3d1fcf128e09e720eb673a06d26cf6f392d37d75b66e0"
+checksum = "b4c174f11f949b9ca8c60580925e282b9cbd5454750e506f08648b2038080cd7"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -442,9 +442,9 @@ dependencies = [
 
 [[package]]
 name = "clap_lex"
-version = "1.1.1"
+version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
+checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
 name = "cmake"
@@ -479,9 +479,9 @@ dependencies = [
 
 [[package]]
 name = "compression-codecs"
-version = "0.4.47"
+version = "0.4.48"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84f840cff84d10085260e460023934d0af699e71212b09b2a41452e8bd9cda43"
+checksum = "5e41632c2efd201c62f1432f7cbee121b97878eab579da9d85676573d1fd33b9"
 dependencies = [
  "brotli",
  "compression-core",
@@ -811,9 +811,9 @@ dependencies = [
 
 [[package]]
 name = "filetime"
-version = "0.2.29"
+version = "0.2.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c287a33c7f0a620c38e641e7f60827713987b3c0f26e8ddc9462cc69cf75759"
+checksum = "e1255e7a9f1902190d4c10a75f2f7f495d3d3ce13e9ba26e6c48683a0f4dbed7"
 dependencies = [
  "cfg-if",
  "libc",
@@ -902,9 +902,9 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 
 [[package]]
 name = "form_urlencoded"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
 ]
@@ -1080,9 +1080,9 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
-version = "0.17.1"
+version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "heck"
@@ -1161,12 +1161,6 @@ name = "httparse"
 version = "1.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
-
-[[package]]
-name = "httpdate"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
 
 [[package]]
 name = "hybrid-array"
@@ -1352,7 +1346,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
- "hashbrown 0.17.1",
+ "hashbrown 0.17.2",
 ]
 
 [[package]]
@@ -1366,9 +1360,9 @@ dependencies = [
 
 [[package]]
 name = "iri-string"
-version = "0.7.14"
+version = "0.7.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1663ee7d8cf2900cc1414b1e1eec9f348d6eaa3bcab07579f4726a4b8499f447"
+checksum = "5c7e416dac88ecbabfd77afe2078006bd868aef4b90ef85aedbcb52fa1c7ba13"
 dependencies = [
  "memchr",
  "serde",
@@ -1426,9 +1420,9 @@ dependencies = [
 
 [[package]]
 name = "jiff"
-version = "0.2.43"
+version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26699905cc795a23e3949585cc7ba3ee8ade090872a27e4316304a777297894a"
+checksum = "c5e77cbfb9fff4798e283c2d69dff39fc2c45e7da017e5ce95b654e46ea41236"
 dependencies = [
  "jiff-core",
  "jiff-static",
@@ -1440,23 +1434,23 @@ dependencies = [
 
 [[package]]
 name = "jiff-core"
-version = "0.1.5"
+version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ffe6854081f5ac0a3046a9b223729ccd7a20b1e0e8277e44dc0660eedf67dfe2"
+checksum = "b6b46a105a9874634dd96231021526bf24ca04955a5998c59a9c7666e634b7b8"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "jiff-static"
-version = "0.2.43"
+version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b4ff49b2887190c760b86207b55cdcaabbdecaf7a0660d68aa2ed6f652abf0a"
+checksum = "e9067a0b23e5be3147d56b2dcf652b18e6b1364caca93fb157653b6fbcab23a9"
 dependencies = [
  "jiff-core",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -1759,9 +1753,9 @@ dependencies = [
 
 [[package]]
 name = "nix"
-version = "0.31.3"
+version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf20d2fde8ff38632c426f1165ed7436270b44f199fc55284c38276f9db47c3d"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
 dependencies = [
  "bitflags",
  "cfg-if",
@@ -1998,9 +1992,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
 
 [[package]]
 name = "pkg-config"
@@ -2192,9 +2186,9 @@ checksum = "263a3f48f01e7309e857138bd47f785585b4a005e8e56c6d2824ce91195999c3"
 
 [[package]]
 name = "psl"
-version = "2.1.254"
+version = "2.1.261"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb958e602bc5c9e07a3bdb78ce240402a490cd08f01e51deacfe637ed903d743"
+checksum = "3058f918351d1ee290ff4e70243e419b33269dcb83bc8cd46c5afa8a97a90012"
 dependencies = [
  "psl-types",
 ]
@@ -2245,7 +2239,7 @@ dependencies = [
  "bytes",
  "getrandom 0.4.3",
  "lru-slab",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rand_pcg",
  "ring",
  "rustc-hash",
@@ -2306,7 +2300,7 @@ dependencies = [
 [[package]]
 name = "rama"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "base64",
@@ -2345,9 +2339,9 @@ dependencies = [
 
 [[package]]
 name = "rama-boring"
-version = "0.7.0"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28b76d879a3b561760d7463249c8a38ba0296c4aceeb716e7a31cbe3f55b5459"
+checksum = "bd02e0b963c75d91700e50d9640928ba14033d072b5ca9bb173616739a56a497"
 dependencies = [
  "bitflags",
  "foreign-types",
@@ -2358,9 +2352,9 @@ dependencies = [
 
 [[package]]
 name = "rama-boring-sys"
-version = "0.7.0"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef678124c4b9f6bee7238537229f25636a57cd669c612beb03c44c96aa3d9b67"
+checksum = "d10c0a84abbc809acc06a0c314faef4458d777eafe08743e64fda1e0299dd1a6"
 dependencies = [
  "bindgen",
  "cmake",
@@ -2370,9 +2364,9 @@ dependencies = [
 
 [[package]]
 name = "rama-boring-tokio"
-version = "0.7.0"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "046f607508f4fc227a319d896f6f453b5ab2f281adc4736e3400366e5fed2e15"
+checksum = "4050a4b4fbbd3758be341fe53adef15c38986d64512c701c24a294475582814f"
 dependencies = [
  "rama-boring",
  "rama-boring-sys",
@@ -2382,7 +2376,7 @@ dependencies = [
 [[package]]
 name = "rama-core"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "asynk-strim",
@@ -2397,7 +2391,7 @@ dependencies = [
  "rama-error",
  "rama-macros",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "slab",
@@ -2413,7 +2407,7 @@ dependencies = [
 [[package]]
 name = "rama-crypto"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "base64",
@@ -2426,7 +2420,7 @@ dependencies = [
  "rama-core",
  "rama-net",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rustls-pki-types",
  "schannel",
  "security-framework",
@@ -2434,16 +2428,18 @@ dependencies = [
  "serde_json",
  "sha2",
  "time",
+ "tokio",
  "webpki-root-certs",
  "windows-sys 0.61.2",
  "x509-parser",
  "yasna",
+ "zeroize",
 ]
 
 [[package]]
 name = "rama-dns"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2457,7 +2453,7 @@ dependencies = [
  "rama-net",
  "rama-unix",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "tokio",
@@ -2467,12 +2463,15 @@ dependencies = [
 [[package]]
 name = "rama-error"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
+dependencies = [
+ "tokio",
+]
 
 [[package]]
 name = "rama-fastcgi"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "rama-core",
  "rama-http-types",
@@ -2485,7 +2484,7 @@ dependencies = [
 [[package]]
 name = "rama-grpc"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "arc-swap",
  "base64",
@@ -2512,7 +2511,7 @@ dependencies = [
 [[package]]
 name = "rama-grpc-build"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "prettyplease",
  "proc-macro-crate",
@@ -2528,7 +2527,7 @@ dependencies = [
 [[package]]
 name = "rama-grpc-macros"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2539,7 +2538,7 @@ dependencies = [
 [[package]]
 name = "rama-haproxy"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "rama-core",
  "rama-net",
@@ -2550,7 +2549,7 @@ dependencies = [
 [[package]]
 name = "rama-http"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "async-compression",
@@ -2562,7 +2561,6 @@ dependencies = [
  "csv",
  "flate2",
  "http-range-header",
- "httpdate",
  "iri-string",
  "jiff",
  "memchr",
@@ -2573,6 +2571,7 @@ dependencies = [
  "pin-project-lite",
  "quick-xml",
  "rama-core",
+ "rama-dns",
  "rama-http-headers",
  "rama-http-macros",
  "rama-http-types",
@@ -2580,7 +2579,7 @@ dependencies = [
  "rama-net",
  "rama-tls",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rawzip",
  "serde",
  "serde_html_form",
@@ -2592,7 +2591,7 @@ dependencies = [
 [[package]]
 name = "rama-http-backend"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "parking_lot 0.13.0",
  "pin-project-lite",
@@ -2615,13 +2614,12 @@ dependencies = [
 [[package]]
 name = "rama-http-core"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "atomic-waker",
  "futures-channel",
  "httparse",
- "httpdate",
  "indexmap",
  "itoa",
  "parking_lot 0.13.0",
@@ -2642,19 +2640,18 @@ dependencies = [
 [[package]]
 name = "rama-http-headers"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "base64",
  "const_format",
- "httpdate",
  "jiff",
  "rama-core",
  "rama-http-types",
  "rama-macros",
  "rama-net",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "sha1",
 ]
@@ -2662,7 +2659,7 @@ dependencies = [
 [[package]]
 name = "rama-http-hyperium"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "http",
  "http-body",
@@ -2675,7 +2672,7 @@ dependencies = [
 [[package]]
 name = "rama-http-macros"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -2686,10 +2683,9 @@ dependencies = [
 [[package]]
 name = "rama-http-types"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "bytes",
- "const_format",
  "fnv",
  "futures-core",
  "httparse",
@@ -2706,7 +2702,7 @@ dependencies = [
  "rama-quic-proto",
  "rama-tls",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "sha2",
@@ -2717,9 +2713,8 @@ dependencies = [
 [[package]]
 name = "rama-icap"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
- "httpdate",
  "itoa",
  "parking_lot 0.13.0",
  "rama-core",
@@ -2733,7 +2728,7 @@ dependencies = [
 [[package]]
 name = "rama-json"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "itoa",
  "rama-utils",
@@ -2745,7 +2740,7 @@ dependencies = [
 [[package]]
 name = "rama-macros"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -2756,7 +2751,7 @@ dependencies = [
 [[package]]
 name = "rama-masque"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2775,7 +2770,7 @@ dependencies = [
 [[package]]
 name = "rama-net"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2815,7 +2810,7 @@ dependencies = [
 [[package]]
 name = "rama-quic"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "fastbloom",
@@ -2831,7 +2826,7 @@ dependencies = [
  "rama-tls-boring",
  "rama-udp",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rand_pcg",
  "rustc-hash",
  "serde",
@@ -2844,19 +2839,19 @@ dependencies = [
 [[package]]
 name = "rama-quic-proto"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "rama-core",
  "rama-tls",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
 ]
 
 [[package]]
 name = "rama-socks5"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "byteorder",
  "rama-core",
@@ -2871,7 +2866,7 @@ dependencies = [
 [[package]]
 name = "rama-tcp"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "libc",
  "parking_lot 0.13.0",
@@ -2879,7 +2874,7 @@ dependencies = [
  "rama-core",
  "rama-net",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "tokio",
  "windows-sys 0.61.2",
 ]
@@ -2887,9 +2882,10 @@ dependencies = [
 [[package]]
 name = "rama-tls"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
+ "arc-swap",
  "base64",
  "bytes",
  "flume",
@@ -2900,6 +2896,7 @@ dependencies = [
  "pin-project-lite",
  "rama-core",
  "rama-crypto",
+ "rama-dns",
  "rama-net",
  "rama-utils",
  "serde",
@@ -2911,9 +2908,11 @@ dependencies = [
 [[package]]
 name = "rama-tls-boring"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
+ "arc-swap",
+ "base64",
  "brotli",
  "flate2",
  "itertools 0.15.0",
@@ -2927,6 +2926,8 @@ dependencies = [
  "rama-net",
  "rama-tls",
  "rama-utils",
+ "serde",
+ "serde_json",
  "tokio",
  "zstd",
 ]
@@ -2934,7 +2935,7 @@ dependencies = [
 [[package]]
 name = "rama-tls-rustls"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "moka",
  "pin-project-lite",
@@ -2953,7 +2954,7 @@ dependencies = [
 [[package]]
 name = "rama-tower"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "http",
  "http-body",
@@ -2968,7 +2969,7 @@ dependencies = [
 [[package]]
 name = "rama-ua"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "chacha20",
@@ -2978,7 +2979,7 @@ dependencies = [
  "rama-quic-proto",
  "rama-tls",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "serde_html_form",
  "serde_json",
@@ -2988,7 +2989,7 @@ dependencies = [
 [[package]]
 name = "rama-udp"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "ahash",
  "libc",
@@ -3004,7 +3005,7 @@ dependencies = [
 [[package]]
 name = "rama-unix"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "libc",
  "pin-project-lite",
@@ -3017,7 +3018,7 @@ dependencies = [
 [[package]]
 name = "rama-utils"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "atomic-waker",
  "base64",
@@ -3038,14 +3039,14 @@ dependencies = [
 [[package]]
 name = "rama-ws"
 version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#69aba741363cb5dc4f5a326b04a4d7bbdd3c07d0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#bbb15f2e1f7c9a832c7381ddd9f98aba08fff948"
 dependencies = [
  "flate2",
  "rama-core",
  "rama-http",
  "rama-net",
  "rama-utils",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "tokio",
 ]
@@ -3062,9 +3063,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.3"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
+checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
 dependencies = [
  "chacha20",
  "getrandom 0.4.3",
@@ -3098,18 +3099,18 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "rand_pcg"
-version = "0.10.2"
+version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "caa0f4137e1c0a72f4c651489402276c8e8e1cf081f3b0ba156d2cbeef09e86a"
+checksum = "eb95882a1e14462c69aea9984bb261293ccfe6022ef8de0eda18bd5afb0052df"
 dependencies = [
  "rand_core 0.10.1",
 ]
 
 [[package]]
 name = "rawzip"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac9999039f74cd73c03158cddfe4362991703c74efe5ce5c8073026f80a5e48c"
+checksum = "ebe3170012078772481d436f07d89252ed3334a1173de1ea99247459a2931313"
 
 [[package]]
 name = "redox_syscall"
@@ -3141,9 +3142,9 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "1.13.1"
+version = "1.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d"
+checksum = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
 dependencies = [
  "aho-corasick",
  "memchr",
@@ -3153,9 +3154,9 @@ dependencies = [
 
 [[package]]
 name = "regex-automata"
-version = "0.4.18"
+version = "0.4.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2"
+checksum = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158"
 dependencies = [
  "aho-corasick",
  "memchr",
@@ -3164,9 +3165,9 @@ dependencies = [
 
 [[package]]
 name = "regex-syntax"
-version = "0.8.11"
+version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reqwest"
@@ -3558,9 +3559,9 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "smallvec"
-version = "1.16.5"
+version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "149309498a5f7334b12ddae0cad8aba81ce785fe91755068867e017cf98fee46"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 dependencies = [
  "serde",
 ]
@@ -3905,9 +3906,9 @@ dependencies = [
 
 [[package]]
 name = "toml_edit"
-version = "0.25.19+spec-1.1.0"
+version = "0.25.20+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dd43688c4858d7264ae1cf9a9f874a67c3feb74a883b1cd7bebd6a4ea8307218"
+checksum = "e76360e201d6dbd6583e17795ba71a88f47365a9139c8450a7979c32303b8e73"
 dependencies = [
  "indexmap",
  "toml_datetime",
@@ -3917,9 +3918,9 @@ dependencies = [
 
 [[package]]
 name = "toml_parser"
-version = "1.1.5+spec-1.1.0"
+version = "1.1.6+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "baa693a8032d7e1cada7d0041e96126df243179ff061456783ac7f12bda4744c"
+checksum = "e6769c452d71ba30696c6b37770c439a9cc9110f47f7d5cdbeda79840ef5ea31"
 dependencies = [
  "winnow",
 ]
@@ -4117,9 +4118,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
 name = "url"
-version = "2.5.8"
+version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
 dependencies = [
  "form_urlencoded",
  "idna",
@@ -4150,9 +4151,9 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
-version = "1.29.2"
+version = "1.29.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bed99139f7dac9b5cfe5f17be4d66dc7079a34dee1d74bcc77217119240e267c"
+checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
  "getrandom 0.4.3",
  "js-sys",
@@ -4173,9 +4174,9 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "vergen"
-version = "10.0.3"
+version = "10.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7081a999aada4e01c8ee04d32254e021e317dd051a250169305fbf2acf21824"
+checksum = "f46299131ce897c3740a03d2ee49ef3e977e21e355a6d3885f9eae22e5d62bf2"
 dependencies = [
  "anyhow",
  "bon",
@@ -4186,9 +4187,9 @@ dependencies = [
 
 [[package]]
 name = "vergen-gitcl"
-version = "10.0.3"
+version = "10.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55d813ef078c9e739ebe9a121b8319964e1a03cc9e3d2fe30c6cf812d4c57289"
+checksum = "b687a85788cc84e6c1c04dc31f09646da57ca91d93c1acb309b3955199851383"
 dependencies = [
  "anyhow",
  "bon",
@@ -4200,9 +4201,9 @@ dependencies = [
 
 [[package]]
 name = "vergen-lib"
-version = "10.0.3"
+version = "10.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1343066736be577e40cf72914ecd68b369f7033ce0f7db6b25a6d6f7fbb3ed70"
+checksum = "8e12cbbddb1486ac56915be42972cd30a273e3872d9f98ac9fdb6ac41115f7d5"
 dependencies = [
  "anyhow",
  "bon",
@@ -4217,9 +4218,9 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "walkdir"
-version = "2.5.0"
+version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b"
+checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
 dependencies = [
  "same-file",
  "winapi-util",
@@ -4566,18 +4567,18 @@ dependencies = [
 
 [[package]]
 name = "zerocopy"
-version = "0.8.63"
+version = "0.8.64"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5fe1f8f1b06191a00962174c61aa5005e0bb391a6d80d07e24d115c01a92ed8"
+checksum = "ed43f3060383c64b000f3c630550aebdfa9d3b76d48de32390483dd2cc7e0865"
 dependencies = [
  "zerocopy-derive",
 ]
 
 [[package]]
 name = "zerocopy-derive"
-version = "0.8.63"
+version = "0.8.64"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "863ad3ac83293fb4d740aedbfdc9240dd8d1a50c1099acd76ce80ce7c7230c7f"
+checksum = "a5cbd820fe3e35fb38c83b6dc7e6b1618bc46e0cd10073ae94e8d52dc468d8b9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4607,10 +4608,11 @@ dependencies = [
 
 [[package]]
 name = "zeroize"
-version = "1.9.1"
+version = "1.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 dependencies = [
+ "serde",
  "zeroize_derive",
 ]
 
@@ -4660,9 +4662,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.5.1"
+version = "9.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3476fd497ac8af5b1ec7b51acab7bef380f7e8dd8e0487595bafd839417a302"
+checksum = "a9534624d547e3f516ecde0ed9a70d37788f01d340efcfdd03bf3ea8e163c1d0"
 dependencies = [
  "constant_time_eq",
  "crc32fast",

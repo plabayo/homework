@@ -21,6 +21,8 @@ use rama::{
         header::ALT_SVC,
         service::client::HttpClientExt as _,
     },
+    net::{address::SocketAddress, tls::ApplicationProtocol},
+    quic::{ClientConfig, Endpoint, tls::TlsOptions},
     tls::client::{ServerVerifyMode, TlsClientConfig},
 };
 use support::app::TestApp;
@@ -83,5 +85,32 @@ async fn https_advertises_and_serves_http3() -> TestResult<()> {
         "not the home page: {html:.200}"
     );
 
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn quic_accepts_zero_rtt_on_a_resumed_connection() -> TestResult<()> {
+    let app = TestApp::spawn_https_h3()?;
+    let tls = TlsClientConfig::new()
+        .with_server_verify(ServerVerifyMode::Disable)
+        .with_alpn([ApplicationProtocol::HTTP_3].into_iter().collect());
+    let mut endpoint = Endpoint::build(WeakScope::detached())
+        .bind_address(SocketAddress::local_ipv4(0))
+        .await?;
+    endpoint.set_default_client_config(ClientConfig::try_from_rama_tls(
+        &tls,
+        TlsOptions::default().with_early_data(true),
+    )?);
+    let peer = ([127, 0, 0, 1], app.port()).into();
+    let first = tokio::time::timeout(TIMEOUT, endpoint.connect(peer, "localhost")?).await??;
+    // HTTP/3's first control stream follows the TLS session ticket.
+    let _control = tokio::time::timeout(TIMEOUT, first.accept_uni()).await??;
+    first.close(0u32, b"reconnect");
+
+    let (_resumed, accepted) = endpoint
+        .connect(peer, "localhost")?
+        .into_0rtt()
+        .map_err(|_| "server did not issue an early-data ticket")?;
+    assert!(tokio::time::timeout(TIMEOUT, accepted).await??);
     Ok(())
 }

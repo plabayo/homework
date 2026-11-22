@@ -3373,7 +3373,18 @@ function loadPrintImages() {
     }
 }
 
-// A test row: the shown side, and a line per answer to write.
+// Approximate a child's handwriting on the A4 sheet: the answer area is
+// about 5 cm in a two-column row and 14 cm in a full-width row.
+const PRINT_COLUMN_CHARS = 16;
+const PRINT_ROW_CHARS = 46;
+
+function writingLines(length) {
+    const wide = length > PRINT_COLUMN_CHARS;
+    const line = `<span class="print-write-line${wide ? " is-long" : ""}"></span>`;
+    return line.repeat(Math.max(1, Math.ceil(length / PRINT_ROW_CHARS)));
+}
+
+// A test row: the shown side, and enough ruled space for each required answer.
 function renderPrintCard(q, root, { index, deck }) {
     setTimeout(loadPrintImages, 0);
     if (q.kind === "fill-in") {
@@ -3382,7 +3393,7 @@ function renderPrintCard(q, root, { index, deck }) {
         const blanks = fillInState(q).blankIndices;
         const rows = q.allCards
             .map((card, i) =>
-                blanks.includes(i) ? '<li><span class="print-write-line"></span></li>' : `<li>${escapeHtml(card)}</li>`,
+                blanks.includes(i) ? `<li>${writingLines([...card].length)}</li>` : `<li>${escapeHtml(card)}</li>`,
             )
             .join("");
         // A long list continues over the next pages (data-print-split).
@@ -3393,13 +3404,19 @@ function renderPrintCard(q, root, { index, deck }) {
     // No deck name per row: the sheet's title already names every deck. Which
     // side a two-way card shows was drawn when the question was made.
     const shown = q.kind === "image" ? printImageHtml(q.wikimedia, "fc-print-image") : escapeHtml(q.front);
-    const lines = q.kind === "multi-part" ? Math.max(1, q.partsRequired) : 1;
-    const hint = lines > 1 ? `<span class="fc-print-hint">${lines} antwoorden</span>` : "";
-    // A card with several answers takes the full width, its lines side by
-    // side, so it stays one row high and leaves its neighbour compact.
-    root.innerHTML = `<div class="fc-print-row${lines > 1 ? " is-wide" : ""}">
+    const required = q.kind === "multi-part" ? q.partsRequired : 1;
+    const candidates = q.kind === "multi-part" ? q.allParts : expectedCandidates(q);
+    // In partial mode any subset can be correct. Leave room for the longest
+    // possible selection without revealing the answers on the test.
+    const lengths = candidates
+        .map((answer) => [...answer.trim()].length)
+        .sort((a, b) => b - a)
+        .slice(0, required);
+    const wide = required > 1 || lengths[0] > PRINT_COLUMN_CHARS;
+    const hint = required > 1 ? `<span class="fc-print-hint">${required} antwoorden</span>` : "";
+    root.innerHTML = `<div class="fc-print-row${wide ? " is-wide" : ""}">
         <div class="fc-print-front">${shown}${hint}</div>
-        <div class="fc-print-answer">${'<span class="print-write-line"></span>'.repeat(lines)}</div>
+        <div class="fc-print-answer">${lengths.map(writingLines).join("")}</div>
     </div>`;
 }
 
