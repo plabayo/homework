@@ -15,11 +15,8 @@ use std::time::Duration;
 use rama::{
     graceful::WeakScope,
     http::{
-        Body, StatusCode, Version,
-        body::util::BodyExt as _,
-        client::{EasyHttpConnectorBuilder, Http3Connector},
-        header::ALT_SVC,
-        service::client::HttpClientExt as _,
+        Body, StatusCode, Version, body::util::BodyExt as _, client::EasyHttpConnectorBuilder,
+        header::ALT_SVC, service::client::HttpClientExt as _,
     },
     net::{address::SocketAddress, tls::ApplicationProtocol},
     quic::{ClientConfig, Endpoint, tls::TlsOptions},
@@ -38,20 +35,15 @@ async fn https_advertises_and_serves_http3() -> TestResult<()> {
 
     // The server's certificate is self-signed for `localhost`.
     let tls = TlsClientConfig::new().with_server_verify(ServerVerifyMode::Disable);
-    let scope = WeakScope::detached();
-    let h3 = Http3Connector::builder(scope.clone())
-        .with_tls_config(tls.clone())
-        .build()
-        .await?;
-    let client = EasyHttpConnectorBuilder::new()
+    // The default transport dials TCP and QUIC, so one client speaks both.
+    let client = EasyHttpConnectorBuilder::new(WeakScope::detached())
         .with_default_transport_connector()
         .with_default_dns_connector()
-        .without_tls_proxy_support()
         .without_proxy_support()
         .with_tls_support_using_boringssl(tls)
-        .with_default_http_connector(scope)
-        .with_http3_support(h3)
+        .with_default_http_connector()
         .with_default_connection_pool()
+        .without_https_discovery()
         .without_alt_svc()
         .build_client();
 

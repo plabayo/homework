@@ -58,13 +58,13 @@ fn init_default(default_directive: impl Into<Directive>) {
 }
 
 fn init_structured(default_directive: impl Into<Directive>) -> Result<(), BoxError> {
-    let svc = EasyHttpWebClient::connector_builder()
-        .with_default_transport_connector()
+    // OTLP collectors are reached over HTTP/1.1 or HTTP/2: no QUIC leg.
+    let svc = EasyHttpWebClient::connector_builder(WeakScope::detached())
+        .with_default_tcp_connector()
         .with_default_dns_connector()
-        .without_tls_proxy_support()
         .without_proxy_support()
         .with_tls_support_using_boringssl(TlsClientConfig::default())
-        .with_default_http_connector(WeakScope::detached())
+        .with_default_http_connector()
         .with_default_connection_pool()
         .build_client();
     let exporter = OtelExporter::from_env_http(svc).context("build OTLP HTTP span exporter")?;
