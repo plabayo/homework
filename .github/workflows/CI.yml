@@ -182,9 +182,34 @@ jobs:
       - dependencies-are-sorted
       - lint-web
       - copyright-headers
+    # A deploy takes about two minutes. One that stalls (e.g. on the image
+    # push to Fly's registry) prints nothing and would otherwise sit until
+    # GitHub's six-hour limit, so each attempt is cut off and retried; the
+    # job timeout is the backstop for all attempts together.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: superfly/flyctl-actions/setup-flyctl@master
-      - run: flyctl deploy --remote-only
+      - name: deploy
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          for attempt in 1 2 3; do
+            echo "::group::flyctl deploy (attempt ${attempt}/3)"
+            status=0
+            timeout --kill-after=30s 10m flyctl deploy --remote-only || status=$?
+            echo "::endgroup::"
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+              echo "::warning::deploy attempt ${attempt}/3 stalled past 10 minutes"
+            else
+              echo "::warning::deploy attempt ${attempt}/3 failed with status ${status}"
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "::error::deploy failed after 3 attempts"
+          exit 1
