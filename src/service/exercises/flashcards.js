@@ -14,6 +14,7 @@ import {
     readPractice,
     storeImportedDeck,
 } from "@flashcards-data";
+import { openCardSearch } from "@flashcards-search";
 
 import {
     clearLeaveGuard,
@@ -1764,6 +1765,7 @@ function renderList() {
     if (hiddenDeckInput) hiddenDeckInput.value = selectedDeckId || "";
 
     let html = `<div class="deck-list-header">
+        <button type="button" class="fc-btn-new btn-lift" id="fc-search" aria-haspopup="dialog">🔎 Zoek kaarten</button>
         <a class="fc-btn-new fc-import-link" href="/extra/flashcards/import">📥 Importeer JSON</a>
         <button type="button" class="fc-btn-new btn-lift" id="fc-new-deck">＋ Nieuw deck</button>
         <button type="button" class="fc-btn-new btn-lift" id="fc-toggle-multiple" aria-pressed="${multiDeckMode}">${multiDeckMode ? "📖 Eén deck" : "📚 Meerdere decks"}</button>
@@ -1822,6 +1824,9 @@ function renderList() {
     });
     managerRoot.querySelector("#fc-new-deck")?.addEventListener("click", () => openEditor({ mode: "new" }));
 
+    managerRoot
+        .querySelector("#fc-search")
+        .addEventListener("click", () => openCardSearch(loadDecks(), selectedDeckIds(), wmDbGet));
     managerRoot.querySelector("#fc-toggle-multiple")?.addEventListener("click", toggleMultiDeckMode);
 
     // Wire up the count input enable/disable based on which radio is selected.

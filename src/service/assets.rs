@@ -90,6 +90,12 @@ pub async fn flashcards_data_js() -> impl IntoResponse {
     res
 }
 
+pub async fn flashcards_search_js() -> impl IntoResponse {
+    let mut res = Script(include_str!("assets/flashcards-search.js")).into_response();
+    res.headers_mut().typed_insert(cache_immutable());
+    res
+}
+
 pub async fn service_worker_js() -> impl IntoResponse {
     let mut res = Script(SERVICE_WORKER_JS).into_response();
     let headers = res.headers_mut();

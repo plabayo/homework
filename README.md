@@ -116,6 +116,11 @@ need to point at a non-default install. Setting `CHROMEDRIVER` to a compatible
 installed driver also avoids version-catalogue requests for every test session;
 CI installs the matching driver once and passes that path explicitly.
 
+On the flashcards page, **Zoek kaarten** searches the selected decks, a single
+deck, or the whole collection. Type words from either side or hint, including
+parts of an answer. Exact words rank first, and prefixes and small typos also
+find cards. Search and cached image previews work offline.
+
 After practising mistakes again, the results screen keeps every round under
 **Overzicht per ronde**. The latest round starts open; expand earlier rounds
 to compare their mistakes and corrections. **Toon alle oefeningen** switches

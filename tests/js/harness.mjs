@@ -23,7 +23,7 @@ const src = readFileSync(join(dir, "../../src/service/exercises/flashcards.js"),
 // Strip the @homework ES-module import — those exports are DOM-bound and not
 // needed for the pure logic under test.
 const patched = src.replace(
-    /^import\s*\{[^}]*\}\s*from\s*["']@(?:homework|flashcards-data)["'];?\s*\n/gm,
+    /^import\s*\{[^}]*\}\s*from\s*["']@(?:homework|flashcards-data|flashcards-search)["'];?\s*\n/gm,
     "// @homework import removed for pure-function testing\n",
 );
 

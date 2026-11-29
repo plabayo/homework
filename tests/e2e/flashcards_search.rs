@@ -1,0 +1,98 @@
+// Copyright (C) 2024-2026 Plabayo
+// See LICENSE in the repository root for details.
+// Source-available; non-commercial use only.
+
+use super::helpers::{
+    click, inject_deck_json, poll_until, set_input_value, wait_for_css, wait_for_text,
+};
+use super::{BrowserHarness, By, Duration, TestApp, TestResult, check_a11y};
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn flashcards_search_offline_in_selected_decks() -> TestResult<()> {
+    let mut app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    let timeout = Duration::from_secs(10);
+    driver.goto(app.url("/extra/flashcards")).await?;
+    wait_for_css(driver, "#fc-search", timeout).await?;
+    poll_until("service worker controls flashcards", timeout, || async {
+        Ok(driver
+            .execute("return !!navigator.serviceWorker.controller", vec![])
+            .await?
+            .json()
+            == true)
+    })
+    .await?;
+    inject_deck_json(
+        driver,
+        r#"{id:"verbs",name:"Werkwoorden",cards:[
+        {front:"lopen",parts:["liep","gelopen"],hintReverse:"wandelen"},
+        ...Array.from({length:50},(_,i)=>({front:"woord " + i,back:"antwoord " + i}))]}"#,
+    )
+    .await?;
+    app.stop();
+    driver.refresh().await?;
+    wait_for_css(driver, "[data-deck-id='verbs'] .deck-select-btn", timeout).await?;
+    click(driver, "[data-deck-id='verbs'] .deck-select-btn").await?;
+    click(driver, "#fc-toggle-multiple").await?;
+    click(driver, "input[data-deck-id='__example_french__']").await?;
+    click(driver, "#fc-search").await?;
+    let status = ".fc-search-dialog [role='status']";
+    wait_for_text(driver, status, "48 van 59", timeout).await?;
+    click(driver, ".fc-search-dialog [data-more]").await?;
+    wait_for_text(driver, status, "59 kaarten gevonden", timeout).await?;
+    let search = ".fc-search-dialog input";
+    set_input_value(driver, search, "wandlen gelopen").await?;
+    wait_for_text(driver, status, "1 kaart gevonden", timeout).await?;
+    wait_for_text(driver, ".fc-search-grid", "lopen", timeout).await?;
+    driver
+        .find(By::Css("[data-field] option[value='hint']"))
+        .await?
+        .click()
+        .await?;
+    wait_for_text(driver, status, "Geen kaarten", timeout).await?;
+    set_input_value(driver, search, "wandlen").await?;
+    wait_for_text(driver, status, "1 kaart gevonden", timeout).await?;
+    check_a11y(driver).await?;
+
+    // A front-only deck removes the hints filter and searches all its cards.
+    driver
+        .find(By::Css("[data-scope]"))
+        .await?
+        .send_keys("De seizoenen")
+        .await?;
+    set_input_value(driver, search, " ").await?;
+    wait_for_text(driver, status, "4 kaarten gevonden", timeout).await?;
+    assert!(
+        !driver
+            .find(By::Css("[data-field]"))
+            .await?
+            .is_displayed()
+            .await?
+    );
+    let grid = "const grid = document.querySelector('.fc-search-grid'); return getComputedStyle(grid).gridTemplateColumns.split(' ').length";
+    assert!(
+        driver
+            .execute(grid, vec![])
+            .await?
+            .json()
+            .as_u64()
+            .unwrap_or(0)
+            >= 3
+    );
+    driver.set_window_rect(0, 0, 360, 820).await?;
+    let dialog_fits = driver.execute("const d = document.querySelector('dialog[open]'); return d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().width <= innerWidth;", vec![]).await?;
+    assert_eq!(dialog_fits.json().as_bool(), Some(true));
+    assert_eq!(driver.execute(grid, vec![]).await?.json().as_u64(), Some(1));
+    click(driver, ".fc-search-dialog [data-close]").await?;
+    assert_eq!(
+        driver
+            .find_all(By::Css(".fc-deck-check input:checked"))
+            .await?
+            .len(),
+        2
+    );
+    driver.clone().quit().await?;
+    Ok(())
+}

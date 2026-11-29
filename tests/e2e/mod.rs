@@ -25,6 +25,7 @@ mod flashcards_decks;
 mod flashcards_json;
 mod flashcards_multiple;
 mod flashcards_play;
+mod flashcards_search;
 mod fraction_sense;
 mod fractions;
 mod helpers;
