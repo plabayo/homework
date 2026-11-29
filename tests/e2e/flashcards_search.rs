@@ -96,10 +96,23 @@ async fn flashcards_search_offline_in_selected_decks() -> TestResult<()> {
     click(driver, ".fc-search-dialog li:nth-child(3) button").await?;
     wait_for_text(driver, ".fc-review-face-front", "herfst", timeout).await?;
     wait_for_text(driver, ".fc-review-counter", "3 / 4", timeout).await?;
+    let card_crumb = ".fc-breadcrumb li:nth-child(3)[aria-current='page']";
+    wait_for_text(driver, card_crumb, "kaart 3", timeout).await?;
     driver.refresh().await?;
     wait_for_text(driver, ".fc-review-face-front", "herfst", timeout).await?;
+    wait_for_text(driver, card_crumb, "kaart 3", timeout).await?;
+    click(driver, "#fc-review-next").await?;
+    wait_for_text(driver, card_crumb, "kaart 4", timeout).await?;
+    click(driver, "#fc-review-prev").await?;
+    wait_for_text(driver, card_crumb, "kaart 3", timeout).await?;
     let deck_link = ".exercise-meta nav a[href^='#kaarten']";
-    wait_for_text(driver, deck_link, "De seizoenen", timeout).await?;
+    wait_for_text(
+        driver,
+        deck_link,
+        "Kaarten bekijken · De seizoenen",
+        timeout,
+    )
+    .await?;
     assert!(
         !driver
             .find(By::Css(".exercise-meta .button-reset"))
@@ -111,7 +124,7 @@ async fn flashcards_search_offline_in_selected_decks() -> TestResult<()> {
     wait_for_text(
         driver,
         ".exercise-meta nav [aria-current='page']",
-        "De seizoenen",
+        "Kaarten bekijken · De seizoenen",
         timeout,
     )
     .await?;

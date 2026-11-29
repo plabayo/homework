@@ -2,6 +2,14 @@
    License: https://github.com/plabayo/homework/blob/main/LICENSE
    Source-available; non-commercial use only. */
 
+/* The server cannot see the route after #. Keep the shared setup controls
+   out of the first paint until the deck manager has restored the local view. */
+@media (scripting: enabled) {
+    #page-setup:not(:has(#deck-manager > *)) {
+        visibility: hidden;
+    }
+}
+
 /* ---------- Card type toggle (text vs. image) in editor ---------- */
 
 .card-type-toggle {
@@ -335,8 +343,7 @@
 }
 
 .editor-title {
-    font-size: 1rem;
-    font-weight: 700;
+    font: inherit;
     margin: 0;
 }
 
@@ -1837,6 +1844,54 @@
     overflow-wrap: anywhere;
 }
 
+#page-exercises:has(#fc-practice-deck:not([hidden])) {
+    min-block-size: calc(100svh - 2 * var(--space));
+}
+#page-exercises:has(#fc-practice-deck:not([hidden])) #exercise {
+    margin-block: auto;
+}
+#exercise.fc-tall-practice:not(.fc-review-session) .exercise-actions {
+    position: sticky;
+    inset-block-end: var(--fc-keyboard-inset, 0px);
+    z-index: 1;
+    background: var(--paper);
+    padding-block: 0.25rem;
+}
+@media (max-width: 26rem) {
+    #form-exercise .exercise-actions .default-button {
+        padding-inline: 0.55rem;
+    }
+}
+#page-exercises .exercise-meta .button-reset {
+    padding: 0 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+#page-exercises .exercise-meta .button-reset:hover,
+#page-exercises .exercise-meta .button-reset:focus-visible {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.exercise-meta:has(#fc-practice-deck:not([hidden])) #exercise-title {
+    margin-inline-start: auto;
+    flex: 0 0 auto;
+}
+#fc-practice-deck {
+    flex: 1 1 9rem;
+    min-inline-size: 0;
+    margin: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
 .fc-review-viewport:has(.fc-source-deck) {
     flex-direction: column;
     align-items: center;
@@ -2135,14 +2190,14 @@
 .fc-search-dialog [data-more] {
     margin-block-start: 1rem;
 }
-.fc-review-breadcrumb {
+.fc-breadcrumb {
     max-inline-size: 100%;
     overflow-wrap: anywhere;
 }
-.fc-review-breadcrumb li {
+.fc-breadcrumb li {
     min-inline-size: 0;
 }
-.fc-review-breadcrumb a {
+.fc-breadcrumb a {
     display: inline-flex;
     align-items: center;
     min-block-size: 2.75rem;

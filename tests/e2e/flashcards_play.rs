@@ -15,6 +15,55 @@ const ACTIVE_REVIEW_CARD_INDEX: &str =
     "return document.querySelector('.fc-review-card.is-active')?.dataset.index || '';";
 
 #[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn flashcards_short_viewport_keeps_the_active_blank_and_submit_in_reach() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    driver.goto(app.url("/extra/flashcards")).await?;
+    inject_deck_json(driver, r#"{id:"long-grid",name:"Tellen",mode:"one-sided",practice:{orderImportant:true},cards:Array.from({length:18}, (_,i)=>({front:"woord "+i}))}"#).await?;
+    driver.refresh().await?;
+    select_deck_and_start(driver, "long-grid").await?;
+    // Reduce the available height after focusing an answer, as a keyboard does.
+    driver.set_window_rect(0, 0, 360, 440).await?;
+    for i in 0..18 {
+        wait_for_text(
+            driver,
+            "#exercise-title",
+            &format!("oefening {} van 18", i + 1),
+            Duration::from_secs(5),
+        )
+        .await?;
+        poll_until(
+            "answer and submit are visible together",
+            Duration::from_secs(5),
+            || async {
+                Ok(driver
+                    .execute(
+                        r#"
+                const input = document.getElementById('answer').getBoundingClientRect();
+                const submit = document.getElementById('button-check').getBoundingClientRect();
+                const {offsetTop, height} = visualViewport;
+                return input.top >= offsetTop - 1 && input.bottom <= submit.top + 1
+                    && submit.bottom <= offsetTop + height + 1;
+            "#,
+                        vec![],
+                    )
+                    .await?
+                    .json()
+                    == true)
+            },
+        )
+        .await?;
+        set_input_value(driver, "#answer", &format!("woord {i}")).await?;
+        click(driver, "#button-check").await?;
+    }
+    wait_for_text(driver, "#result h3", "18 / 18", Duration::from_secs(5)).await?;
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
 #[ignore = "requires a browser (Chrome/Edge/Firefox) and its driver; run via `just test-e2e`"]
 async fn flashcards_one_sided_deck_completes_session() -> TestResult<()> {
     let app = TestApp::spawn()?;

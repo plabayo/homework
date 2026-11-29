@@ -64,10 +64,8 @@ async fn complete_session(driver: &WebDriver) -> TestResult<()> {
     let mut previous = String::new();
     for _ in 0..5 {
         wait_for_css(driver, "#exercise-content #answer", Duration::from_secs(5)).await?;
-        // The entrance animation starts at opacity zero. WebDriver's rendered
-        // text can be empty on that frame even though the label is in the DOM.
         let source = driver
-            .find(By::Css("#exercise-content .fc-source-deck"))
+            .find(By::Css(".exercise-meta #fc-practice-deck"))
             .await?
             .prop("textContent")
             .await?
@@ -82,7 +80,7 @@ async fn complete_session(driver: &WebDriver) -> TestResult<()> {
         previous = source;
         let answer = driver.execute(r#"
             const root = document.querySelector('#exercise-content');
-            const source = root.querySelector('.fc-source-deck').textContent;
+            const source = document.getElementById('fc-practice-deck').textContent;
             const words = source === 'Seizoenen' ? ['lente','zomer','winter'] : ['rood','groen'];
             if (source !== 'Frans') {
                 const shown = [...root.querySelectorAll('.fill-hint-text, .fill-answer-text')].map(el => el.textContent);
@@ -211,6 +209,21 @@ async fn flashcards_multiple_complete_browse_and_preserve_settings() -> TestResu
             .len(),
         7
     );
+    driver.refresh().await?;
+    wait_for_text(
+        driver,
+        ".exercise-meta nav [aria-current]",
+        "Alle kaarten bekijken",
+        Duration::from_secs(5),
+    )
+    .await?;
+    assert_eq!(
+        driver
+            .find_all(By::Css(".fc-review-viewer .fc-grid-card"))
+            .await?
+            .len(),
+        7
+    );
     check_a11y(driver).await?;
     click(driver, ".fc-review-viewer .fc-grid-card").await?;
     wait_for_text(
@@ -232,7 +245,13 @@ async fn flashcards_multiple_complete_browse_and_preserve_settings() -> TestResu
     }
     wait_for_text(driver, ".fc-source-deck", "Kleuren", Duration::from_secs(5)).await?;
     let grid_link = ".exercise-meta nav a[href^='#kaarten']";
-    wait_for_text(driver, grid_link, "Alle kaarten", Duration::from_secs(5)).await?;
+    wait_for_text(
+        driver,
+        grid_link,
+        "Alle kaarten bekijken",
+        Duration::from_secs(5),
+    )
+    .await?;
     click(driver, grid_link).await?;
     wait_for_css(
         driver,

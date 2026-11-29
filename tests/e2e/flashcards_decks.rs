@@ -96,6 +96,13 @@ async fn flashcards_create_two_sided_deck_and_practice() -> TestResult<()> {
     click(driver, "#form-setup button[type='submit']").await?;
 
     wait_for_css(driver, "#exercise-content #answer", Duration::from_secs(5)).await?;
+    wait_for_text(
+        driver,
+        ".exercise-meta > #fc-practice-deck",
+        "Mijn koppelingsdeck",
+        Duration::from_secs(5),
+    )
+    .await?;
     set_input_value(driver, "#answer", "maison").await?;
     click(driver, "#button-check").await?;
 
@@ -223,6 +230,44 @@ async fn flashcards_unsaved_editor_home_link_can_discard_changes() -> TestResult
         "expected the unsaved draft to be discarded when leaving via the home link"
     );
 
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn flashcards_editor_breadcrumb_on_a_direct_link_guards_unsaved_changes() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    let timeout = Duration::from_secs(5);
+    driver
+        .goto(app.url("/extra/flashcards#edit-__example_french__"))
+        .await?;
+    wait_for_text(
+        driver,
+        ".deck-editor nav [aria-current='page']",
+        "Franse woordjes 🇫🇷 bewerken",
+        timeout,
+    )
+    .await?;
+    set_input_value(driver, "#deck-name-input", "Concept").await?;
+    let menu = ".deck-editor nav a[href='/extra/flashcards']";
+    click(driver, menu).await?;
+    wait_for_css(driver, "dialog[open] #leave-stay", timeout).await?;
+    click(driver, "#leave-stay").await?;
+    assert_eq!(
+        driver
+            .find(By::Id("deck-name-input"))
+            .await?
+            .prop("value")
+            .await?
+            .as_deref(),
+        Some("Concept")
+    );
+    click(driver, menu).await?;
+    click(driver, "#leave-discard").await?;
+    wait_for_css(driver, "#deck-manager .deck-list", timeout).await?;
     driver.clone().quit().await?;
     Ok(())
 }

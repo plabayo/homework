@@ -1750,6 +1750,36 @@ function faceKeyHtml() {
     return `<span class="fc-face-key"><span>voorkant</span> ↔ <span>${CARD_BACK_CORNER}achterkant</span></span>`;
 }
 
+// A phone keyboard can shrink the visible viewport without resizing the page.
+let practiceFrame = 0;
+function positionPracticeCard() {
+    cancelAnimationFrame(practiceFrame);
+    practiceFrame = requestAnimationFrame(() => {
+        const page = playPage();
+        if (page.hidden || reviewState.active || document.querySelector("dialog[open]")) return;
+        const viewport = window.visualViewport;
+        if (viewport && viewport.scale !== 1) return;
+        const height = viewport?.height ?? window.innerHeight;
+        const top = viewport?.offsetTop ?? 0;
+        const box = exerciseBox();
+        const rect = box.getBoundingClientRect();
+        const tall = rect.height + 16 > height;
+        box.classList.toggle("fc-tall-practice", tall);
+        if (tall) {
+            const inset = Math.max(0, window.innerHeight - height - top);
+            box.style.setProperty("--fc-keyboard-inset", `${inset}px`);
+        }
+        // For a tall grid, keep the active blank above the pinned actions.
+        const input = tall && box.querySelector("#answer");
+        const target = input ? input.getBoundingClientRect() : rect;
+        const actionsHeight = tall ? box.querySelector(".exercise-actions").offsetHeight : 0;
+        const available = height - actionsHeight;
+        if (target.top >= top + 8 && target.bottom <= top + available - 8) return;
+        const offset = target.top - top - Math.max(8, (available - target.height) / 2);
+        window.scrollBy({ top: offset, behavior: "instant" });
+    });
+}
+
 // The legend occupies the corner of the existing exercise box. Mouse users
 // can discover it over the word itself; a native disclosure handles touch
 // and keyboard without adding a label beside every question.
@@ -2032,20 +2062,25 @@ function restoreReviewView() {
     startReviewSession({ decks, fromHistory: true, deckId: params.get("deck"), index: Number(params.get("nr")) - 1 });
 }
 
+function flashcardBreadcrumb(items) {
+    return `<nav class="breadcrumb fc-breadcrumb" aria-label="Kaartnavigatie"><ol>
+        <li><a class="home-link" href="${escapeHtml(location.pathname)}">Flitskaarten</a></li>
+        ${items}
+    </ol></nav>`;
+}
+
 function reviewBreadcrumb() {
     const reset = playPage().querySelector(".exercise-meta .button-reset");
     reset.hidden = reviewState.active;
-    playPage().querySelector(".fc-review-breadcrumb")?.remove();
+    playPage().querySelector(".fc-breadcrumb")?.remove();
     if (!reviewState.active) return;
-    const nav = document.createElement("nav");
-    nav.className = "breadcrumb fc-review-breadcrumb";
-    nav.setAttribute("aria-label", "Kaartnavigatie");
     const grid = escapeHtml(reviewState.gridLabel);
-    nav.innerHTML = `<ol>
-        <li><a href="${escapeHtml(location.pathname)}">Flitskaarten</a></li>
-        ${reviewState.grid ? `<li aria-current="page">${grid}</li>` : `<li><a href="${escapeHtml(reviewState.gridHash)}">${grid}</a></li>`}
-    </ol>`;
-    reset.after(nav);
+    const items = reviewState.grid
+        ? `<li aria-current="page">${grid}</li>`
+        : `<li><a href="${escapeHtml(reviewState.gridHash)}">${grid}</a></li>
+           <li aria-current="page">kaart ${reviewState.currentIndex + 1}</li>`;
+    reset.insertAdjacentHTML("afterend", flashcardBreadcrumb(items));
+    const nav = reset.nextElementSibling;
     nav.querySelector("a[href^='#kaarten']")?.addEventListener("click", (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
@@ -2158,7 +2193,9 @@ function updateReviewActiveCard() {
     const current = reviewState.currentIndex;
     const total = reviewState.cards.length;
     const title = exerciseTitle();
-    if (title) title.textContent = `kaart ${current + 1} van ${total}`;
+    const cardLabel = `kaart ${current + 1}`;
+    if (title) title.textContent = `${cardLabel} van ${total}`;
+    playPage().querySelector(".fc-breadcrumb [aria-current]").textContent = cardLabel;
     const viewport = document.querySelector(".fc-review-viewport");
     const counter = document.querySelector(".fc-review-counter");
     const prev = document.getElementById("fc-review-prev");
@@ -2212,11 +2249,12 @@ function toggleReviewFlip(index) {
     document.querySelector(".fc-review-card")?.classList.toggle("is-flipped", willFlip);
 }
 
-function showReviewPage() {
+function showReviewPage(fromHistory) {
+    document.getElementById("fc-practice-deck").hidden = true;
     setupPage().hidden = true;
     playPage().hidden = false;
     resultPage().hidden = true;
-    playPage().scrollIntoView({ behavior: scrollBehavior() });
+    playPage().scrollIntoView({ behavior: fromHistory ? "instant" : scrollBehavior() });
 }
 
 function stopReviewSession({ keepPage = false } = {}) {
@@ -2260,7 +2298,7 @@ function startReviewSession({ decks = selectedDecks(), fromHistory = false, deck
     const previous = reviewState.active ? reviewState.cards[reviewState.currentIndex] : null;
     stopReviewSession({ keepPage: true });
     const deckIds = decks.map((deck) => deck.id);
-    reviewState.gridLabel = decks.length === 1 ? decks[0].name : "Alle kaarten";
+    reviewState.gridLabel = decks.length === 1 ? `Kaarten bekijken · ${decks[0].name}` : "Alle kaarten bekijken";
     reviewState.gridHash = `${CARD_VIEWER_HASH}?${new URLSearchParams(deckIds.map((id) => ["deck", id]))}`;
     if (!fromHistory) {
         history.pushState({ homeworkView: reviewState.gridHash, reviewDecks: deckIds }, "", reviewState.gridHash);
@@ -2314,7 +2352,7 @@ function startReviewSession({ decks = selectedDecks(), fromHistory = false, deck
     };
     document.addEventListener("keydown", reviewState.keyHandler, true);
     window.addEventListener("resize", reviewState.resizeHandler);
-    showReviewPage();
+    showReviewPage(fromHistory);
     renderReviewViewer();
     syncReviewLaunchButton();
     if (!reviewState.grid) document.querySelector(".fc-review-card")?.focus();
@@ -2726,12 +2764,12 @@ function renderEditor() {
     const currentMode = deckMode(deck);
     const isTwoSided = currentMode === "two-sided";
     const isBidirectional = isTwoSided && deck.bidirectional === true;
-    const title = editorState.mode === "new" ? "Nieuw deck" : "Deck bewerken";
+    const title = editorState.mode === "new" ? "Nieuw deck" : `${deck.name} bewerken`;
     const cardsHtml = deck.cards.map((card, i) => cardRowHtml(card, i, isTwoSided, isBidirectional)).join("");
 
     managerRoot.innerHTML = `
         <div class="deck-editor">
-            <h2 class="editor-title">${escapeHtml(title)}</h2>
+            ${flashcardBreadcrumb(`<li aria-current="page"><h2 class="editor-title">${escapeHtml(title)}</h2></li>`)}
             <div class="field">
                 <label for="deck-name-input">Naam van het deck</label>
                 <input type="text" id="deck-name-input"
@@ -3235,6 +3273,12 @@ async function initManager() {
     hiddenDeckInput = document.getElementById("selected-deck-id");
     if (!managerRoot) return;
     setupFaceGuide();
+    new ResizeObserver(positionPracticeCard).observe(exerciseBox());
+    window.visualViewport?.addEventListener("resize", positionPracticeCard);
+    const menu = playPage().querySelector(".exercise-meta .button-reset");
+    menu.classList.remove("btn-lift");
+    menu.innerHTML = '<span aria-hidden="true">←</span> terug naar menu';
+    exerciseTitle().insertAdjacentHTML("beforebegin", '<p id="fc-practice-deck" hidden></p>');
     // While the editor or import UI is open the outer #form-setup submit button
     // is hidden via CSS, but browsers still fire implicit form submission when
     // the user presses Enter inside a text input.  Block that here so editing a
@@ -3294,7 +3338,9 @@ async function initManager() {
 // before runExercise calls loadSavedConfig().
 (function restoreLastDeck() {
     try {
-        const requestedId = new URLSearchParams(location.hash.slice(1)).get("deck");
+        const requestedId = location.hash.startsWith("#deck=")
+            ? new URLSearchParams(location.hash.slice(1)).get("deck")
+            : null;
         const lastId = requestedId || localStorage.getItem(FC_LAST_DECK_KEY);
         const savedSelection = JSON.parse(localStorage.getItem(FC_SELECTION_KEY) || "null");
         if (!requestedId && Array.isArray(savedSelection)) {
@@ -4165,14 +4211,11 @@ runExercise({
     },
 
     renderQuestion(q, root, mode) {
-        const answer = renderFlashQuestion(q, root, mode);
-        if (q.deckName) {
-            const label = document.createElement("p");
-            label.className = "fc-source-deck";
-            label.textContent = q.deckName;
-            root.prepend(label);
-        }
-        return answer;
+        const label = document.getElementById("fc-practice-deck");
+        label.textContent = q.historySource?.name || q.deckName || "";
+        label.hidden = !label.textContent;
+        positionPracticeCard();
+        return renderFlashQuestion(q, root, mode);
     },
 
     evaluateAnswer(q, given) {
