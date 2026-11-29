@@ -110,6 +110,26 @@ pub(crate) async fn setup_multipart_exercise(
     Ok(())
 }
 
+pub(crate) async fn set_phone_viewport(driver: &WebDriver) -> TestResult<()> {
+    driver.set_window_rect(0, 0, 390, 844).await?;
+    if driver
+        .capabilities()
+        .get("browserName")
+        .and_then(|v| v.as_str())
+        == Some("chrome")
+    {
+        // Headless Chrome clamps desktop window widths to 500px.
+        driver
+            .cdp()
+            .send_raw(
+                "Emulation.setDeviceMetricsOverride",
+                serde_json::json!({"width":390,"height":760,"deviceScaleFactor":1,"mobile":true}),
+            )
+            .await?;
+    }
+    Ok(())
+}
+
 pub(crate) async fn collect_hrefs(links: Vec<WebElement>) -> TestResult<Vec<String>> {
     let mut hrefs = Vec::with_capacity(links.len());
     for link in links {

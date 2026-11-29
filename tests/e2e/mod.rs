@@ -33,6 +33,7 @@ mod history_view;
 mod kind_weights;
 mod language_banner;
 mod percentages;
+mod practice_viewport;
 mod print_sheet;
 mod review_context;
 mod security_pwa;

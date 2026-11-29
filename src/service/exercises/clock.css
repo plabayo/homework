@@ -24,6 +24,10 @@
         --clock-size: min(45vw, 60dvh, 340px);
     }
 }
+/* Leave space for the time fields and submit while the keyboard is open. */
+[data-practising][data-short] .clock:not(.interactive) {
+    max-inline-size: clamp(7rem, calc(var(--practice-height) - 13rem), var(--clock-size));
+}
 .clock svg {
     display: block;
     width: 100%;

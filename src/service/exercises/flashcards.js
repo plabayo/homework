@@ -1750,36 +1750,6 @@ function faceKeyHtml() {
     return `<span class="fc-face-key"><span>voorkant</span> ↔ <span>${CARD_BACK_CORNER}achterkant</span></span>`;
 }
 
-// A phone keyboard can shrink the visible viewport without resizing the page.
-let practiceFrame = 0;
-function positionPracticeCard() {
-    cancelAnimationFrame(practiceFrame);
-    practiceFrame = requestAnimationFrame(() => {
-        const page = playPage();
-        if (page.hidden || reviewState.active || document.querySelector("dialog[open]")) return;
-        const viewport = window.visualViewport;
-        if (viewport && viewport.scale !== 1) return;
-        const height = viewport?.height ?? window.innerHeight;
-        const top = viewport?.offsetTop ?? 0;
-        const box = exerciseBox();
-        const rect = box.getBoundingClientRect();
-        const tall = rect.height + 16 > height;
-        box.classList.toggle("fc-tall-practice", tall);
-        if (tall) {
-            const inset = Math.max(0, window.innerHeight - height - top);
-            box.style.setProperty("--fc-keyboard-inset", `${inset}px`);
-        }
-        // For a tall grid, keep the active blank above the pinned actions.
-        const input = tall && box.querySelector("#answer");
-        const target = input ? input.getBoundingClientRect() : rect;
-        const actionsHeight = tall ? box.querySelector(".exercise-actions").offsetHeight : 0;
-        const available = height - actionsHeight;
-        if (target.top >= top + 8 && target.bottom <= top + available - 8) return;
-        const offset = target.top - top - Math.max(8, (available - target.height) / 2);
-        window.scrollBy({ top: offset, behavior: "instant" });
-    });
-}
-
 // The legend occupies the corner of the existing exercise box. Mouse users
 // can discover it over the word itself; a native disclosure handles touch
 // and keyboard without adding a label beside every question.
@@ -2116,10 +2086,7 @@ function renderReviewViewer() {
     }
     const current = reviewState.currentIndex;
     title.textContent = `kaart ${current + 1} van ${total}`;
-    const canFlip = reviewState.cards.some((c) => !c.oneSided);
-    feedback.textContent = canFlip
-        ? "Tik op de kaart om om te draaien. Gebruik pijltjes of de knoppen om te bladeren."
-        : "Gebruik pijltjes of de knoppen om te bladeren.";
+    feedback.textContent = "";
     feedback.classList.remove("is-bad");
 
     root.innerHTML = `
@@ -2134,6 +2101,7 @@ function renderReviewViewer() {
                 <p class="fc-review-counter">${current + 1} / ${total}</p>
                 <button type="button" class="default-button btn-lift" id="fc-review-next"${current === total - 1 ? " disabled" : ""}>volgende ➡</button>
             </div>
+            <p class="fc-reader-tip">Tik om de kaart om te draaien.</p>
         </div>`;
 
     root.querySelector(".fc-review-viewport").addEventListener("click", () => {
@@ -3273,8 +3241,6 @@ async function initManager() {
     hiddenDeckInput = document.getElementById("selected-deck-id");
     if (!managerRoot) return;
     setupFaceGuide();
-    new ResizeObserver(positionPracticeCard).observe(exerciseBox());
-    window.visualViewport?.addEventListener("resize", positionPracticeCard);
     const menu = playPage().querySelector(".exercise-meta .button-reset");
     menu.classList.remove("btn-lift");
     menu.innerHTML = '<span aria-hidden="true">←</span> terug naar menu';
@@ -4214,7 +4180,6 @@ runExercise({
         const label = document.getElementById("fc-practice-deck");
         label.textContent = q.historySource?.name || q.deckName || "";
         label.hidden = !label.textContent;
-        positionPracticeCard();
         return renderFlashQuestion(q, root, mode);
     },
 

@@ -9,6 +9,27 @@
     gap: 10px;
     width: 100%;
 }
+/* Keep the scale beside the numeric field when the keyboard leaves little
+   vertical room. A tall scale is easier to read than a uniformly shrunken one. */
+@media (min-width: 22rem) {
+    [data-practising][data-short] .thermo-wrap:has(.thermo-input) {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        align-content: center;
+    }
+    [data-practising][data-short] .thermo-wrap > .thermo {
+        grid-row: 1 / span 2;
+        justify-self: center;
+        max-width: min(100%, calc((var(--practice-height) - 9rem) / 2.4));
+    }
+    [data-practising][data-short] .thermo-input {
+        align-self: end;
+        margin: 0;
+    }
+    [data-practising][data-short] .thermo-hint {
+        align-self: start;
+    }
+}
 .thermo-input {
     display: flex;
     align-items: center;

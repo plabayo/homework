@@ -2591,8 +2591,67 @@ export function runExercise(spec) {
     // The screen on show, and the address of each one in history.
     let currentView = "setup";
     const VIEW_HASHES = { play: "#oefenen", result: "#resultaat", print: "#afdrukken" };
+    // The on-screen keyboard can pan and shrink the visual viewport while
+    // leaving the layout viewport (and viewport CSS units) at full height.
+    let practiceFrame = 0;
+    function fitPractice() {
+        cancelAnimationFrame(practiceFrame);
+        practiceFrame = requestAnimationFrame(() => {
+            if (currentView !== "play" || play.hidden || document.querySelector("dialog[open]")) return;
+            const viewport = window.visualViewport;
+            if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
+            const height = viewport?.height ?? window.innerHeight;
+            // During an iOS keyboard pan, offsetTop can still describe
+            // the previous layout scroll. Compare in document coordinates.
+            const top = viewport ? viewport.pageTop - window.scrollY : 0;
+            const covered = Math.max(0, window.innerHeight - height);
+            const inset = Math.max(0, covered - top);
+            play.style.setProperty("--practice-height", `${height}px`);
+            play.style.setProperty("--practice-covered", `${covered}px`);
+            play.style.setProperty("--practice-bottom", `${inset}px`);
+            play.toggleAttribute("data-short", height < 500);
+            alignPracticeCard(top, height, covered);
+        });
+    }
+
+    function alignPracticeCard(top, height, covered) {
+        const rect = exerciseEl.getBoundingClientRect();
+        const tall = rect.height + 8 > height;
+        const margin = covered > 80 ? 24 : 8;
+        const gap = tall ? margin : Math.min(margin, (height - rect.height) / 2);
+        play.toggleAttribute("data-tall", tall);
+        // For a whole card that fits, include its prompt and buttons. On
+        // taller cards keep the active field above the sticky action row.
+        const input = contentEl.contains(document.activeElement)
+            ? document.activeElement
+            : contentEl.querySelector(CLEARABLE_INPUT_SELECTOR);
+        const target = tall && input ? input.getBoundingClientRect() : rect;
+        const available = height - (tall ? formExercise.querySelector(".exercise-actions").offsetHeight : 0);
+        if (target.top >= top + gap && target.bottom <= top + available - gap) return;
+        window.scrollBy({
+            top: target.top - top - Math.max(gap, (available - target.height) / 2),
+            behavior: "instant",
+        });
+    }
+    // iOS may scroll the document to the focused field *after* the last
+    // visualViewport event. Check again once its keyboard animation settles.
+    let keyboardTimer;
+    function onKeyboardChange() {
+        fitPractice();
+        clearTimeout(keyboardTimer);
+        if (window.visualViewport && window.innerHeight - window.visualViewport.height > 80) {
+            keyboardTimer = setTimeout(fitPractice, 400);
+        }
+    }
+    play.addEventListener("touchmove", () => clearTimeout(keyboardTimer), { passive: true });
+    window.visualViewport?.addEventListener("resize", onKeyboardChange);
+    window.visualViewport?.addEventListener("scroll", fitPractice);
+    new ResizeObserver(fitPractice).observe(exerciseEl);
+    formExercise.addEventListener("focusin", onKeyboardChange);
+
     function show(which) {
         currentView = which;
+        play.toggleAttribute("data-practising", which === "play");
         setup.hidden = which !== "setup";
         play.hidden = which !== "play";
         result.hidden = which !== "result";
@@ -2618,7 +2677,7 @@ export function runExercise(spec) {
         }
         _hasShownOnce = true;
         const behavior = scrollBehavior();
-        if (which === "play") play.scrollIntoView({ behavior });
+        if (which === "play") play.scrollIntoView({ behavior: "instant", block: "start" });
         if (which === "result") result.scrollIntoView({ behavior });
         if (which === "print") {
             scalePrintPages();
@@ -2823,7 +2882,8 @@ export function runExercise(spec) {
         // Focus the first input before the entrance animation starts so the
         // browser sees a fully-visible element (opacity: 1) at focus time.
         const firstInput = contentEl.querySelector("input, [tabindex]");
-        if (firstInput && typeof firstInput.focus === "function") firstInput.focus();
+        if (firstInput && typeof firstInput.focus === "function") firstInput.focus({ preventScroll: true });
+        fitPractice();
     }
 
     function nextQuestion() {
@@ -2838,7 +2898,7 @@ export function runExercise(spec) {
         state.currentGiven = null;
         state.currentGivens = [];
         state.questionStartedAt = Date.now();
-        feedbackEl.textContent = " ";
+        feedbackEl.textContent = "";
         feedbackEl.classList.remove("is-bad");
         resetSkipForQuestion(state.currentQuestion);
 

@@ -5,7 +5,8 @@
 
 use super::helpers::{
     click, inject_deck, inject_deck_json, poll_until, select_deck_and_start, set_checkbox,
-    set_input_value, setup_multipart_exercise, wait_for_css, wait_for_nonempty_text, wait_for_text,
+    set_input_value, set_phone_viewport, setup_multipart_exercise, wait_for_css,
+    wait_for_nonempty_text, wait_for_text,
 };
 use super::{BrowserHarness, By, Duration, TestApp, TestResult};
 
@@ -905,12 +906,13 @@ async fn flashcards_review_mode_flips_and_navigates_inside_frame() -> TestResult
     let browser = BrowserHarness::spawn().await?;
     let driver = &browser.driver;
 
+    set_phone_viewport(driver).await?;
     driver.goto(app.url("/extra/flashcards")).await?;
     wait_for_css(driver, "#deck-manager", Duration::from_secs(10)).await?;
 
     inject_deck_json(
         driver,
-        r#"{"id":"test-review-mode","name":"Kaarten bekijken","mode":"two-sided",
+        r#"{"id":"test-review-mode","name":"Franse woordjes met een lange naam","mode":"two-sided",
             "cards":[
                 {"front":"zon","back":"soleil"},
                 {"front":"maan","back":"lune"},
@@ -940,11 +942,30 @@ async fn flashcards_review_mode_flips_and_navigates_inside_frame() -> TestResult
     wait_for_css(driver, ".fc-review-viewer", Duration::from_secs(10)).await?;
     wait_for_text(
         driver,
-        "#exercise-title",
-        "kaart 1 van 5",
+        ".fc-breadcrumb [aria-current]",
+        "kaart 1",
         Duration::from_secs(10),
     )
     .await?;
+
+    let compact = driver
+        .execute(
+            r#"
+        const nav = document.querySelector('.fc-breadcrumb');
+        const tip = document.querySelector('.fc-reader-tip').getBoundingClientRect();
+        const card = document.querySelector('.fc-review-card.is-active').getBoundingClientRect();
+        return nav.offsetHeight <= 64 && nav.scrollWidth <= nav.clientWidth + 1
+            && nav.querySelectorAll('li').length === 3 && tip.top >= card.bottom
+            && document.querySelector('#exercise-title').getClientRects().length === 0;
+    "#,
+            vec![],
+        )
+        .await?;
+    assert_eq!(
+        compact.json(),
+        true,
+        "expected compact reader navigation and the tip below the card"
+    );
 
     let start_metrics = driver
         .execute(

@@ -1536,21 +1536,15 @@
    the base rule above (mobile-first, with min-width breakpoints at 461 and
    641). The hint-text shrink for review on phones lives below. */
 
-/* Review hint text shrinks below 461 px to save the second line for
-   prev/counter/next. The rule is structured mobile-first: phones get the
-   compact line, larger viewports inherit the default `#exercise-feedback`
-   font-size from theme.css. */
-#exercise:has(.fc-review-viewer) #exercise-feedback {
-    font-size: 0.78rem;
-    min-height: unset;
-    margin-block-end: 2px;
+#exercise.fc-review-session #exercise-feedback:empty,
+.fc-review-viewer:has(.no-flip) .fc-reader-tip {
+    display: none;
 }
-@media (min-width: 461px) {
-    #exercise:has(.fc-review-viewer) #exercise-feedback {
-        font-size: unset;
-        min-height: unset;
-        margin-block-end: unset;
-    }
+.fc-reader-tip {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
 }
 
 /* ---------- Card wave animation ---------- */
@@ -1844,24 +1838,6 @@
     overflow-wrap: anywhere;
 }
 
-#page-exercises:has(#fc-practice-deck:not([hidden])) {
-    min-block-size: calc(100svh - 2 * var(--space));
-}
-#page-exercises:has(#fc-practice-deck:not([hidden])) #exercise {
-    margin-block: auto;
-}
-#exercise.fc-tall-practice:not(.fc-review-session) .exercise-actions {
-    position: sticky;
-    inset-block-end: var(--fc-keyboard-inset, 0px);
-    z-index: 1;
-    background: var(--paper);
-    padding-block: 0.25rem;
-}
-@media (max-width: 26rem) {
-    #form-exercise .exercise-actions .default-button {
-        padding-inline: 0.55rem;
-    }
-}
 #page-exercises .exercise-meta .button-reset {
     padding: 0 0.25rem;
     border: 0;
@@ -2201,4 +2177,38 @@
     display: inline-flex;
     align-items: center;
     min-block-size: 2.75rem;
+}
+
+/* Keep both destinations and the current card together. Let the deck name
+   wrap in its own column instead of pushing each crumb onto a new row. */
+@media (max-width: 36rem) {
+    .exercise-meta:has(.fc-breadcrumb li:nth-child(3)) #exercise-title {
+        display: none;
+    }
+    .exercise-meta .fc-breadcrumb {
+        flex: 1;
+    }
+    .exercise-meta .fc-breadcrumb ol {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.82rem;
+        line-height: 1.25;
+    }
+    .exercise-meta .fc-breadcrumb li {
+        gap: 0.3rem;
+    }
+    .exercise-meta .fc-breadcrumb li:first-child,
+    .exercise-meta .fc-breadcrumb li:nth-child(3) {
+        flex: none;
+    }
+    .exercise-meta .fc-breadcrumb a {
+        min-block-size: 2rem;
+    }
+    #page-exercises:has(.fc-breadcrumb) {
+        gap: 0.4rem;
+    }
+    #exercise.fc-review-session {
+        margin-block-start: 0;
+    }
 }
