@@ -2217,6 +2217,7 @@ export function createScreenWakeLockController({
  *      Items never break across pages; a list marked `data-print-split` that
  *      makes its item taller than a page continues in items of its own.
  *      The sheet has no answer key: the grown-up corrects it.
+ *   printLegend?: (deck) => string           — optional legend HTML in the worksheet header
  *   printTitle?: (config) => string           — heading of the print sheet
  *   printModes?: (config) => [{ value, label, hint? }] — paper versions to choose
  *      from (first is the default); `mode` reaches renderPrint and printPages
@@ -3370,7 +3371,7 @@ export function runExercise(spec) {
         const first = printPage();
         first.querySelector(".print-page-body").innerHTML = `
             <header class="print-head">
-                <h2 class="print-title"><span aria-hidden="true">${escapeHtml(icon)}</span> ${escapeHtml(title)}</h2>
+                <div class="print-heading"><h2 class="print-title"><span aria-hidden="true">${escapeHtml(icon)}</span> ${escapeHtml(title)}</h2>${spec.printLegend?.(deck) || ""}</div>
                 <div class="print-fields">
                     <span class="print-field">naam <span class="print-line"></span></span>
                     <span class="print-field">datum <span class="print-line print-line-short"></span></span>

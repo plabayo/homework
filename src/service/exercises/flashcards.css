@@ -615,6 +615,91 @@
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 48%, transparent);
 }
 
+/* A playing card has a plain face and a patterned back. The strokes sit in
+   the existing corner and never move the question or its answer line. */
+.fc-back-corner {
+    position: absolute;
+    inset: 1px 1px auto auto;
+    inline-size: 3.5rem;
+    block-size: auto;
+    border-start-end-radius: inherit;
+    color: color-mix(in srgb, var(--muted) 58%, transparent);
+    pointer-events: none;
+}
+.fc-face-guide {
+    display: none;
+    position: absolute;
+    inset: 0 0 auto auto;
+    margin: 0;
+    border-start-end-radius: inherit;
+}
+#exercise:has(.flash-question[data-face]) .fc-face-guide {
+    display: block;
+}
+.fc-face-guide summary {
+    position: relative;
+    inline-size: 3.5rem;
+    block-size: 44px;
+    margin-inline-start: auto;
+    list-style: none;
+    cursor: help;
+    border-start-end-radius: inherit;
+}
+.fc-face-guide summary::-webkit-details-marker {
+    display: none;
+}
+.fc-face-guide summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+}
+#exercise:has(.flash-question[data-face="front"]) summary .fc-back-corner {
+    visibility: hidden;
+}
+.fc-face-guide > .fc-face-key {
+    position: absolute;
+    z-index: 1;
+    inset: 0.4rem 0.5rem auto auto;
+    padding: 0.3rem;
+    border-radius: 4px;
+    background: var(--bg);
+    pointer-events: none;
+    white-space: nowrap;
+}
+#exercise:has(.flash-question[data-face="front"]) .fc-face-guide .fc-face-key > :first-child,
+#exercise:has(.flash-question[data-face="back"]) .fc-face-guide .fc-face-key > :last-child {
+    color: var(--fg);
+    border-color: currentColor;
+    font-weight: 700;
+}
+.print-item:has(.fc-print-row) {
+    position: relative;
+}
+.fc-print-row > .fc-back-corner {
+    inline-size: 1.5rem;
+}
+.print-head:has(.fc-face-key) .print-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+}
+.fc-face-key {
+    display: inline-flex;
+    gap: 0.35rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+.fc-face-key > span {
+    position: relative;
+    border: 1px solid var(--border-soft);
+    border-radius: 3px;
+    padding: 0.1em 0.65em;
+}
+.fc-face-key .fc-back-corner {
+    inline-size: 0.85rem;
+}
+
 /* ---- Exercise question (play phase) ---- */
 
 .flash-text {

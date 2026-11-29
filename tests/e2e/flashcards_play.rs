@@ -117,33 +117,90 @@ async fn flashcards_bidirectional_deck_completes_session() -> TestResult<()> {
     let browser = BrowserHarness::spawn().await?;
     let driver = &browser.driver;
 
-    driver.goto(app.url("/extra/flashcards")).await?;
-    wait_for_css(driver, "#deck-manager", Duration::from_secs(10)).await?;
-    inject_deck_json(
-        driver,
-        r#"{"id":"test-bidir","name":"Test twee richtingen","mode":"two-sided","bidirectional":true,"cards":[{"front":"appel","back":"appel"}],"createdAt":1}"#,
-    )
-    .await?;
-    driver.refresh().await?;
-
-    wait_for_css(
-        driver,
-        ".deck-item[data-deck-id='test-bidir']",
-        Duration::from_secs(10),
-    )
-    .await?;
-    click(
-        driver,
-        ".deck-item[data-deck-id='test-bidir'] .deck-select-btn",
-    )
-    .await?;
-    click(driver, "#form-setup button[type='submit']").await?;
-
-    wait_for_css(driver, "#exercise-content #answer", Duration::from_secs(5)).await?;
-    set_input_value(driver, "#answer", "appel").await?;
-    click(driver, "#button-check").await?;
-
-    wait_for_text(driver, "#result h3", "1 / 1", Duration::from_secs(10)).await?;
+    // The Dutch fruit and the French phone call share the same prompt.
+    // Draw each face deliberately so both meanings are exercised every run.
+    for (front, back, draw, face, answer) in [
+        ("appel", "pomme", 0.75, "front", "pomme"),
+        ("oproep", "appel", 0.25, "back", "oproep"),
+    ] {
+        driver.goto(app.url("/extra/flashcards")).await?;
+        wait_for_css(driver, "#fc-new-deck", Duration::from_secs(10)).await?;
+        let deck = serde_json::json!({
+            "id": "test-bidir", "name": "Twee richtingen", "mode": "two-sided",
+            "bidirectional": true, "cards": [{ "front": front, "back": back }]
+        });
+        inject_deck_json(driver, &deck.to_string()).await?;
+        driver.refresh().await?;
+        wait_for_css(
+            driver,
+            ".deck-item[data-deck-id='test-bidir']",
+            Duration::from_secs(10),
+        )
+        .await?;
+        driver
+            .execute(format!("Math.random = () => {draw};"), vec![])
+            .await?;
+        select_deck_and_start(driver, "test-bidir").await?;
+        wait_for_text(
+            driver,
+            ".flash-question .flash-text",
+            "appel",
+            Duration::from_secs(5),
+        )
+        .await?;
+        wait_for_css(
+            driver,
+            &format!(".flash-question[data-face='{face}']"),
+            Duration::from_secs(5),
+        )
+        .await?;
+        assert_eq!(
+            driver
+                .find(By::Css(".flash-question .flash-text"))
+                .await?
+                .text()
+                .await?,
+            "appel"
+        );
+        let corner = driver
+            .find(By::Css(".fc-face-guide summary .fc-back-corner"))
+            .await?;
+        assert_eq!(corner.is_displayed().await?, face == "back");
+        assert_eq!(corner.css_value("position").await?, "absolute");
+        // Hovering the prompt reveals the same visual key as on paper.
+        let prompt = driver.find(By::Css(".flash-question .flash-text")).await?;
+        driver
+            .action_chain()
+            .move_to_element_center(&prompt)
+            .perform()
+            .await?;
+        wait_for_css(
+            driver,
+            ".fc-face-guide[open] .fc-face-key",
+            Duration::from_secs(5),
+        )
+        .await?;
+        let input = driver.find(By::Css("#answer")).await?;
+        driver
+            .action_chain()
+            .move_to_element_center(&input)
+            .perform()
+            .await?;
+        wait_for_css(driver, ".fc-face-guide:not([open])", Duration::from_secs(5)).await?;
+        let guide = driver.find(By::Css(".fc-face-guide summary")).await?;
+        guide.send_keys(thirtyfour::prelude::Key::Enter).await?;
+        wait_for_css(
+            driver,
+            ".fc-face-guide[open] .fc-face-key",
+            Duration::from_secs(5),
+        )
+        .await?;
+        guide.send_keys(thirtyfour::prelude::Key::Escape).await?;
+        wait_for_css(driver, ".fc-face-guide:not([open])", Duration::from_secs(5)).await?;
+        set_input_value(driver, "#answer", answer).await?;
+        click(driver, "#button-check").await?;
+        wait_for_text(driver, "#result h3", "1 / 1", Duration::from_secs(10)).await?;
+    }
 
     driver.clone().quit().await?;
     Ok(())

@@ -121,6 +121,11 @@ deck, or the whole collection. Type words from either side or hint, including
 parts of an answer. Exact words rank first, and prefixes and small typos also
 find cards. Search and cached image previews work offline.
 
+In two-way practice and on printed tests, the front of a card is plain.
+Questions drawn from the back have a striped upper corner, like the backs
+in the card viewer. Hover over a prompt or tap its corner to see the key.
+Printed tests show the key beside the title when a back is drawn.
+
 After practising mistakes again, the results screen keeps every round under
 **Overzicht per ronde**. The latest round starts open; expand earlier rounds
 to compare their mistakes and corrections. **Toon alle oefeningen** switches
