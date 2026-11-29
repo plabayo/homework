@@ -39,6 +39,12 @@ async fn flashcards_search_offline_in_selected_decks() -> TestResult<()> {
     click(driver, "input[data-deck-id='__example_french__']").await?;
     click(driver, "#fc-search").await?;
     let status = ".fc-search-dialog [role='status']";
+    wait_for_text(driver, status, "48 van 63", timeout).await?;
+    driver
+        .find(By::Css("[data-scope] option[value='selected']"))
+        .await?
+        .click()
+        .await?;
     wait_for_text(driver, status, "48 van 59", timeout).await?;
     click(driver, ".fc-search-dialog [data-more]").await?;
     wait_for_text(driver, status, "59 kaarten gevonden", timeout).await?;
@@ -85,7 +91,30 @@ async fn flashcards_search_offline_in_selected_decks() -> TestResult<()> {
     let dialog_fits = driver.execute("const d = document.querySelector('dialog[open]'); return d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().width <= innerWidth;", vec![]).await?;
     assert_eq!(dialog_fits.json().as_bool(), Some(true));
     assert_eq!(driver.execute(grid, vec![]).await?.json().as_u64(), Some(1));
-    click(driver, ".fc-search-dialog [data-close]").await?;
+    // The seasons deck is outside the practice selection. Drill into its
+    // third card, then navigate the viewer using its breadcrumb and history.
+    click(driver, ".fc-search-dialog li:nth-child(3) button").await?;
+    wait_for_text(driver, ".fc-review-face-front", "herfst", timeout).await?;
+    wait_for_text(driver, ".fc-review-counter", "3 / 4", timeout).await?;
+    driver.refresh().await?;
+    wait_for_text(driver, ".fc-review-face-front", "herfst", timeout).await?;
+    click(driver, ".breadcrumb a[href='#kaarten']").await?;
+    wait_for_css(driver, ".fc-review-viewer .fc-search-grid", timeout).await?;
+    assert_eq!(
+        driver
+            .find_all(By::Css(".fc-review-viewer .fc-grid-card"))
+            .await?
+            .len(),
+        4
+    );
+    click(driver, ".fc-review-viewer li:nth-child(2) button").await?;
+    wait_for_text(driver, ".fc-review-face-front", "zomer", timeout).await?;
+    driver.back().await?;
+    wait_for_css(driver, ".fc-review-viewer .fc-search-grid", timeout).await?;
+    driver.forward().await?;
+    wait_for_text(driver, ".fc-review-face-front", "zomer", timeout).await?;
+    click(driver, "#page-exercises .button-reset").await?;
+    wait_for_css(driver, "#page-setup:not([hidden])", timeout).await?;
     assert_eq!(
         driver
             .find_all(By::Css(".fc-deck-check input:checked"))

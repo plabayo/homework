@@ -116,10 +116,19 @@ need to point at a non-default install. Setting `CHROMEDRIVER` to a compatible
 installed driver also avoids version-catalogue requests for every test session;
 CI installs the matching driver once and passes that path explicitly.
 
-On the flashcards page, **Zoek kaarten** searches the selected decks, a single
-deck, or the whole collection. Type words from either side or hint, including
+On the flashcards page, **Zoek kaarten** searches all decks by default.
+Choose a single deck or the practice selection to narrow the results. Type words from either side or hint, including
 parts of an answer. Exact words rank first, and prefixes and small typos also
 find cards. Search and cached image previews work offline.
+
+**Bekijk kaarten** opens a grid with both sides of each card. Open a card from
+the grid or search results to flip it or browse its neighbours. **Alle kaarten**
+in the breadcrumb returns to the grid.
+
+In two-way practice and on printed tests, the front of a card is plain.
+Questions drawn from the back have a striped upper corner, like the backs
+in the card viewer. Hover over a prompt or tap its corner to see the key.
+Printed tests show the key beside the title when a back is drawn.
 
 After practising mistakes again, the results screen keeps every round under
 **Overzicht per ronde**. The latest round starts open; expand earlier rounds

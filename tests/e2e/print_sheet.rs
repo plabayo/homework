@@ -264,6 +264,21 @@ async fn print_sheet_flashcard_test_from_several_decks() -> TestResult<()> {
     assert!(fronts.iter().any(|f| f.starts_with("nl")), "{fronts:?}");
     assert!(fronts.iter().any(|f| f.starts_with("fr")), "{fronts:?}");
 
+    assert_eq!(count(driver, ".print-head .fc-face-key").await?, 1);
+    let marks = driver
+        .execute(
+            r#"return [...document.querySelectorAll('.fc-print-front')].every(prompt => {
+            const row = prompt.closest('.fc-print-row');
+            const corner = row.querySelector('.fc-back-corner');
+            const back = prompt.textContent.trim().startsWith('fr');
+            return row.dataset.face === (back ? 'back' : 'front')
+                && (back ? corner?.getBoundingClientRect().width > 0 && getComputedStyle(corner).position === 'absolute' : !corner);
+        });"#,
+            vec![],
+        )
+        .await?;
+    assert_eq!(marks.json().as_bool(), Some(true));
+
     // Several answers take the whole width, one line each, side by side.
     let wide = driver
         .execute(
