@@ -227,7 +227,16 @@ async fn flashcards_multiple_complete_browse_and_preserve_settings() -> TestResu
         click(driver, "#fc-review-next").await?;
     }
     wait_for_text(driver, ".fc-source-deck", "Kleuren", Duration::from_secs(5)).await?;
-    click(driver, "#page-exercises .button-reset").await?;
+    let grid_link = ".exercise-meta nav a[href^='#kaarten']";
+    wait_for_text(driver, grid_link, "Alle kaarten", Duration::from_secs(5)).await?;
+    click(driver, grid_link).await?;
+    wait_for_css(
+        driver,
+        ".fc-review-viewer .fc-search-grid",
+        Duration::from_secs(5),
+    )
+    .await?;
+    click(driver, ".exercise-meta nav a[href='/extra/flashcards']").await?;
     click(driver, "#form-setup button[type='submit']").await?;
     complete_session(driver).await?;
     click(driver, "#page-result .button-reset").await?;

@@ -621,7 +621,10 @@ async fn flashcards_screens_follow_browser_back_and_forward() -> TestResult<()> 
     .await?;
     click(driver, "#fc-start-review").await?;
     wait_for_css(driver, ".fc-review-viewer", TIMEOUT).await?;
-    assert_eq!(current_hash(driver).await?, "#kaarten");
+    assert_eq!(
+        current_hash(driver).await?,
+        "#kaarten?deck=__example_french__"
+    );
     driver.back().await?;
     wait_for_css(driver, "#page-setup:not([hidden])", TIMEOUT).await?;
     assert_eq!(current_hash(driver).await?, "");
