@@ -24,6 +24,6 @@ xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 target/debug/homework --http "$addr" >"${TMPDIR:-/tmp}/homework-ios-$device.log" 2>&1 &
 server_pid=$!
-curl --retry 10 --retry-delay 1 --retry-connrefused -fsS "http://$addr/" -o /dev/null
+curl --retry 60 --retry-delay 1 --retry-connrefused -fsS "http://$addr/" -o /dev/null
 kill -0 "$server_pid"
 xcrun swift tests/ios/practice.swift "$device" "http://$addr"

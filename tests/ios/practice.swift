@@ -75,12 +75,22 @@ func nativeControlsInclude(_ labels: [String]) throws -> Bool {
 
 func startPractice() throws {
     var selectedDeck = false
-    for _ in 0..<16 {
-        if try nativeControlsInclude(["dismiss popup", "Close"]) {
+    let deadline = Date().addingTimeInterval(5 * 60)
+    var lastLabels: [String] = []
+    while Date() < deadline {
+        let visible = try labels()
+        lastLabels = visible.map { $0.text }
+        // On a cold simulator openurl returns before Safari has drawn the page
+        // or published its accessibility tree. Wait before sending any gestures.
+        guard lastLabels.contains(where: { $0.contains("kaart") || $0.contains("oefen") || $0.contains("woordjes") }),
+              let hasPopover = try? nativeControlsInclude(["dismiss popup", "Close"]) else {
+            Thread.sleep(forTimeInterval: 1)
+            continue
+        }
+        if hasPopover {
             try run([axe, "tap", "--udid", udid, "--label", "Close"])
             continue
         }
-        let visible = try labels()
         if !selectedDeck, let deck = visible.first(where: { $0.text.contains("franse woordjes") && $0.y < screen.height - 100 }) {
             try tap(deck)
             selectedDeck = true
@@ -93,7 +103,7 @@ func startPractice() throws {
         try run([axe, "swipe", "--udid", udid, "--start-x", "170", "--start-y", "570", "--end-x", "170", "--end-y", "305", "--duration", "0.4"])
         Thread.sleep(forTimeInterval: 0.8)
     }
-    throw Failure("Could not find start met oefenen on the flashcards setup screen")
+    throw Failure("Could not start practice in Safari. Found \(lastLabels). Screenshot: \(screenshot.path)")
 }
 
 let answers = ["chat":"kat", "chien":"hond", "maison":"huis", "école":"school",
@@ -120,7 +130,6 @@ func checkQuestion(_ index: Int) throws -> (String, Label) {
 
 do {
     try run(["xcrun", "simctl", "openurl", udid, baseURL + "/extra/flashcards"])
-    Thread.sleep(forTimeInterval: 1.5)
     try startPractice()
     for index in 1...2 {
         let (answer, submit) = try checkQuestion(index)
