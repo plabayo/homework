@@ -64,15 +64,19 @@ async fn complete_session(driver: &WebDriver) -> TestResult<()> {
     let mut previous = String::new();
     for _ in 0..5 {
         wait_for_css(driver, "#exercise-content #answer", Duration::from_secs(5)).await?;
+        // The entrance animation starts at opacity zero. WebDriver's rendered
+        // text can be empty on that frame even though the label is in the DOM.
         let source = driver
             .find(By::Css("#exercise-content .fc-source-deck"))
             .await?
-            .text()
-            .await?;
+            .prop("textContent")
+            .await?
+            .unwrap_or_default();
+        assert!(matches!(source.as_str(), "Seizoenen" | "Kleuren" | "Frans"));
         if source != "Frans" && source != previous {
             assert!(
                 grids.insert(source.clone()),
-                "a fill-in grid must never be interrupted by another deck"
+                "the {source} grid resumed after {previous}"
             );
         }
         previous = source;
@@ -227,7 +231,16 @@ async fn flashcards_multiple_complete_browse_and_preserve_settings() -> TestResu
         click(driver, "#fc-review-next").await?;
     }
     wait_for_text(driver, ".fc-source-deck", "Kleuren", Duration::from_secs(5)).await?;
-    click(driver, "#page-exercises .button-reset").await?;
+    let grid_link = ".exercise-meta nav a[href^='#kaarten']";
+    wait_for_text(driver, grid_link, "Alle kaarten", Duration::from_secs(5)).await?;
+    click(driver, grid_link).await?;
+    wait_for_css(
+        driver,
+        ".fc-review-viewer .fc-search-grid",
+        Duration::from_secs(5),
+    )
+    .await?;
+    click(driver, ".exercise-meta nav a[href='/extra/flashcards']").await?;
     click(driver, "#form-setup button[type='submit']").await?;
     complete_session(driver).await?;
     click(driver, "#page-result .button-reset").await?;

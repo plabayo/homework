@@ -2135,8 +2135,15 @@
 .fc-search-dialog [data-more] {
     margin-block-start: 1rem;
 }
-.breadcrumb:has(.fc-review-crumb) h1 {
-    display: inline;
-    margin: 0;
-    font: inherit;
+.fc-review-breadcrumb {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+}
+.fc-review-breadcrumb li {
+    min-inline-size: 0;
+}
+.fc-review-breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
 }

@@ -122,8 +122,8 @@ parts of an answer. Exact words rank first, and prefixes and small typos also
 find cards. Search and cached image previews work offline.
 
 **Bekijk kaarten** opens a grid with both sides of each card. Open a card from
-the grid or search results to flip it or browse its neighbours. **Alle kaarten**
-in the breadcrumb returns to the grid.
+the grid or search results to flip it or browse its neighbours. The breadcrumb above the cards links **Flitskaarten** to the deck menu.
+The deck name returns to its grid, or **Alle kaarten** to a combined grid.
 
 In two-way practice and on printed tests, the front of a card is plain.
 Questions drawn from the back have a striped upper corner, like the backs
