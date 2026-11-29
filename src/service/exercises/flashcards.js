@@ -14,7 +14,7 @@ import {
     readPractice,
     storeImportedDeck,
 } from "@flashcards-data";
-import { openCardSearch } from "@flashcards-search";
+import { cardGridItem, gridImages, openCardSearch } from "@flashcards-search";
 
 import {
     clearLeaveGuard,
@@ -1515,7 +1515,8 @@ const CARD_BACK_CORNER = `<svg class="fc-back-corner" viewBox="0 0 48 40" fill="
 
 const reviewState = {
     active: false,
-    deckId: null,
+    grid: true,
+    images: null,
     cards: [],
     currentIndex: 0,
     flipped: new Set(),
@@ -1650,8 +1651,13 @@ function selectedDeckIds() {
     return multiDeckMode ? [...combinedDeckIds] : selectedDeckId ? [selectedDeckId] : [];
 }
 
+function decksById(ids) {
+    const decks = new Map(loadDecks().map((deck) => [deck.id, deck]));
+    return ids.map((id) => decks.get(id)).filter(Boolean);
+}
+
 function selectedDecks() {
-    return selectedDeckIds().map(getDeck).filter(Boolean);
+    return decksById(selectedDeckIds());
 }
 
 function rememberSelection() {
@@ -1723,8 +1729,8 @@ function followEditorHistory() {
         }
         return;
     }
-    if (location.hash === CARD_VIEWER_HASH) {
-        if (!reviewState.active) void startReviewSession({ fromHistory: true });
+    if (location.hash === CARD_VIEWER_HASH || location.hash.startsWith("#kaart?")) {
+        restoreReviewView();
         return;
     }
     if (editorState) {
@@ -1866,9 +1872,11 @@ function renderList() {
     });
     managerRoot.querySelector("#fc-new-deck")?.addEventListener("click", () => openEditor({ mode: "new" }));
 
-    managerRoot
-        .querySelector("#fc-search")
-        .addEventListener("click", () => openCardSearch(loadDecks(), selectedDeckIds(), wmDbGet));
+    managerRoot.querySelector("#fc-search").addEventListener("click", () =>
+        openCardSearch(loadDecks(), selectedDeckIds(), wmDbGet, (decks, deckId, index) => {
+            startReviewSession({ decks, deckId, index });
+        }),
+    );
     managerRoot.querySelector("#fc-toggle-multiple")?.addEventListener("click", toggleMultiDeckMode);
 
     // Wire up the count input enable/disable based on which radio is selected.
@@ -1924,6 +1932,8 @@ function buildReviewCards(deck) {
         const oneSided = mode === "one-sided" && !card.back && !hasParts;
         return {
             index,
+            source: card,
+            deckId: deck.id,
             oneSided,
             frontKind: isImage ? "image" : "text",
             frontText: String(card.front || "").trim() || "—",
@@ -1983,6 +1993,89 @@ function buildReviewCardHtml(index) {
     </button>`;
 }
 
+function cardHash(card) {
+    return `#kaart?${new URLSearchParams({ deck: card.deckId, nr: String(card.index + 1) })}`;
+}
+
+function pushReviewCard(card) {
+    const hash = cardHash(card);
+    history.pushState({ ...history.state, homeworkView: hash, fromGrid: true }, "", hash);
+}
+
+function openReviewCard(index) {
+    const card = reviewState.cards[index];
+    if (!card) return;
+    reviewState.currentIndex = index;
+    reviewState.grid = false;
+    reviewState.images?.release();
+    reviewState.images = null;
+    pushReviewCard(card);
+    renderReviewViewer();
+    document.querySelector(".fc-review-card")?.focus();
+}
+
+function restoreReviewView() {
+    const params = new URLSearchParams(location.hash.split("?")[1] || "");
+    const savedIds = history.state?.reviewDecks;
+    const decks = Array.isArray(savedIds)
+        ? decksById(savedIds)
+        : params.has("deck")
+          ? [getDeck(params.get("deck"))].filter(Boolean)
+          : selectedDecks();
+    if (!decks.some((deck) => deck.cards.length > 0)) {
+        history.replaceState(null, "", location.pathname + location.search);
+        stopReviewSession();
+        return;
+    }
+    startReviewSession({ decks, fromHistory: true, deckId: params.get("deck"), index: Number(params.get("nr")) - 1 });
+}
+
+function reviewBreadcrumb() {
+    const list = document.querySelector(".breadcrumb ol");
+    if (!list) return;
+    for (const item of list.querySelectorAll(".fc-review-crumb")) item.remove();
+    const leaf = list.lastElementChild;
+    const heading = leaf.querySelector("h1");
+    if (!reviewState.active) {
+        leaf.setAttribute("aria-current", "page");
+        if (heading?.parentElement.tagName === "A") leaf.replaceChildren(heading);
+        return;
+    }
+    leaf.removeAttribute("aria-current");
+    if (heading?.parentElement === leaf) {
+        const menu = document.createElement("a");
+        menu.href = location.pathname;
+        menu.append(heading);
+        leaf.append(menu);
+    }
+    const gridCrumb = document.createElement("li");
+    gridCrumb.className = "fc-review-crumb";
+    list.append(gridCrumb);
+    if (reviewState.grid) {
+        gridCrumb.setAttribute("aria-current", "page");
+        gridCrumb.textContent = "Alle kaarten";
+    } else {
+        const link = document.createElement("a");
+        link.href = CARD_VIEWER_HASH;
+        link.textContent = "Alle kaarten";
+        link.addEventListener("click", (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (history.state?.fromGrid) history.back();
+            else {
+                history.replaceState({ ...history.state, homeworkView: CARD_VIEWER_HASH }, "", CARD_VIEWER_HASH);
+                restoreReviewView();
+            }
+        });
+        gridCrumb.append(link);
+        const current = document.createElement("li");
+        current.className = "fc-review-crumb";
+        current.setAttribute("aria-current", "page");
+        current.textContent = `Kaart ${reviewState.currentIndex + 1}`;
+        list.append(current);
+    }
+}
+
 function renderReviewViewer() {
     if (!reviewState.active) return;
     const root = exerciseContent();
@@ -1991,7 +2084,22 @@ function renderReviewViewer() {
     if (!root || !title || !feedback || reviewState.cards.length === 0) return;
 
     const total = reviewState.cards.length;
-    title.textContent = `kaart 1 van ${total}`;
+    reviewBreadcrumb();
+    if (reviewState.grid) {
+        title.textContent = `${total} kaart${total === 1 ? "" : "en"}`;
+        feedback.textContent = "Kies een kaart om te bladeren.";
+        feedback.classList.remove("is-bad");
+        root.innerHTML =
+            '<div class="fc-review-viewer"><ul class="fc-search-grid" role="list" aria-label="Alle kaarten"></ul></div>';
+        const grid = root.querySelector("ul");
+        reviewState.images = gridImages(wmDbGet);
+        for (const [i, card] of reviewState.cards.entries()) {
+            grid.append(cardGridItem(card.source, card.deckName, reviewState.images.load, () => openReviewCard(i)));
+        }
+        return;
+    }
+    const current = reviewState.currentIndex;
+    title.textContent = `kaart ${current + 1} van ${total}`;
     const canFlip = reviewState.cards.some((c) => !c.oneSided);
     feedback.textContent = canFlip
         ? "Tik op de kaart om om te draaien. Gebruik pijltjes of de knoppen om te bladeren."
@@ -2002,13 +2110,13 @@ function renderReviewViewer() {
         <div class="fc-review-viewer">
             <div class="fc-review-stage">
                 <div class="fc-review-viewport">
-                    ${buildReviewCardHtml(0)}
+                    ${buildReviewCardHtml(current)}
                 </div>
             </div>
             <div class="fc-review-controls">
-                <button type="button" class="default-button btn-lift" id="fc-review-prev" disabled>⬅ vorige</button>
-                <p class="fc-review-counter">1 / ${total}</p>
-                <button type="button" class="default-button btn-lift" id="fc-review-next"${total <= 1 ? " disabled" : ""}>volgende ➡</button>
+                <button type="button" class="default-button btn-lift" id="fc-review-prev"${current === 0 ? " disabled" : ""}>⬅ vorige</button>
+                <p class="fc-review-counter">${current + 1} / ${total}</p>
+                <button type="button" class="default-button btn-lift" id="fc-review-next"${current === total - 1 ? " disabled" : ""}>volgende ➡</button>
             </div>
         </div>`;
 
@@ -2076,7 +2184,8 @@ function updateReviewActiveCard() {
     const next = document.getElementById("fc-review-next");
 
     const commit = () => {
-        if (viewport) viewport.innerHTML = buildReviewCardHtml(current);
+        if (!viewport?.isConnected || current !== reviewState.currentIndex) return;
+        viewport.innerHTML = buildReviewCardHtml(current);
         if (counter) counter.textContent = `${current + 1} / ${total}`;
         if (prev) prev.disabled = current === 0;
         if (next) next.disabled = current >= total - 1;
@@ -2108,6 +2217,9 @@ function moveReviewBy(step) {
     const nextIndex = Math.max(0, Math.min(reviewState.cards.length - 1, reviewState.currentIndex + step));
     if (nextIndex === reviewState.currentIndex) return;
     reviewState.currentIndex = nextIndex;
+    const hash = cardHash(reviewState.cards[nextIndex]);
+    history.replaceState({ ...history.state, homeworkView: hash }, "", hash);
+    reviewBreadcrumb();
     updateReviewActiveCard();
 }
 
@@ -2130,7 +2242,9 @@ function showReviewPage() {
 function stopReviewSession({ keepPage = false } = {}) {
     if (!reviewState.active) return;
     reviewState.active = false;
-    reviewState.deckId = null;
+    reviewState.images?.release();
+    reviewState.images = null;
+    reviewBreadcrumb();
     reviewState.cards = [];
     reviewState.currentIndex = 0;
     reviewState.flipped.clear();
@@ -2161,17 +2275,34 @@ function stopReviewSession({ keepPage = false } = {}) {
     syncReviewLaunchButton();
 }
 
-async function startReviewSession({ fromHistory = false } = {}) {
-    const decks = selectedDecks();
+function startReviewSession({ decks = selectedDecks(), fromHistory = false, deckId = null, index = -1 } = {}) {
     if (!decks.some((deck) => deck.cards.length > 0)) return;
-    if (!fromHistory && location.hash !== CARD_VIEWER_HASH) pushPageView(CARD_VIEWER_HASH);
+    const previous = reviewState.active ? reviewState.cards[reviewState.currentIndex] : null;
     stopReviewSession({ keepPage: true });
+    if (!fromHistory) {
+        history.pushState(
+            { homeworkView: CARD_VIEWER_HASH, reviewDecks: decks.map((deck) => deck.id) },
+            "",
+            CARD_VIEWER_HASH,
+        );
+    }
     reviewState.active = true;
-    reviewState.deckId = decks[0].id;
     reviewState.cards = decks.flatMap((deck) =>
-        buildReviewCards(deck).map((card) => ({ ...card, deckName: multiDeckMode ? deck.name : null })),
+        buildReviewCards(deck).map((card) => ({ ...card, deckName: decks.length > 1 ? deck.name : null })),
     );
-    reviewState.currentIndex = 0;
+    const target = reviewState.cards.findIndex((card) => card.deckId === deckId && card.index === index);
+    reviewState.grid = target < 0;
+    reviewState.currentIndex = Math.max(0, target);
+    if (target >= 0 && !fromHistory) {
+        pushReviewCard(reviewState.cards[target]);
+    }
+    if (reviewState.grid && location.hash !== CARD_VIEWER_HASH) {
+        history.replaceState(
+            { homeworkView: CARD_VIEWER_HASH, reviewDecks: decks.map((deck) => deck.id) },
+            "",
+            CARD_VIEWER_HASH,
+        );
+    }
     reviewState.flipped.clear();
     exerciseForm()?.setAttribute("data-review-mode", "true");
     exerciseBox()?.classList.add("fc-review-session");
@@ -2181,7 +2312,7 @@ async function startReviewSession({ fromHistory = false } = {}) {
     if (skipBtn) skipBtn.hidden = true;
 
     reviewState.keyHandler = (e) => {
-        if (!reviewState.active || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!reviewState.active || reviewState.grid || e.altKey || e.ctrlKey || e.metaKey) return;
         const targetTag = e.target?.tagName;
         if (targetTag === "INPUT" || targetTag === "TEXTAREA" || targetTag === "SELECT") return;
         if (e.key === "ArrowLeft") {
@@ -2194,7 +2325,7 @@ async function startReviewSession({ fromHistory = false } = {}) {
             moveReviewBy(1);
             return;
         }
-        if (e.key === " " || e.key === "Enter") {
+        if ((e.key === " " || e.key === "Enter") && !e.target?.closest("button, a, summary")) {
             e.preventDefault();
             toggleReviewFlip(reviewState.currentIndex);
         }
@@ -2211,14 +2342,13 @@ async function startReviewSession({ fromHistory = false } = {}) {
     showReviewPage();
     renderReviewViewer();
     syncReviewLaunchButton();
-    const deck = { cards: decks.flatMap((item) => item.cards) };
-    const imageCards = deck.cards.some((card) => card.wikimedia?.trim());
-    if (imageCards)
-        wmPreloadDeck(deck)
-            .then(() => {
-                if (reviewState.active) hydrateReviewImages();
-            })
-            .catch(() => {});
+    if (!reviewState.grid) document.querySelector(".fc-review-card")?.focus();
+    if (reviewState.grid && previous) {
+        const i = reviewState.cards.findIndex(
+            (card) => card.deckId === previous.deckId && card.index === previous.index,
+        );
+        exerciseContent().querySelectorAll(".fc-grid-card")[i]?.focus();
+    }
 }
 
 function renderModeOptionsHtml(deck) {
@@ -3130,6 +3260,18 @@ async function initManager() {
     hiddenDeckInput = document.getElementById("selected-deck-id");
     if (!managerRoot) return;
     setupFaceGuide();
+    playPage()
+        ?.querySelector(".button-reset")
+        ?.addEventListener(
+            "click",
+            (event) => {
+                if (!reviewState.active || reviewState.grid || !history.state?.fromGrid) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                history.go(-2);
+            },
+            { capture: true },
+        );
 
     // While the editor or import UI is open the outer #form-setup submit button
     // is hidden via CSS, but browsers still fire implicit form submission when
@@ -3172,17 +3314,18 @@ async function initManager() {
         }
     }
 
-    // An address straight to an editor opens it. One that leads nowhere — a
-    // deleted deck, or the card viewer after a reload — is dropped.
+    // Discard an editor address if its deck has since been deleted.
     if (!importPending) editorState = editorRouteFromHash();
-    if (!editorState && (location.hash.startsWith("#edit-") || location.hash === CARD_VIEWER_HASH)) {
+    if (!editorState && location.hash.startsWith("#edit-")) {
         history.replaceState(null, "", location.pathname + location.search);
     }
     renderManager();
     ensureReviewLaunchButton();
     syncReviewLaunchButton();
 
-    preloadSelection();
+    if (!importPending && (location.hash === CARD_VIEWER_HASH || location.hash.startsWith("#kaart?")))
+        queueMicrotask(restoreReviewView);
+    else preloadSelection();
 }
 
 // Restore the last used deck so spec.id immediately returns the right namespace

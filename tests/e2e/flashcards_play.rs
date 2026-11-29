@@ -886,6 +886,7 @@ async fn flashcards_review_mode_flips_and_navigates_inside_frame() -> TestResult
     .await?;
     wait_for_css(driver, "#fc-start-review", Duration::from_secs(10)).await?;
     click(driver, "#fc-start-review").await?;
+    click(driver, ".fc-review-viewer .fc-grid-card").await?;
 
     wait_for_css(driver, ".fc-review-viewer", Duration::from_secs(10)).await?;
     wait_for_text(
@@ -1009,6 +1010,7 @@ async fn flashcards_review_mode_home_link_leaves_without_warning() -> TestResult
     )
     .await?;
     click(driver, "#fc-start-review").await?;
+    click(driver, ".fc-review-viewer .fc-grid-card").await?;
     wait_for_css(driver, ".fc-review-viewer", Duration::from_secs(5)).await?;
 
     click(driver, ".home-link").await?;
@@ -1056,6 +1058,7 @@ async fn flashcards_review_mode_long_text_fits_on_card() -> TestResult<()> {
     )
     .await?;
     click(driver, "#fc-start-review").await?;
+    click(driver, ".fc-review-viewer .fc-grid-card").await?;
     wait_for_css(driver, ".fc-review-viewer", Duration::from_secs(5)).await?;
 
     let front_fits = driver
@@ -1124,6 +1127,7 @@ async fn flashcards_review_mode_multipart_card_shows_chips() -> TestResult<()> {
     .await?;
     wait_for_css(driver, "#fc-start-review", Duration::from_secs(10)).await?;
     click(driver, "#fc-start-review").await?;
+    click(driver, ".fc-review-viewer .fc-grid-card").await?;
 
     wait_for_css(driver, ".fc-review-viewer", Duration::from_secs(10)).await?;
 
@@ -1339,6 +1343,7 @@ async fn flashcards_legacy_multiline_back_rendered_as_multipart_in_review() -> T
     .await?;
     wait_for_css(driver, "#fc-start-review", Duration::from_secs(10)).await?;
     click(driver, "#fc-start-review").await?;
+    click(driver, ".fc-review-viewer .fc-grid-card").await?;
 
     wait_for_css(driver, ".fc-review-viewer", Duration::from_secs(10)).await?;
 

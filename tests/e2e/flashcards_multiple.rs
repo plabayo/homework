@@ -188,6 +188,29 @@ async fn flashcards_multiple_complete_browse_and_preserve_settings() -> TestResu
     click(driver, "#fc-start-review").await?;
     wait_for_text(
         driver,
+        ".fc-review-viewer .fc-search-grid",
+        "salut",
+        Duration::from_secs(5),
+    )
+    .await?;
+    wait_for_text(
+        driver,
+        ".fc-review-viewer .fc-search-grid",
+        "hallo · dag",
+        Duration::from_secs(5),
+    )
+    .await?;
+    assert_eq!(
+        driver
+            .find_all(By::Css(".fc-review-viewer .fc-grid-card"))
+            .await?
+            .len(),
+        7
+    );
+    check_a11y(driver).await?;
+    click(driver, ".fc-review-viewer .fc-grid-card").await?;
+    wait_for_text(
+        driver,
         ".fc-review-counter",
         "1 / 7",
         Duration::from_secs(5),

@@ -21,12 +21,12 @@ function imageName(card) {
 // Build once when the search opens. Edits and imports appear on the next open.
 export function indexCards(decks) {
     return decks.flatMap((deck) =>
-        deck.cards.map((card) => {
+        deck.cards.map((card, index) => {
             const front = tokens([card.front, imageName(card)].filter(Boolean).join(" "));
             const answers = Array.isArray(card.parts) ? card.parts : [card.back].filter(Boolean);
             const back = tokens(answers.join(" "));
             const hint = tokens([card.hint, card.hintReverse].join(" "));
-            return { deck, card, answers, front, back, hint, all: [...new Set([...front, ...back, ...hint])] };
+            return { deck, card, index, front, back, hint, all: [...new Set([...front, ...back, ...hint])] };
         }),
     );
 }
@@ -100,30 +100,62 @@ function textElement(tag, text) {
     return element;
 }
 
-function resultCard({ deck, card, answers }, cachedImage) {
+// Both grids show locally stored previews. A grid owns its blob URLs until
+// it closes, including reads still in flight when a card is opened.
+export function gridImages(readBlob) {
+    const images = new Map();
+    return {
+        load(filename) {
+            if (!images.has(filename)) {
+                images.set(
+                    filename,
+                    readBlob(filename).then((blob) => (blob ? URL.createObjectURL(blob) : null)),
+                );
+            }
+            return images.get(filename);
+        },
+        release() {
+            for (const pending of images.values()) {
+                void pending.then((url) => {
+                    if (url) URL.revokeObjectURL(url);
+                });
+            }
+            images.clear();
+        },
+    };
+}
+
+export function cardGridItem(card, deckName, loadImage, openCard) {
     const item = document.createElement("li");
-    item.append(textElement("small", deck.name), textElement("strong", card.front || imageName(card)));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "fc-grid-card";
+    button.addEventListener("click", openCard);
+    item.append(button);
+    if (deckName) button.append(textElement("small", deckName));
+    button.append(textElement("strong", card.front || imageName(card)));
     if (card.wikimedia) {
         const img = document.createElement("img");
         img.alt = "";
         img.hidden = true;
-        item.append(img);
-        void cachedImage(card.wikimedia).then((url) => {
+        button.append(img);
+        void loadImage(card.wikimedia).then((url) => {
             if (!url || !img.isConnected) return;
             img.src = url;
             img.hidden = false;
         });
     }
-    if (answers.length > 0) item.append(textElement("p", answers.join(" · ")));
-    if (card.hint) item.append(textElement("small", `Hint: ${card.hint}`));
-    if (card.hintReverse) item.append(textElement("small", `Hint omgekeerd: ${card.hintReverse}`));
+    const answers = Array.isArray(card.parts) ? card.parts : [card.back].filter(Boolean);
+    if (answers.length > 0) button.append(textElement("span", answers.join(" · ")));
+    if (card.hint) button.append(textElement("small", `Hint: ${card.hint}`));
+    if (card.hintReverse) button.append(textElement("small", `Hint omgekeerd: ${card.hintReverse}`));
     return item;
 }
 
 const FIELDS = { all: "Overal", front: "Voorkant", back: "Achterkant", hint: "Hints" };
 const PAGE_SIZE = 48;
 
-export function openCardSearch(decks, selectedIds, getImageBlob) {
+export function openCardSearch(decks, selectedIds, getImageBlob, openViewer) {
     const cards = indexCards(decks);
     const available = decks.filter((deck) => deck.cards.length > 0);
     const selected = available.filter((deck) => selectedIds.includes(deck.id));
@@ -148,32 +180,28 @@ export function openCardSearch(decks, selectedIds, getImageBlob) {
     const more = dialog.querySelector("[data-more]");
     scope.add(new Option("Alle decks", "all"));
     if (selected.length > 1 && selected.length < available.length) {
-        scope.add(new Option(`Geselecteerde decks (${selected.length})`, "selected", false, true));
+        scope.add(new Option(`Geselecteerde decks (${selected.length})`, "selected"));
     }
     for (const [i, deck] of available.entries()) {
-        scope.add(new Option(deck.name, String(i), false, selected.length === 1 && selected[0] === deck));
+        scope.add(new Option(deck.name, String(i)));
     }
     scope.parentElement.hidden = available.length < 2;
 
-    // Search only reads local image blobs. Keep their URLs for the dialog's
-    // lifetime so filtering does not re-open IndexedDB or request thumbnails.
-    const images = new Map();
-    function cachedImage(filename) {
-        if (!images.has(filename)) {
-            images.set(
-                filename,
-                getImageBlob(filename).then((blob) => (blob && dialog.open ? URL.createObjectURL(blob) : null)),
-            );
-        }
-        return images.get(filename);
-    }
+    const images = gridImages(getImageBlob);
 
     let scoped = cards;
     let hits = [];
     let shown = 0;
     function appendPage() {
         const next = hits.slice(shown, shown + PAGE_SIZE);
-        grid.append(...next.map((entry) => resultCard(entry, cachedImage)));
+        grid.append(
+            ...next.map(({ deck, card, index }) =>
+                cardGridItem(card, deck.name, images.load, () => {
+                    dialog.close();
+                    openViewer([...new Set(scoped.map((entry) => entry.deck))], deck.id, index);
+                }),
+            ),
+        );
         shown += next.length;
         more.hidden = shown >= hits.length;
         status.textContent =
@@ -213,11 +241,7 @@ export function openCardSearch(decks, selectedIds, getImageBlob) {
         "close",
         () => {
             dialog.remove();
-            for (const pending of images.values()) {
-                void pending.then((url) => {
-                    if (url) URL.revokeObjectURL(url);
-                });
-            }
+            images.release();
         },
         { once: true },
     );
