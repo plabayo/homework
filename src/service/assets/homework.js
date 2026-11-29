@@ -2567,6 +2567,15 @@ export function runExercise(spec) {
     function fitPractice() {
         clearTimeout(practiceTimer);
         if (currentView !== "play" || play.hidden) return;
+        // A diagram without a text field can be positioned before the first
+        // click. A delayed scroll could move its controls underneath the pointer.
+        if (
+            !contentEl.querySelector(CLEARABLE_INPUT_SELECTOR) &&
+            (window.visualViewport?.height ?? window.innerHeight) >= window.innerHeight - 1
+        ) {
+            positionPractice();
+            return;
+        }
         // Safari animates its keyboard, then pans the document to the focused
         // input. Measure after the burst so we never chase intermediate frames.
         practiceTimer = setTimeout(positionPractice, 220);
@@ -2609,7 +2618,9 @@ export function runExercise(spec) {
     window.visualViewport?.addEventListener("resize", fitPractice);
     window.visualViewport?.addEventListener("scroll", fitPractice);
     new ResizeObserver(fitPractice).observe(exerciseEl);
-    formExercise.addEventListener("focusin", fitPractice);
+    formExercise.addEventListener("focusin", (event) => {
+        if (event.target.matches(CLEARABLE_INPUT_SELECTOR)) fitPractice();
+    });
 
     function show(which) {
         currentView = which;
