@@ -1589,16 +1589,11 @@
                 border-color 110ms ease;
         }
 
-        /* Page-level entrance when switching between setup / play / result.
+        /* Page-level entrance for setup, results and print.
            Driven by JS adding `.section-enter` with a reflow-restart so the
            animation replays on every transition, not just initial load. */
         .section-enter {
             animation: page-in 220ms ease-out both;
-        }
-
-        /* Each new question fades up into view */
-        #exercise-content.question-enter {
-            animation: question-in 120ms ease-out both;
         }
 
         /* Answer reveal: content scales slightly in so the transition reads as

@@ -164,3 +164,9 @@ just qa-full      # qa + browser e2e tests (requires chromedriver)
 failure blocks the merge and prevents deployment. If you cannot run
 `chromedriver` locally, run `just qa` at minimum and note the gap in your PR
 description so a maintainer can verify the e2e tests.
+
+CI also checks two consecutive touch submissions in iPhone Safari with the
+software keyboard open. To reproduce on macOS, install an iOS 26 simulator
+runtime and AXe 2.2.0, then run `bash tests/ios/run.sh`. Set `AXE` to the
+driver's executable path if it is outside your PATH. The test creates and
+removes its own simulator.

@@ -70,6 +70,34 @@ jobs:
           CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
         run: cargo test --test e2e -- --ignored --test-threads=1
 
+  test-ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{env.RUST_TOOLCHAIN}}
+      - uses: Swatinem/rust-cache@v2
+      - name: Install simulator touch driver
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --retry 3 -fsSLO https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-v2.2.0-universal.tar.gz
+          echo "456772eeec29cc3a4bcdf7f8fa46dfea39aa5e21350feea027e7e7c2f1c76922  AXe-macOS-v2.2.0-universal.tar.gz" | shasum -a 256 -c -
+          mkdir axe-driver
+          tar -xzf AXe-macOS-v2.2.0-universal.tar.gz -C axe-driver
+          echo "$RUNNER_TEMP/axe-driver" >> "$GITHUB_PATH"
+      - name: Submit answers with the iPhone software keyboard in Safari
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          bash tests/ios/run.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-practice-screen
+          path: ${{ runner.temp }}/practice-screen.png
+          if-no-files-found: ignore
+
   test-js:
     runs-on: ubuntu-latest
     steps:
@@ -178,6 +206,7 @@ jobs:
       - test
       - test-js
       - test-e2e
+      - test-ios
       - lighthouse
       - dependencies-are-sorted
       - lint-web

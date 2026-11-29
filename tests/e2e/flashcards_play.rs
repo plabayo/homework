@@ -248,6 +248,21 @@ async fn flashcards_bidirectional_deck_completes_session() -> TestResult<()> {
         guide.send_keys(thirtyfour::prelude::Key::Escape).await?;
         wait_for_css(driver, ".fc-face-guide:not([open])", Duration::from_secs(5)).await?;
         set_input_value(driver, "#answer", answer).await?;
+        let corners = driver
+            .execute(
+                r#"
+            const clear = document.querySelector('.input-clear.is-active').getBoundingClientRect();
+            const key = document.querySelector('.fc-face-guide summary').getBoundingClientRect();
+            return clear.width > 0 && clear.right < key.left;
+        "#,
+                vec![],
+            )
+            .await?;
+        assert_eq!(
+            corners.json(),
+            true,
+            "the clear button and the side key need separate touch targets"
+        );
         click(driver, "#button-check").await?;
         wait_for_text(driver, "#result h3", "1 / 1", Duration::from_secs(10)).await?;
     }
@@ -937,6 +952,24 @@ async fn flashcards_review_mode_flips_and_navigates_inside_frame() -> TestResult
     .await?;
     wait_for_css(driver, "#fc-start-review", Duration::from_secs(10)).await?;
     click(driver, "#fc-start-review").await?;
+    let grid_layout = driver
+        .execute(
+            r#"
+        const nav = document.querySelector('.fc-breadcrumb');
+        const title = nav.querySelector('[aria-current]');
+        const count = document.querySelector('#exercise-title');
+        return title.getBoundingClientRect().width >= 135 && nav.offsetHeight <= 64
+            && count.getBoundingClientRect().right <= innerWidth
+            && count.textContent.includes('5 kaarten');
+    "#,
+            vec![],
+        )
+        .await?;
+    assert_eq!(
+        grid_layout.json(),
+        true,
+        "the grid should leave room for the full deck title"
+    );
     click(driver, ".fc-review-viewer .fc-grid-card").await?;
 
     wait_for_css(driver, ".fc-review-viewer", Duration::from_secs(10)).await?;

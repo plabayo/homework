@@ -640,6 +640,10 @@
     margin: 0;
     border-start-end-radius: inherit;
 }
+#exercise:has(.flash-question[data-face]) > .input-clear {
+    left: 12px;
+    right: auto;
+}
 #exercise:has(.flash-question[data-face]) .fc-face-guide {
     display: block;
 }
@@ -2185,8 +2189,13 @@
     .exercise-meta:has(.fc-breadcrumb li:nth-child(3)) #exercise-title {
         display: none;
     }
+    .exercise-meta:has(.fc-breadcrumb) #exercise-title {
+        flex: none;
+        margin-inline-start: auto;
+    }
     .exercise-meta .fc-breadcrumb {
-        flex: 1;
+        flex: 1 1 14rem;
+        min-inline-size: 0;
     }
     .exercise-meta .fc-breadcrumb ol {
         flex-wrap: nowrap;

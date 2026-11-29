@@ -1083,36 +1083,6 @@ export function scrollBehavior() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 }
 
-function blurActiveElement() {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && typeof active.blur === "function") {
-        active.blur();
-    }
-}
-
-function enableTouchSubmit(form) {
-    if (!form) return;
-    form.querySelectorAll('button[type="submit"]').forEach((btn) => {
-        let lastTouchSubmitAt = 0;
-        btn.addEventListener("pointerup", (e) => {
-            if (e.pointerType !== "touch" || btn.disabled) return;
-            e.preventDefault();
-            blurActiveElement();
-            lastTouchSubmitAt = Date.now();
-            if (typeof form.requestSubmit === "function") {
-                form.requestSubmit(btn);
-                return;
-            }
-            form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-        });
-        btn.addEventListener("click", (e) => {
-            if (Date.now() - lastTouchSubmitAt < 500) {
-                e.preventDefault();
-            }
-        });
-    });
-}
-
 // ---------- leave guards ----------
 
 const leaveGuards = new Map();
@@ -2593,61 +2563,53 @@ export function runExercise(spec) {
     const VIEW_HASHES = { play: "#oefenen", result: "#resultaat", print: "#afdrukken" };
     // The on-screen keyboard can pan and shrink the visual viewport while
     // leaving the layout viewport (and viewport CSS units) at full height.
-    let practiceFrame = 0;
+    let practiceTimer;
     function fitPractice() {
-        cancelAnimationFrame(practiceFrame);
-        practiceFrame = requestAnimationFrame(() => {
-            if (currentView !== "play" || play.hidden || document.querySelector("dialog[open]")) return;
-            const viewport = window.visualViewport;
-            if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
-            const height = viewport?.height ?? window.innerHeight;
-            // During an iOS keyboard pan, offsetTop can still describe
-            // the previous layout scroll. Compare in document coordinates.
-            const top = viewport ? viewport.pageTop - window.scrollY : 0;
-            const covered = Math.max(0, window.innerHeight - height);
-            const inset = Math.max(0, covered - top);
-            play.style.setProperty("--practice-height", `${height}px`);
-            play.style.setProperty("--practice-covered", `${covered}px`);
-            play.style.setProperty("--practice-bottom", `${inset}px`);
-            play.toggleAttribute("data-short", height < 500);
-            alignPracticeCard(top, height, covered);
-        });
+        clearTimeout(practiceTimer);
+        if (currentView !== "play" || play.hidden) return;
+        // Safari animates its keyboard, then pans the document to the focused
+        // input. Measure after the burst so we never chase intermediate frames.
+        practiceTimer = setTimeout(positionPractice, 220);
+    }
+
+    function positionPractice() {
+        if (currentView !== "play" || play.hidden || document.querySelector("dialog[open]")) return;
+        const viewport = window.visualViewport;
+        if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
+        const height = viewport?.height ?? window.innerHeight;
+        // On iOS offsetTop can still describe the previous layout scroll.
+        const top = viewport ? viewport.pageTop - window.scrollY : 0;
+        const covered = Math.max(0, window.innerHeight - height);
+        play.style.setProperty("--practice-height", `${height}px`);
+        play.style.setProperty("--practice-covered", `${covered}px`);
+        play.style.setProperty("--practice-bottom", `${Math.max(0, covered - top)}px`);
+        play.toggleAttribute("data-short", height < 500);
+        alignPracticeCard(top, height, covered);
     }
 
     function alignPracticeCard(top, height, covered) {
         const rect = exerciseEl.getBoundingClientRect();
         const tall = rect.height + 8 > height;
-        const margin = covered > 80 ? 24 : 8;
-        const gap = tall ? margin : Math.min(margin, (height - rect.height) / 2);
         play.toggleAttribute("data-tall", tall);
-        // For a whole card that fits, include its prompt and buttons. On
-        // taller cards keep the active field above the sticky action row.
         const input = contentEl.contains(document.activeElement)
             ? document.activeElement
             : contentEl.querySelector(CLEARABLE_INPUT_SELECTOR);
         const target = tall && input ? input.getBoundingClientRect() : rect;
         const available = height - (tall ? formExercise.querySelector(".exercise-actions").offsetHeight : 0);
-        if (target.top >= top + gap && target.bottom <= top + available - gap) return;
-        window.scrollBy({
-            top: target.top - top - Math.max(gap, (available - target.height) / 2),
-            behavior: "instant",
-        });
+        const gap = Math.max(0, Math.min(covered > 80 ? 24 : 8, (available - target.height) / 2));
+        // Move only the clipped edge into view. In a tall diagram without a
+        // focused input, start at the prompt and leave the actions pinned.
+        const above = target.top - top - gap;
+        const below = target.bottom - top - available + gap;
+        const delta = above < 0 || target.height > available ? above : Math.max(0, below);
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "instant" });
     }
-    // iOS may scroll the document to the focused field *after* the last
-    // visualViewport event. Check again once its keyboard animation settles.
-    let keyboardTimer;
-    function onKeyboardChange() {
-        fitPractice();
-        clearTimeout(keyboardTimer);
-        if (window.visualViewport && window.innerHeight - window.visualViewport.height > 80) {
-            keyboardTimer = setTimeout(fitPractice, 400);
-        }
-    }
-    play.addEventListener("touchmove", () => clearTimeout(keyboardTimer), { passive: true });
-    window.visualViewport?.addEventListener("resize", onKeyboardChange);
+    // A child scrolling to inspect a diagram takes precedence over a pending fit.
+    play.addEventListener("touchmove", () => clearTimeout(practiceTimer), { passive: true });
+    window.visualViewport?.addEventListener("resize", fitPractice);
     window.visualViewport?.addEventListener("scroll", fitPractice);
     new ResizeObserver(fitPractice).observe(exerciseEl);
-    formExercise.addEventListener("focusin", onKeyboardChange);
+    formExercise.addEventListener("focusin", fitPractice);
 
     function show(which) {
         currentView = which;
@@ -2669,7 +2631,8 @@ export function runExercise(spec) {
         // is being set up by runExercise's bootstrap, no user-initiated
         // navigation has happened yet, and animating here makes axe/a11y
         // checks see the page mid-fade (with reduced effective contrast).
-        const activeSection = { setup, play, result, print: printSection }[which];
+        // Keep the practice screen fully visible while the keyboard opens.
+        const activeSection = { setup, result, print: printSection }[which];
         if (activeSection && _hasShownOnce) {
             activeSection.classList.remove("section-enter");
             void activeSection.offsetWidth;
@@ -2879,8 +2842,7 @@ export function runExercise(spec) {
         contentEl.querySelectorAll("input:not([enterkeyhint])").forEach((input) => {
             input.setAttribute("enterkeyhint", "go");
         });
-        // Focus the first input before the entrance animation starts so the
-        // browser sees a fully-visible element (opacity: 1) at focus time.
+        // Focus synchronously while the tap or Return that submitted is still active.
         const firstInput = contentEl.querySelector("input, [tabindex]");
         if (firstInput && typeof firstInput.focus === "function") firstInput.focus({ preventScroll: true });
         fitPractice();
@@ -2903,7 +2865,7 @@ export function runExercise(spec) {
         resetSkipForQuestion(state.currentQuestion);
 
         // Clean up any lock/animation state left over from a previous question.
-        contentEl.classList.remove("locked", "is-wrong", "question-enter", "review-enter");
+        contentEl.classList.remove("locked", "is-wrong", "review-enter");
         const checkBtn = document.getElementById("button-check");
         if (checkBtn) checkBtn.hidden = false;
         document.getElementById("button-next")?.remove();
@@ -2916,14 +2878,7 @@ export function runExercise(spec) {
                 kind: "play",
             }),
         );
-        // Adding question-enter immediately after focus would set opacity to 0
-        // via the animation's fill-mode:both, which causes some browsers to
-        // silently skip the focus call.
         prepareQuestionInputs();
-
-        // Trigger entrance animation after content is in the DOM.
-        void contentEl.offsetWidth;
-        contentEl.classList.add("question-enter");
 
         // Make sure the floating "wis" chip exists in the exercise card and
         // is in the right (dormant) state for this fresh question.
@@ -3090,7 +3045,7 @@ export function runExercise(spec) {
         }
         // Remove then re-add so the animation re-fires on repeated wrong answers.
         feedbackEl.classList.remove("is-bad");
-        contentEl.classList.remove("is-wrong", "question-enter");
+        contentEl.classList.remove("is-wrong");
         void contentEl.offsetWidth; // one forced reflow re-arms both animations
         feedbackEl.classList.add("is-bad");
         contentEl.classList.add("is-wrong");
@@ -3638,7 +3593,7 @@ export function runExercise(spec) {
             // A part matched but the card is not done yet.  Re-render the same
             // question in place (its state was mutated by evaluateAnswer) so the
             // user sees the newly matched parts without advancing the queue.
-            contentEl.classList.remove("is-wrong", "question-enter");
+            contentEl.classList.remove("is-wrong");
             feedbackEl.textContent = " ";
             feedbackEl.classList.remove("is-bad");
             contentEl.innerHTML = "";
@@ -3649,8 +3604,6 @@ export function runExercise(spec) {
             prepareQuestionInputs();
             ensureClearChip();
             syncClearChips();
-            void contentEl.offsetWidth;
-            contentEl.classList.add("question-enter");
             return;
         }
         if (evaluation.correct) {
@@ -3751,8 +3704,18 @@ export function runExercise(spec) {
     });
 
     loadSavedConfig();
-    enableTouchSubmit(formSetup);
-    enableTouchSubmit(formExercise);
+    // A touch submit uses the native click and validation path. Keep the
+    // current input focused through pointerdown so iOS can hand the keyboard
+    // directly to the next input during the same user gesture.
+    formExercise.addEventListener("pointerdown", (event) => {
+        if (
+            event.pointerType === "touch" &&
+            event.target.closest('button[type="submit"]') &&
+            contentEl.contains(document.activeElement)
+        ) {
+            event.preventDefault();
+        }
+    });
     // A reload cannot bring a session back: drop its address and start at setup.
     if (viewForHash(location.hash)) history.replaceState(null, "", location.pathname + location.search);
     show("setup");

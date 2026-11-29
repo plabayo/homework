@@ -1,0 +1,139 @@
+// Copyright (C) 2024-2026 Plabayo
+// See LICENSE in the repository root for details.
+// Source-available; non-commercial use only.
+
+import Foundation
+import Vision
+
+// Run against regular Safari. Browser automation can focus a field with the
+// software keyboard suppressed, which misses the iOS touch-submit regression.
+let udid = CommandLine.arguments[1]
+let baseURL = CommandLine.arguments[2]
+let axe = ProcessInfo.processInfo.environment["AXE"] ?? "axe"
+let screenshot = URL(fileURLWithPath: ProcessInfo.processInfo.environment["RUNNER_TEMP"] ?? NSTemporaryDirectory())
+    .appendingPathComponent("practice-screen.png")
+
+struct Failure: Error, CustomStringConvertible {
+    let description: String
+    init(_ message: String) { description = message }
+}
+
+@discardableResult
+func run(_ args: [String]) throws -> Data {
+    let proc = Process(), pipe = Pipe()
+    proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    proc.arguments = args
+    proc.standardOutput = pipe
+    try proc.run()
+    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    proc.waitUntilExit()
+    guard proc.terminationStatus == 0 else { throw Failure("Failed: \(args.joined(separator: " "))") }
+    return data
+}
+
+struct Displays: Decodable {
+    struct Screen: Decodable { let width, height: CGFloat }
+    struct Result: Decodable { let activeScreen: Screen }
+    struct DataEnvelope: Decodable { let result: Result }
+    let data: DataEnvelope
+}
+let screen = try JSONDecoder().decode(Displays.self, from: run([axe, "--output", "json", "displays", "--udid", udid])).data.result.activeScreen
+
+struct Label {
+    let text: String
+    let x, y: CGFloat
+}
+
+func labels() throws -> [Label] {
+    try run(["xcrun", "simctl", "io", udid, "screenshot", screenshot.path])
+    let request = VNRecognizeTextRequest()
+    request.usesLanguageCorrection = false
+    try VNImageRequestHandler(url: screenshot).perform([request])
+    return (request.results ?? []).compactMap { item in
+        guard let text = item.topCandidates(1).first?.string.lowercased() else { return nil }
+        return Label(text: text, x: item.boundingBox.midX * screen.width, y: (1 - item.boundingBox.midY) * screen.height)
+    }
+}
+
+func tap(_ label: Label) throws {
+    try run([axe, "tap", "--udid", udid, "-x", String(Int(label.x)), "-y", String(Int(label.y))])
+}
+
+struct Node: Decodable {
+    let AXLabel: String?
+    let children: [Node]?
+    func contains(_ label: String) -> Bool {
+        AXLabel == label || children?.contains(where: { $0.contains(label) }) == true
+    }
+}
+
+func nativeControlsInclude(_ labels: [String]) throws -> Bool {
+    let tree = try run([axe, "describe-ui", "--minimal-keys", "--udid", udid])
+    let roots = try JSONDecoder().decode([Node].self, from: tree)
+    return labels.allSatisfy { label in roots.contains(where: { $0.contains(label) }) }
+}
+
+func startPractice() throws {
+    var selectedDeck = false
+    for _ in 0..<16 {
+        if try nativeControlsInclude(["dismiss popup", "Close"]) {
+            try run([axe, "tap", "--udid", udid, "--label", "Close"])
+            continue
+        }
+        let visible = try labels()
+        if !selectedDeck, let deck = visible.first(where: { $0.text.contains("franse woordjes") && $0.y < screen.height - 100 }) {
+            try tap(deck)
+            selectedDeck = true
+            continue
+        }
+        if selectedDeck, let start = visible.first(where: { $0.text.contains("start met oefenen") && $0.y < screen.height - 100 }) {
+            try tap(start)
+            return
+        }
+        try run([axe, "swipe", "--udid", udid, "--start-x", "170", "--start-y", "570", "--end-x", "170", "--end-y", "305", "--duration", "0.4"])
+        Thread.sleep(forTimeInterval: 0.8)
+    }
+    throw Failure("Could not find start met oefenen on the flashcards setup screen")
+}
+
+let answers = ["chat":"kat", "chien":"hond", "maison":"huis", "école":"school",
+               "livre":"boek", "ami":"vriend", "eau":"water", "rouge":"rood"]
+
+func checkQuestion(_ index: Int) throws -> (String, Label) {
+    var lastLabels: [String] = []
+    for _ in 0..<10 {
+        let visible = try labels()
+        lastLabels = visible.map { $0.text }
+        // A new simulator shows Apple's slide-to-type tutorial on first use.
+        if let intro = visible.first(where: { $0.text == "continue" }) {
+            try tap(intro)
+        } else if visible.contains(where: { $0.text.contains("oefening \(index) van") }),
+                  let answer = visible.compactMap({ answers[$0.text] }).first,
+                  let submit = visible.first(where: { $0.text.contains("antwoord") && !$0.text.contains("jouw") }),
+                  visible.contains(where: { $0.text.contains("jouw antwoord") }), try nativeControlsInclude(["q", "p", "delete"]) {
+            return (answer, submit)
+        }
+        Thread.sleep(forTimeInterval: 0.3)
+    }
+    throw Failure("Question \(index), answer field, submit and native keyboard must be visible together. Found \(lastLabels). Screenshot: \(screenshot.path)")
+}
+
+do {
+    try run(["xcrun", "simctl", "openurl", udid, baseURL + "/extra/flashcards"])
+    Thread.sleep(forTimeInterval: 1.5)
+    try startPractice()
+    for index in 1...2 {
+        let (answer, submit) = try checkQuestion(index)
+        // AXe's 'type' simulates a hardware keyboard. Tap the native software
+        // keys so a collapsed keyboard or a covered submit button fails the test.
+        for letter in answer {
+            try run([axe, "tap", "--udid", udid, "--label", String(letter)])
+        }
+        try tap(submit)
+    }
+    _ = try checkQuestion(3)
+    print("Two correct touch submissions kept the next question, field, button and iOS keyboard visible.")
+} catch {
+    fputs("\(error)\n", stderr)
+    exit(1)
+}
