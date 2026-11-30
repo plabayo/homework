@@ -163,12 +163,14 @@ export function openCardSearch(decks, selectedIds, getImageBlob, openViewer) {
     dialog.className = "fc-search-dialog";
     dialog.setAttribute("aria-labelledby", "fc-search-title");
     dialog.innerHTML = `<header><h2 id="fc-search-title">Zoek kaarten</h2>
-        <button type="button" class="default-button" data-close>Sluiten</button></header>
+        <button type="button" class="default-button" data-close>Sluiten</button>
         <div class="fc-search-filters">
-            <label>Zoekwoorden<input type="search" maxlength="160" placeholder="Woord, antwoord of hint" autocomplete="off"></label>
-            <label>Deck<select data-scope></select></label>
-            <label>Zoek in<select data-field></select></label>
-        </div>
+            <label class="fc-search-query"><span>Zoekwoorden</span><input type="search" maxlength="160" placeholder="Woord, antwoord of hint" autocomplete="off" enterkeyhint="search"></label>
+            <div class="fc-search-scopes">
+                <label><span>Deck</span><select data-scope></select></label>
+                <label><span>Zoek in</span><select data-field></select></label>
+            </div>
+        </div></header>
         <p role="status"></p>
         <ul class="fc-search-grid" role="list" aria-label="Gevonden kaarten"></ul>
         <button type="button" class="default-button" data-more hidden>Toon meer kaarten</button>`;
@@ -248,6 +250,11 @@ export function openCardSearch(decks, selectedIds, getImageBlob, openViewer) {
     scope.addEventListener("change", changeScope);
     field.addEventListener("change", refresh);
     input.addEventListener("input", refresh);
+    // The keyboard's search key has nothing to submit: put the keyboard
+    // away so the results it covered come into view.
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) input.blur();
+    });
     more.addEventListener("click", appendPage);
     document.body.append(dialog);
     dialog.showModal();

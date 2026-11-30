@@ -90,7 +90,28 @@ async fn flashcards_search_offline_in_selected_decks() -> TestResult<()> {
     driver.set_window_rect(0, 0, 360, 820).await?;
     let dialog_fits = driver.execute("const d = document.querySelector('dialog[open]'); return d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().width <= innerWidth;", vec![]).await?;
     assert_eq!(dialog_fits.json().as_bool(), Some(true));
-    assert_eq!(driver.execute(grid, vec![]).await?.json().as_u64(), Some(1));
+    // A phone keyboard leaves little room: the search box shares a row with
+    // "Sluiten", and the controls stay pinned while results scroll.
+    let compact = r#"
+        const dialog = document.querySelector('dialog[open]');
+        const header = dialog.querySelector('header');
+        const input = header.querySelector('input').getBoundingClientRect();
+        const close = header.querySelector('[data-close]').getBoundingClientRect();
+        dialog.scrollTop = dialog.scrollHeight;
+        return header.offsetHeight <= 150 && Math.abs(input.top - close.top) < 4
+            && header.getBoundingClientRect().top === dialog.getBoundingClientRect().top;
+    "#;
+    // The window resize lands asynchronously; wait for the narrow layout.
+    poll_until("compact, pinned search controls", timeout, || async {
+        Ok(driver.execute(compact, vec![]).await?.json() == true)
+    })
+    .await?;
+    // Cards keep a readable width; a wider phone may fit a second column.
+    let readable = "return [...document.querySelectorAll('.fc-search-grid > li')].every((li) => li.getBoundingClientRect().width >= 14 * parseFloat(getComputedStyle(document.documentElement).fontSize) - 1)";
+    assert_eq!(
+        driver.execute(readable, vec![]).await?.json().as_bool(),
+        Some(true)
+    );
     // The seasons deck is outside the practice selection. Drill into its
     // third card, then navigate the viewer using its breadcrumb and history.
     click(driver, ".fc-search-dialog li:nth-child(3) button").await?;

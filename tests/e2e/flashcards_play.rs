@@ -960,7 +960,8 @@ async fn flashcards_review_mode_flips_and_navigates_inside_frame() -> TestResult
         const count = document.querySelector('#exercise-title');
         return title.getBoundingClientRect().width >= 135 && nav.offsetHeight <= 64
             && count.getBoundingClientRect().right <= innerWidth
-            && count.textContent.includes('5 kaarten');
+            && count.textContent.includes('5 kaarten')
+            && getComputedStyle(nav.parentElement).position === 'sticky';
     "#,
             vec![],
         )
@@ -968,7 +969,7 @@ async fn flashcards_review_mode_flips_and_navigates_inside_frame() -> TestResult
     assert_eq!(
         grid_layout.json(),
         true,
-        "the grid should leave room for the full deck title"
+        "the grid should leave room for the full deck title and pin its breadcrumb"
     );
     click(driver, ".fc-review-viewer .fc-grid-card").await?;
 

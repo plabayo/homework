@@ -2564,21 +2564,24 @@ export function runExercise(spec) {
     // The on-screen keyboard can pan and shrink the visual viewport while
     // leaving the layout viewport (and viewport CSS units) at full height.
     let practiceTimer;
-    function fitPractice() {
+    let viewportMovedAt = Number.NEGATIVE_INFINITY;
+    function fitPractice({ waitForKeyboard = false } = {}) {
         clearTimeout(practiceTimer);
         if (currentView !== "play" || play.hidden) return;
-        // A diagram without a text field can be positioned before the first
-        // click. A delayed scroll could move its controls underneath the pointer.
-        if (
-            !contentEl.querySelector(CLEARABLE_INPUT_SELECTOR) &&
-            (window.visualViewport?.height ?? window.innerHeight) >= window.innerHeight - 1
-        ) {
-            positionPractice();
+        // Safari animates its keyboard, then pans the document to the focused
+        // input. Measure after that burst so we never chase intermediate
+        // frames. Otherwise position right away: from a ResizeObserver that
+        // lands before the next paint, so a new question never shows in one
+        // spot and then jumps to another.
+        if (waitForKeyboard || performance.now() - viewportMovedAt < 400) {
+            practiceTimer = setTimeout(positionPractice, 220);
             return;
         }
-        // Safari animates its keyboard, then pans the document to the focused
-        // input. Measure after the burst so we never chase intermediate frames.
-        practiceTimer = setTimeout(positionPractice, 220);
+        positionPractice();
+    }
+    function onViewportChange() {
+        viewportMovedAt = performance.now();
+        fitPractice();
     }
 
     function positionPractice() {
@@ -2615,11 +2618,15 @@ export function runExercise(spec) {
     }
     // A child scrolling to inspect a diagram takes precedence over a pending fit.
     play.addEventListener("touchmove", () => clearTimeout(practiceTimer), { passive: true });
-    window.visualViewport?.addEventListener("resize", fitPractice);
-    window.visualViewport?.addEventListener("scroll", fitPractice);
-    new ResizeObserver(fitPractice).observe(exerciseEl);
+    window.visualViewport?.addEventListener("resize", onViewportChange);
+    window.visualViewport?.addEventListener("scroll", onViewportChange);
+    new ResizeObserver(() => fitPractice()).observe(exerciseEl);
+    // Tapping a field may open the keyboard: wait for it to settle. Focus
+    // moving between fields under an open keyboard needs no wait.
     formExercise.addEventListener("focusin", (event) => {
-        if (event.target.matches(CLEARABLE_INPUT_SELECTOR)) fitPractice();
+        if (!event.target.matches(CLEARABLE_INPUT_SELECTOR)) return;
+        const keyboardOpen = window.innerHeight - (window.visualViewport?.height ?? window.innerHeight) > 80;
+        fitPractice({ waitForKeyboard: !keyboardOpen });
     });
 
     function show(which) {
