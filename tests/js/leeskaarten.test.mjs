@@ -327,7 +327,7 @@ test("the voice span skips silence before and after, with room to spare", () => 
     ];
     const span = voiceSpan(samples, 3);
     assert.ok(Math.abs(span.start - 0.75) < 1e-9, "a quarter of a second before the voice");
-    assert.ok(Math.abs(span.end - 1.9) < 1e-9, "half a second after it");
+    assert.ok(Math.abs(span.end - 2.2) < 1e-9, "most of a second after it");
     assert.deepEqual(voiceSpan([{ t: 0, level: 0 }], 2), { start: 0, end: 2 }, "silence keeps the whole recording");
     assert.deepEqual(voiceSpan([], 0), { start: 0, end: 0 });
 });

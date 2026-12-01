@@ -1865,7 +1865,11 @@ async function startRecording() {
     let stream;
     try {
         stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            // The voice as it is. Noise suppression takes a short soft sound
+            // after a silence, the "p" of "op" or the "k" of "ik", for noise
+            // and removes it. Nothing plays while recording, so there is no
+            // echo to cancel either. Only the level is evened out.
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
         });
     } catch (err) {
         if (recorder.attempt !== attempt) return;
@@ -1940,9 +1944,23 @@ function cancelRecording() {
     releaseMedia(media);
 }
 
+// How long recording goes on after ■: sound on its way through the
+// microphone when the button is tapped would otherwise never be recorded,
+// and that is the end of the word.
+const STOP_TAIL_MS = 450;
+
 function stopRecording() {
     const media = recorder.media;
-    if (!media) return;
+    if (!media || media.stopping) return;
+    media.stopping = true;
+    const stop = els.recorder.querySelector("[data-rec='stop']");
+    if (stop) stop.disabled = true;
+    setTimeout(() => finishRecording(media), STOP_TAIL_MS);
+}
+
+function finishRecording(media) {
+    // Cancelled in the meantime (closed, skipped, recorded again).
+    if (recorder.media !== media) return;
     const duration = (performance.now() - media.t0) / 1000;
     media.recorder.onstop = () => {
         releaseMedia(media);

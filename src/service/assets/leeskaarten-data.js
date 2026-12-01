@@ -346,7 +346,7 @@ export function formatDuration(ms) {
 // of silence, far below the level of the vowel. So the bar is low (a small
 // share of the loudest moment) and there is room kept around the voice, more
 // after it than before, for a last sound that stays under the bar.
-export function voiceSpan(samples, duration, { before = 0.25, after = 0.5, floor = 0.006, share = 0.05 } = {}) {
+export function voiceSpan(samples, duration, { before = 0.25, after = 0.8, floor = 0.006, share = 0.05 } = {}) {
     const end = Number.isFinite(duration) && duration > 0 ? duration : (samples.at(-1)?.t ?? 0);
     const peak = samples.reduce((m, s) => Math.max(m, s.level), 0);
     const threshold = Math.max(floor, peak * share);
