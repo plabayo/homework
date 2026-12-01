@@ -18,11 +18,15 @@ import {
     exampleDeck,
     FORMAT,
     formatDuration,
+    groupLoose,
+    jsonToDeck,
     LIMITS,
     normalizeDeck,
     normalizePractice,
     placeCard,
+    placeCards,
     readZip,
+    removeCards,
     removeForm,
     removeGroup,
     slugify,
@@ -312,20 +316,121 @@ test("a round shows each chosen card once, in its chosen forms", () => {
     assert.notDeepEqual(shuffledRound.map((i) => i.cardId), ["muis", "kat", "stoel", "los"]);
 });
 
-test("the voice span skips silence before and after", () => {
+test("the voice span skips silence before and after, with room to spare", () => {
     const samples = [
-        { t: 0, level: 0.005 },
-        { t: 0.2, level: 0.01 },
-        { t: 0.4, level: 0.3 },
-        { t: 0.6, level: 0.5 },
-        { t: 0.8, level: 0.2 },
-        { t: 1.4, level: 0.01 },
+        { t: 0, level: 0.002 },
+        { t: 0.5, level: 0.004 },
+        { t: 1.0, level: 0.3 },
+        { t: 1.2, level: 0.5 },
+        { t: 1.4, level: 0.2 },
+        { t: 2.6, level: 0.004 },
     ];
-    const span = voiceSpan(samples, 1.6);
-    assert.ok(Math.abs(span.start - 0.28) < 1e-9);
-    assert.ok(Math.abs(span.end - 0.92) < 1e-9);
+    const span = voiceSpan(samples, 3);
+    assert.ok(Math.abs(span.start - 0.75) < 1e-9, "a quarter of a second before the voice");
+    assert.ok(Math.abs(span.end - 1.9) < 1e-9, "half a second after it");
     assert.deepEqual(voiceSpan([{ t: 0, level: 0 }], 2), { start: 0, end: 2 }, "silence keeps the whole recording");
     assert.deepEqual(voiceSpan([], 0), { start: 0, end: 0 });
+});
+
+test("a soft last sound is voice too: the p of op", () => {
+    // A loud vowel, the short silence while the lips are closed, then a puff
+    // at a twentieth of the vowel's level.
+    const samples = [
+        { t: 0.5, level: 0.4 },
+        { t: 0.6, level: 0.4 },
+        { t: 0.7, level: 0.003 },
+        { t: 0.8, level: 0.003 },
+        { t: 0.85, level: 0.022 },
+        { t: 0.9, level: 0.003 },
+    ];
+    const span = voiceSpan(samples, 3);
+    assert.ok(span.end >= 0.85 + 0.4, "the puff is inside, with room after it");
+    // Even a puff under the bar is kept by the room after the vowel.
+    const softer = samples.map((s) => (s.t === 0.85 ? { ...s, level: 0.01 } : s));
+    assert.ok(voiceSpan(softer, 3).end > 0.9);
+});
+
+test("several cards move to a group at once, in the order shown", () => {
+    const deck = wordDeck();
+    assert.equal(placeCards(deck, ["los", "muis", "bestaat-niet"], "huis"), 2);
+    assert.deepEqual(order(deck), [
+        ["dieren", "kat"],
+        ["huis", "stoel leeg muis los"],
+    ]);
+    placeCards(deck, new Set(["stoel", "kat"]), null);
+    assert.deepEqual(order(deck)[2], [null, "kat stoel"]);
+    assert.equal(removeCards(deck, ["kat", "leeg", "bestaat-niet"]), 2);
+    assert.deepEqual(deck.cards.map((c) => c.id), ["muis", "los", "stoel"]);
+});
+
+test("the cards without a group become a group with a name", () => {
+    const deck = wordDeck();
+    placeCard(deck, "kat", null);
+    const id = groupLoose(deck, "  Hemel  ");
+    assert.deepEqual(deck.groups.at(-1), { id, name: "Hemel" });
+    assert.deepEqual(order(deck).at(-1), [id, "los kat"]);
+    assert.equal(groupLoose(deck, "Nog een"), null, "nothing is left without a group");
+    assert.equal(deck.groups.length, 3);
+});
+
+test("a deck from JSON needs no ids: forms, groups and cards by name and position", () => {
+    const deck = jsonToDeck(
+        JSON.stringify({
+            name: "Dieren",
+            forms: ["woord", "met lidwoord"],
+            groups: [
+                { name: "Huisdieren", cards: [["kat", "de kat"], ["hond", "de hond"]] },
+                { name: "Boerderij", cards: [{ "Met lidwoord": "de koe", woord: "koe" }, "schaap", ["", ""]] },
+                { cards: ["groep zonder naam"] },
+            ],
+            cards: [["vis", "de vis", "te veel"]],
+        }),
+    );
+    assert.equal(deck.name, "Dieren");
+    assert.deepEqual(deck.forms.map((f) => f.label), ["woord", "met lidwoord"]);
+    assert.deepEqual(deck.groups.map((g) => g.name), ["Huisdieren", "Boerderij"]);
+    const [word, article] = deck.forms.map((f) => f.id);
+    assert.deepEqual(
+        deck.cards.map((c) => [deck.groups.find((g) => g.id === c.group)?.name ?? null, c.values[word], c.values[article]]),
+        [
+            ["Huisdieren", "kat", "de kat"],
+            ["Huisdieren", "hond", "de hond"],
+            ["Boerderij", "koe", "de koe"],
+            ["Boerderij", "schaap", undefined],
+            [null, "vis", "de vis"],
+        ],
+    );
+});
+
+test("JSON without forms takes them from the cards", () => {
+    const plain = jsonToDeck('{ "name": "Seizoenen", "cards": ["lente", "zomer"] }');
+    assert.deepEqual(plain.forms.map((f) => f.label), ["tekst"]);
+    assert.deepEqual(plain.cards.map(textOf), ["lente", "zomer"]);
+    const lists = jsonToDeck('{ "cards": [["a", "A"], ["b"]] }');
+    assert.equal(lists.name, "Naamloos deck");
+    assert.deepEqual(lists.forms.map((f) => f.label), ["vorm 1", "vorm 2"]);
+    const named = jsonToDeck('{ "cards": [{ "klein": "a", "hoofdletter": "A" }, { "klein": "b" }] }');
+    assert.deepEqual(named.forms.map((f) => f.label), ["klein", "hoofdletter"]);
+    assert.equal(named.cards.length, 2);
+});
+
+test("an exported deck.json imports as JSON, and wrong JSON says why", () => {
+    const exported = { format: FORMAT, version: 1, ...wordDeck() };
+    const back = jsonToDeck(JSON.stringify(exported));
+    assert.notEqual(back.id, "woorden");
+    assert.deepEqual(back.cards.map((c) => c.id), ["muis", "kat", "stoel", "los", "leeg"]);
+    assert.throws(() => jsonToDeck("{ oeps"), /geen geldige JSON/);
+    assert.throws(() => jsonToDeck("[1, 2]"), /moet een deck zijn/);
+    assert.throws(() => jsonToDeck('{ "name": "Leeg", "cards": [] }'), /geen kaarten/);
+    // A strange form name is only a name: ids are ours, never taken from the file.
+    const odd = jsonToDeck('{ "cards": [{ "__proto__": "x" }, [null], { "constructor": {} }] }');
+    assert.deepEqual(odd.forms.map((f) => [f.id, f.label]), [
+        ["f1", "__proto__"],
+        ["f2", "constructor"],
+    ]);
+    assert.deepEqual(odd.cards.map((c) => c.values), [{ f1: "x" }]);
+    assert.throws(() => jsonToDeck('{ "cards": [[null], {}] }'), DeckError);
+    assert.throws(() => jsonToDeck("x".repeat(LIMITS.deckJsonBytes + 1)), /te groot/);
 });
 
 test("sound types and durations", () => {

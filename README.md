@@ -130,11 +130,17 @@ and *hoofdletter*) and its own groups. Setup picks whole groups or single
 cards, which forms to show (together, or one at random per card), and
 *zonder tijd*, *met timer* or *tempolezen*. There is no checking and no
 score. In the editor each form is a named column, and a card is dragged by
-its grip (or moved with the arrow keys) to another place or group. A parent
-can record a sound for any card there; the card then
+its grip (or moved with the arrow keys) to another place or group. *Meerdere
+kaarten kiezen* ticks several cards to move or delete them in one go, and
+*Zonder groep* can be given a name to become a group. A parent can record a
+sound for any card there: a card without one starts recording at once, the
+silence around the voice is skipped with room for soft sounds, and *alles
+opnemen* walks the cards without a sound. The card then
 gets a 🔊 to listen while practising. Decks and recordings stay on the device.
 They can be duplicated, and exported or imported as a `.zip`, but never
-shared by link. The example deck *Letters en klanken* (48 Flemish
+shared by link. A deck can also be imported from JSON, a file or pasted
+text, written by hand or by an AI assistant; the page shows the format with
+an example. JSON carries no recordings. The example deck *Letters en klanken* (48 Flemish
 first-grade letters in six groups) is added once and stays gone when deleted.
 
 On the flashcards page, **Zoek kaarten** searches all decks by default.

@@ -268,12 +268,10 @@ async fn leeskaarten_records_a_sound_for_a_card() -> TestResult<()> {
 
     click(driver, ".deck-item.selected [data-action='edit']").await?;
     wait_for_css(driver, "[data-record]", TIMEOUT).await?;
+    // A card without a sound is recorded at once, without a second tap.
     click(driver, "[data-record]").await?;
-    wait_for_css(driver, "#lk-recorder[open] [data-rec='record']", TIMEOUT).await?;
+    wait_for_css(driver, "#lk-recorder[open] [data-rec='stop']", TIMEOUT).await?;
     check_a11y(driver).await?;
-
-    click(driver, "[data-rec='record']").await?;
-    wait_for_css(driver, "[data-rec='stop']", TIMEOUT).await?;
     wait_for_text(driver, "#lk-rec-time", "Opnemen", TIMEOUT).await?;
     tokio::time::sleep(Duration::from_millis(900)).await;
     click(driver, "[data-rec='stop']").await?;
@@ -423,6 +421,107 @@ async fn leeskaarten_moves_cards_by_dragging_and_with_the_arrow_keys() -> TestRe
     )
     .await?;
     assert_eq!(picks, serde_json::json!("a i o u e"));
+
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    open(driver, &app).await?;
+
+    // Pasted JSON, as an AI assistant would write it: no ids anywhere.
+    js(
+        driver,
+        "document.getElementById('lk-json').open = true; return true",
+    )
+    .await?;
+    check_a11y(driver).await?;
+    fill(driver, "#lk-json-text", "{ \"name\": \"Kapot\", ").await?;
+    click(driver, "#lk-json-import").await?;
+    wait_for_text(driver, "#lk-status.is-error", "geen geldige JSON", TIMEOUT).await?;
+    fill(
+        driver,
+        "#lk-json-text",
+        r#"{
+            "name": "Dieren",
+            "forms": ["woord", "met lidwoord"],
+            "groups": [{ "name": "Huisdieren", "cards": [["kat", "de kat"], ["hond", "de hond"]] }],
+            "cards": [["vis", "de vis"], ["koe", "de koe"], ["maan", "de maan"]]
+        }"#,
+    )
+    .await?;
+    click(driver, "#lk-json-import").await?;
+    wait_for_text(driver, "#lk-status", "geïmporteerd: 5 kaarten", TIMEOUT).await?;
+    wait_for_text(driver, ".deck-item.selected .deck-name", "Dieren", TIMEOUT).await?;
+
+    // "Zonder groep" gets a name: its three cards are a group now.
+    click(driver, ".deck-item.selected [data-action='edit']").await?;
+    click(driver, "#lk-name-loose").await?;
+    poll_until("the new group's name has the focus", TIMEOUT, || async {
+        Ok(js(driver, "return document.activeElement?.value").await? == "Groep 2")
+    })
+    .await?;
+    fill(driver, "[data-group-name]:focus", "Andere").await?;
+    let groups = js(
+        driver,
+        "return [...document.querySelectorAll('.lk-group:not([hidden])')].map(s => s.querySelectorAll('[data-card-id]').length)",
+    )
+    .await?;
+    assert_eq!(groups, serde_json::json!([2, 3]));
+
+    // Choose two cards and put them in the first group in one go.
+    click(driver, "#lk-select-toggle").await?;
+    // Scrolled clear of the bar that stays at the bottom of the screen.
+    for card in ["c3", "c4"] {
+        js(
+            driver,
+            &format!("document.querySelector(\"[data-pick='{card}']\").scrollIntoView({{ block: 'center' }}); return true"),
+        )
+        .await?;
+        click(driver, &format!("[data-pick='{card}']")).await?;
+    }
+    wait_for_text(driver, "#lk-bulk-count", "2 gekozen", TIMEOUT).await?;
+    check_a11y(driver).await?;
+    js(
+        driver,
+        "const s = document.getElementById('lk-bulk-move'); s.value = 'g:g1'; s.dispatchEvent(new Event('change', { bubbles: true })); return true",
+    )
+    .await?;
+    wait_for_text(
+        driver,
+        "#lk-status",
+        "2 kaarten in „Huisdieren\" gezet.",
+        TIMEOUT,
+    )
+    .await?;
+
+    // "kies alle" on the other group, then delete what is chosen.
+    js(driver, "window.confirm = () => true; return true").await?;
+    js(
+        driver,
+        "document.querySelector('.lk-group:nth-of-type(2) [data-pick-group]').scrollIntoView({ block: 'center' }); return true",
+    )
+    .await?;
+    click(driver, ".lk-group:nth-of-type(2) [data-pick-group]").await?;
+    wait_for_text(driver, "#lk-bulk-count", "1 gekozen", TIMEOUT).await?;
+    click(driver, "#lk-bulk-delete").await?;
+    wait_for_text(driver, "#lk-status", "1 kaart verwijderd.", TIMEOUT).await?;
+
+    click(driver, "#lk-select-toggle").await?;
+    click(driver, "#lk-editor-done").await?;
+    wait_for_css(driver, "#lk-editor[hidden]", TIMEOUT).await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-meta",
+        "4 kaarten",
+        TIMEOUT,
+    )
+    .await?;
 
     driver.clone().quit().await?;
     Ok(())

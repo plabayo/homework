@@ -167,6 +167,51 @@
     justify-content: flex-end;
 }
 
+/* ---------- a deck from JSON ---------- */
+
+.lk-json {
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+}
+.lk-json summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding-block: 6px;
+}
+.lk-json-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+.lk-json-example,
+.lk-json textarea {
+    align-self: stretch;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+.lk-json-example {
+    overflow-x: auto;
+}
+.lk-json-rules {
+    padding-inline-start: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.92rem;
+}
+.lk-json code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+}
+
 /* ---------- practice setup ---------- */
 
 .lk-setup h2 {
@@ -290,6 +335,15 @@
     color: var(--muted);
     padding-block: 6px;
 }
+.lk-group-head.lk-loose h2 {
+    font: inherit;
+    flex: 1;
+}
+.lk-group-head.lk-loose .lk-link {
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 0.9rem;
+}
 .lk-group-input {
     flex: 1;
     font-weight: 600;
@@ -331,6 +385,56 @@
     font-family: var(--lk-read);
     font-size: 1.2rem;
     inline-size: 100%;
+}
+/* Choosing several cards: a tick box takes the place of the grip. */
+.lk-pick-box {
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
+    justify-self: center;
+    accent-color: var(--accent);
+}
+.lk-pick-all {
+    align-self: flex-start;
+}
+.lk-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.lk-tools .lk-hint {
+    flex: 1 1 16rem;
+}
+.lk-bulk {
+    position: sticky;
+    inset-block-end: 8px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--bg);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.lk-bulk span {
+    flex: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.lk-bulk select {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--fg);
+    font: inherit;
 }
 .lk-grip {
     min-block-size: 44px;

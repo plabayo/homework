@@ -14,12 +14,16 @@ import {
     EXAMPLE_DECK_ID,
     exampleDeck,
     formatDuration,
+    groupLoose,
+    jsonToDeck,
     LIMITS,
     newId,
     normalizeDeck,
     normalizePractice,
     placeCard,
+    placeCards,
     practiceSettings,
+    removeCards,
     removeForm,
     removeGroup,
     slugify,
@@ -41,6 +45,8 @@ const els = {
     recorder: $("lk-recorder"),
 };
 const SELECTED_KEY = "leeskaarten.selected";
+// A phone or tablet without a keyboard: keyboard shortcuts are not mentioned.
+const TOUCH_ONLY = window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
 
 // ---------- DOM helper ----------
 
@@ -346,11 +352,122 @@ function renderHome() {
             "div",
             { class: "lk-list-header" },
             h("button", { type: "button", class: "lk-btn-new", id: "lk-new", text: "＋ Nieuw deck" }),
-            h("button", { type: "button", class: "lk-btn-new", id: "lk-import", text: "⇪ Importeer .zip" }),
+            h("button", { type: "button", class: "lk-btn-new", id: "lk-import", text: "⇪ Importeer" }),
         ),
         list,
         setupForm(deckById(selectedId)) ?? "",
+        jsonHelp(),
     );
+}
+
+// ---------- a deck from JSON ----------
+
+let jsonOpen = false;
+let jsonDraft = "";
+
+const JSON_EXAMPLE = `{
+  "name": "Dieren",
+  "forms": ["woord", "met lidwoord"],
+  "groups": [
+    {
+      "name": "Huisdieren",
+      "cards": [["kat", "de kat"], ["hond", "de hond"]]
+    },
+    {
+      "name": "Op de boerderij",
+      "cards": [["koe", "de koe"], ["schaap", "het schaap"]]
+    }
+  ],
+  "cards": [["vis", "de vis"]]
+}`;
+
+function jsonHelp() {
+    const text = h("textarea", {
+        id: "lk-json-text",
+        rows: "8",
+        spellcheck: "false",
+        autocapitalize: "off",
+        placeholder: '{ "name": "…", "cards": ["…"] }',
+    });
+    text.value = jsonDraft;
+    const details = h(
+        "details",
+        { class: "lk-json", id: "lk-json" },
+        h("summary", { text: "Een deck maken met JSON, bijvoorbeeld met een AI-assistent" }),
+        h(
+            "div",
+            { class: "lk-json-body" },
+            h("p", {
+                text: "Schrijf een deck als JSON, of laat een AI-assistent dat doen, en importeer het met ⇪ Importeer of plak het hieronder. Daarna hoef je alleen nog de geluiden op te nemen.",
+            }),
+            h(
+                "pre",
+                { class: "lk-json-example", tabindex: "0" },
+                h("code", { id: "lk-json-example", text: JSON_EXAMPLE }),
+            ),
+            h(
+                "ul",
+                { class: "lk-json-rules" },
+                h("li", {}, h("code", { text: "name" }), ": de naam van het deck."),
+                h(
+                    "li",
+                    {},
+                    h("code", { text: "forms" }),
+                    ": de namen van de vormen, zoals klein en hoofdletter. Laat je dit weg, dan heeft elke kaart één tekst.",
+                ),
+                h(
+                    "li",
+                    {},
+                    h("code", { text: "groups" }),
+                    ": groepen met elk een ",
+                    h("code", { text: "name" }),
+                    " en hun ",
+                    h("code", { text: "cards" }),
+                    ".",
+                ),
+                h("li", {}, h("code", { text: "cards" }), " helemaal onderaan: kaarten zonder groep."),
+                h("li", {
+                    text: 'Een kaart is één tekst ("kat") of een lijstje met een tekst per vorm, in de volgorde van de vormen (["kat", "de kat"]).',
+                }),
+            ),
+            h("button", { type: "button", class: "lk-link", id: "lk-json-copy", text: "Kopieer het voorbeeld" }),
+            h("label", { for: "lk-json-text", text: "Plak hier je JSON" }),
+            text,
+            h("button", { type: "button", class: "default-button", id: "lk-json-import", text: "Importeer deze JSON" }),
+        ),
+    );
+    details.open = jsonOpen;
+    details.addEventListener("toggle", () => {
+        jsonOpen = details.open;
+    });
+    text.addEventListener("input", () => {
+        jsonDraft = text.value;
+    });
+    return details;
+}
+
+// A deck from JSON text, pasted or from a file. Says what is wrong with it.
+async function importJson(text) {
+    let deck;
+    try {
+        deck = jsonToDeck(text);
+    } catch (err) {
+        say(err instanceof DeckError ? err.message : "Deze JSON kon niet worden geïmporteerd.", { error: true });
+        return false;
+    }
+    deck.name = uniqueName(
+        deck.name,
+        decks.map((d) => d.name),
+    );
+    deck.createdAt = Date.now();
+    if (!(await storeDeck(deck, []))) return false;
+    select(deck.id);
+    jsonDraft = "";
+    renderHome();
+    say(
+        `Deck „${deck.name}" geïmporteerd: ${plural(deck.cards.length, "kaart", "kaarten")}. Neem de geluiden op via ✏️ Bewerk.`,
+    );
+    return true;
 }
 
 els.home.addEventListener("click", async (e) => {
@@ -358,6 +475,16 @@ els.home.addEventListener("click", async (e) => {
     if (!target) return;
     if (target.id === "lk-new") return newDeck();
     if (target.id === "lk-import") return els.importFile.click();
+    if (target.id === "lk-json-import") return importJson(jsonDraft);
+    if (target.id === "lk-json-copy") {
+        try {
+            await navigator.clipboard.writeText(JSON_EXAMPLE);
+            say("Het voorbeeld is gekopieerd.");
+        } catch {
+            say("Kopiëren lukte niet. Selecteer het voorbeeld en kopieer het zelf.", { error: true });
+        }
+        return;
+    }
     const id = target.closest("[data-deck-id]")?.dataset.deckId;
     const deck = deckById(id);
     switch (target.dataset.action) {
@@ -463,6 +590,11 @@ els.importFile.addEventListener("change", async () => {
     // Checked before the file is read into memory.
     if (file.size > LIMITS.zipBytes) return say("Dit bestand is te groot.", { error: true });
     say("Importeren…");
+    if (/\.json$/i.test(file.name) || file.type === "application/json") {
+        if (file.size > LIMITS.deckJsonBytes) return say("Deze JSON is te groot.", { error: true });
+        await importJson(await file.text());
+        return;
+    }
     let deck;
     let sounds;
     try {
@@ -736,9 +868,15 @@ async function saveNow() {
     if (editing) await saveDeck(editing);
 }
 
+// Choosing several cards at once, to move them to a group or delete them.
+let selecting = false;
+const picked = new Set(); // ids of the chosen cards
+
 function openEditor(id, { focusName = false } = {}) {
     editing = structuredClone(deckById(id));
     if (!editing) return renderHome();
+    selecting = false;
+    picked.clear();
     show("editor");
     renderEditor();
     if (focusName) {
@@ -779,15 +917,24 @@ function cardRow(card) {
             }),
         );
     }
+    const pick = h("input", {
+        type: "checkbox",
+        class: "lk-pick-box",
+        "data-pick": card.id,
+        "aria-label": `Kies „${textOf(card) || "deze kaart"}"`,
+    });
+    pick.checked = picked.has(card.id);
     row.append(
-        h("button", {
-            type: "button",
-            class: "lk-grip",
-            "data-grip": card.id,
-            "aria-label": `Verplaats „${textOf(card) || "deze kaart"}": sleep, of gebruik pijl omhoog en omlaag`,
-            title: "Sleep om te verplaatsen",
-            text: "⋮⋮",
-        }),
+        selecting
+            ? pick
+            : h("button", {
+                  type: "button",
+                  class: "lk-grip",
+                  "data-grip": card.id,
+                  "aria-label": `Verplaats „${textOf(card) || "deze kaart"}": sleep, of gebruik pijl omhoog en omlaag`,
+                  title: "Sleep om te verplaatsen",
+                  text: "⋮⋮",
+              }),
         fields,
         soundButton(card),
         h("button", {
@@ -901,7 +1048,19 @@ function renderEditor() {
                       text: "🗑️",
                   }),
               )
-            : h("h2", { class: "lk-group-head lk-loose", text: "Zonder groep" });
+            : h(
+                  "div",
+                  { class: "lk-group-head lk-loose" },
+                  h("h2", { text: "Zonder groep" }),
+                  s.cards.length > 0 && !selecting
+                      ? h("button", {
+                            type: "button",
+                            class: "lk-link",
+                            id: "lk-name-loose",
+                            text: "geef deze groep een naam",
+                        })
+                      : null,
+              );
         return h(
             "section",
             {
@@ -912,6 +1071,14 @@ function renderEditor() {
                 hidden: s.group === null && s.cards.length === 0 && deck.groups.length > 0,
             },
             head,
+            selecting && s.cards.length > 0
+                ? h("button", {
+                      type: "button",
+                      class: "lk-link lk-pick-all",
+                      "data-pick-group": key,
+                      text: s.cards.every((c) => picked.has(c.id)) ? "kies geen" : "kies alle",
+                  })
+                : null,
             s.cards.length > 0 ? columns() : null,
             h("ul", { class: "lk-card-list", role: "list" }, s.cards.map(cardRow)),
             h("button", { type: "button", class: "lk-link", "data-add-card": key, text: "＋ kaart" }),
@@ -931,12 +1098,26 @@ function renderEditor() {
             ),
             forms,
             deck.cards.length > 1
-                ? h("p", {
-                      class: "lk-hint",
-                      text: "Sleep een kaart aan ⋮⋮ naar een andere plaats of een andere groep. Met 🎤 neem je een geluid op, onder ⋯ staat meer.",
-                  })
+                ? h(
+                      "div",
+                      { class: "lk-tools" },
+                      h("p", {
+                          class: "lk-hint",
+                          text: selecting
+                              ? "Vink de kaarten aan en kies onderaan wat ermee moet gebeuren."
+                              : "Sleep een kaart aan ⋮⋮ naar een andere plaats of een andere groep. Met 🎤 neem je een geluid op, onder ⋯ staat meer.",
+                      }),
+                      h("button", {
+                          type: "button",
+                          class: "default-button",
+                          id: "lk-select-toggle",
+                          "aria-pressed": String(selecting),
+                          text: selecting ? "Klaar met kiezen" : "☑ Meerdere kaarten kiezen",
+                      }),
+                  )
                 : null,
             groupBlocks,
+            selecting ? bulkBar() : null,
             h(
                 "div",
                 { class: "button-row lk-editor-actions" },
@@ -956,6 +1137,83 @@ function renderEditor() {
             }),
         ),
     );
+}
+
+// What to do with the chosen cards; stays in view at the bottom of the screen.
+function bulkBar() {
+    const move = h(
+        "select",
+        { id: "lk-bulk-move", "aria-label": "Zet de gekozen kaarten in een groep" },
+        h("option", { value: "", text: "Zet in groep…" }),
+        editing.groups.map((g) => h("option", { value: `g:${g.id}`, text: g.name })),
+        h("option", { value: "loose", text: "Zonder groep" }),
+        h("option", { value: "new", text: "＋ Nieuwe groep" }),
+    );
+    move.disabled = picked.size === 0;
+    return h(
+        "div",
+        { class: "lk-bulk", id: "lk-bulk", role: "group", "aria-label": "Gekozen kaarten" },
+        h("span", { id: "lk-bulk-count", "aria-live": "polite", text: `${picked.size} gekozen` }),
+        move,
+        h("button", {
+            type: "button",
+            class: "default-button lk-danger",
+            id: "lk-bulk-delete",
+            disabled: picked.size === 0,
+            text: "🗑️ Verwijder",
+        }),
+    );
+}
+
+// After a tick: the bar and the "kies alle" links, without a full redraw.
+function updateBulk() {
+    const count = $("lk-bulk-count");
+    if (count) count.textContent = `${picked.size} gekozen`;
+    for (const id of ["lk-bulk-move", "lk-bulk-delete"]) {
+        const el = $(id);
+        if (el) el.disabled = picked.size === 0;
+    }
+    for (const link of els.editor.querySelectorAll("[data-pick-group]")) {
+        const boxes = [...link.closest("section").querySelectorAll("[data-pick]")];
+        link.textContent = boxes.every((b) => b.checked) ? "kies geen" : "kies alle";
+    }
+}
+
+async function bulkMove(value) {
+    if (!editing || picked.size === 0 || !value) return;
+    let groupId = value.startsWith("g:") ? value.slice(2) : null;
+    if (value === "new") {
+        groupId = newId();
+        editing.groups.push({ id: groupId, name: `Groep ${editing.groups.length + 1}` });
+    }
+    const count = placeCards(editing, picked, groupId);
+    const name = editing.groups.find((g) => g.id === groupId)?.name;
+    picked.clear();
+    renderEditor();
+    await saveNow();
+    say(`${plural(count, "kaart", "kaarten")} ${name ? `in „${name}" gezet` : "zonder groep gezet"}.`);
+    if (value === "new") {
+        const input = els.editor.querySelector(`[data-group-name="${CSS.escape(groupId)}"]`);
+        input?.focus();
+        input?.select();
+    }
+}
+
+async function bulkDelete() {
+    if (!editing || picked.size === 0) return;
+    const ids = [...picked];
+    const sounds = ids.filter((id) => hasSound(editing.id, id));
+    const extra = sounds.length > 0 ? ` en ${plural(sounds.length, "opname", "opnames")}` : "";
+    if (!confirm(`${plural(ids.length, "kaart", "kaarten")}${extra} verwijderen?`)) return;
+    removeCards(editing, ids);
+    for (const id of sounds) {
+        await db.deleteSound(editing.id, id).catch(() => {});
+        soundIds.delete(`${editing.id}:${id}`);
+    }
+    picked.clear();
+    renderEditor();
+    await saveNow();
+    say(`${plural(ids.length, "kaart", "kaarten")} verwijderd.`);
 }
 
 function focusLater(selector) {
@@ -1010,12 +1268,57 @@ els.editor.addEventListener("focusout", (e) => {
 
 els.editor.addEventListener("change", async (e) => {
     const t = e.target;
-    if (!editing || !t.dataset.move) return;
+    if (!editing) return;
+    if (t.dataset.pick) {
+        if (t.checked) picked.add(t.dataset.pick);
+        else picked.delete(t.dataset.pick);
+        return updateBulk();
+    }
+    if (t.id === "lk-bulk-move") return bulkMove(t.value);
+    if (!t.dataset.move) return;
     placeCard(editing, t.dataset.move, t.value);
     renderEditor();
     await saveNow();
     focusLater(`[data-more="${CSS.escape(t.dataset.move)}"]`);
 });
+
+// Clicks on the tools around the card lists: choosing several cards, and
+// naming "Zonder groep". Returns whether the click was one of these.
+async function toolClick(t, deck) {
+    if (t.id === "lk-select-toggle") {
+        selecting = !selecting;
+        picked.clear();
+        renderEditor();
+        focusLater("#lk-select-toggle");
+        return true;
+    }
+    if (t.dataset.pickGroup !== undefined) {
+        const boxes = [...t.closest("section").querySelectorAll("[data-pick]")];
+        const all = boxes.every((b) => b.checked);
+        for (const box of boxes) {
+            box.checked = !all;
+            if (all) picked.delete(box.dataset.pick);
+            else picked.add(box.dataset.pick);
+        }
+        updateBulk();
+        return true;
+    }
+    if (t.id === "lk-bulk-delete") {
+        await bulkDelete();
+        return true;
+    }
+    if (t.id === "lk-name-loose") {
+        const id = groupLoose(deck, `Groep ${deck.groups.length + 1}`);
+        if (!id) return true;
+        renderEditor();
+        await saveNow();
+        const input = els.editor.querySelector(`[data-group-name="${CSS.escape(id)}"]`);
+        input?.focus();
+        input?.select();
+        return true;
+    }
+    return false;
+}
 
 els.editor.addEventListener("click", async (e) => {
     const t = e.target.closest("button");
@@ -1027,6 +1330,7 @@ els.editor.addEventListener("click", async (e) => {
         backHome();
         return;
     }
+    if (await toolClick(t, deck)) return;
     if (t.id === "lk-add-form") {
         if (deck.forms.length >= 8) return say("Een deck kan hoogstens 8 vormen hebben.");
         const id = newId();
@@ -1297,6 +1601,7 @@ async function playCard(deckId, cardId) {
 const recorder = {
     queue: [],
     index: 0,
+    attempt: 0, // counts starts and cancels, so a late microphone answer is dropped
     state: "idle", // idle | asking | recording | review | error
     pending: null, // { blob, type, start, end } after a recording
     error: "",
@@ -1314,6 +1619,15 @@ function openRecorder(queue) {
     recorder.pending = null;
     renderRecorder();
     if (!els.recorder.open) els.recorder.showModal();
+    recordIfNew();
+}
+
+// A card without a sound is recorded at once, no extra tap: the silence
+// before the voice is skipped anyway. A card that has one waits, so it can
+// be listened to first.
+function recordIfNew() {
+    const card = currentCard();
+    if (card && els.recorder.open && !hasSound(editing.id, card.id)) startRecording();
 }
 
 // Every way out (✕, Escape, the last card saved) comes through here, so the
@@ -1384,7 +1698,9 @@ function renderRecorder() {
                 ),
                 recButton("Stop met opnemen", { class: "lk-rec-big is-stop", "data-rec": "stop" }, "■"),
                 h("p", { class: "lk-rec-note", id: "lk-rec-time", text: "Opnemen… 0:00" }),
+                h("p", { class: "lk-rec-note", text: "Spreek de kaart één keer duidelijk uit en tik dan ■." }),
             );
+            if (many) body.append(skipButton(nextCard));
             break;
         case "review":
             body.append(
@@ -1429,7 +1745,7 @@ function renderRecorder() {
                     class: "lk-rec-note",
                     text: has
                         ? "Tik ● om het geluid opnieuw op te nemen."
-                        : "Tik ● (of druk R) en spreek de kaart één keer duidelijk uit. Het geluid blijft op dit toestel.",
+                        : `Tik ●${TOUCH_ONLY ? "" : " (of druk R)"} en spreek de kaart één keer duidelijk uit. Het geluid blijft op dit toestel.`,
                 }),
             );
             if (has) {
@@ -1494,12 +1810,24 @@ els.recorder.addEventListener("keydown", (e) => {
     else if (recorder.state !== "asking") startRecording();
 });
 
+function skipButton(nextCard) {
+    return h("button", {
+        type: "button",
+        class: "lk-link",
+        "data-rec": "skip",
+        text: nextCard ? `Sla over: ${textOf(nextCard)}` : "Sla over",
+    });
+}
+
 function advanceRecorder() {
+    cancelRecording();
+    stopSound();
     recorder.pending = null;
     recorder.state = "idle";
     recorder.index++;
-    if (recorder.index >= recorder.queue.length) closeRecorder();
-    else renderRecorder();
+    if (recorder.index >= recorder.queue.length) return closeRecorder();
+    renderRecorder();
+    recordIfNew();
 }
 
 function pickMimeType() {
@@ -1532,6 +1860,7 @@ async function startRecording() {
         return renderRecorder();
     }
     recorder.state = "asking";
+    const attempt = ++recorder.attempt;
     renderRecorder();
     let stream;
     try {
@@ -1539,11 +1868,12 @@ async function startRecording() {
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
     } catch (err) {
+        if (recorder.attempt !== attempt) return;
         recorder.state = "error";
         recorder.error = recordError(err);
         return renderRecorder();
     }
-    if (!els.recorder.open || recorder.state !== "asking") {
+    if (!els.recorder.open || recorder.attempt !== attempt || recorder.state !== "asking") {
         for (const track of stream.getTracks()) track.stop();
         return;
     }
@@ -1600,6 +1930,7 @@ function releaseMedia(media) {
 }
 
 function cancelRecording() {
+    recorder.attempt++;
     const media = recorder.media;
     if (!media) return;
     recorder.media = null;
@@ -1712,12 +2043,16 @@ function renderPlayFrame() {
             h(
                 "p",
                 { class: "lk-keys" },
-                h("kbd", { text: "spatie" }),
-                " of ",
-                h("kbd", { text: "enter" }),
-                " volgende · ",
-                h("kbd", { text: "L" }),
-                " luisteren · ",
+                TOUCH_ONLY
+                    ? null
+                    : [
+                          h("kbd", { text: "spatie" }),
+                          " of ",
+                          h("kbd", { text: "enter" }),
+                          " volgende · ",
+                          h("kbd", { text: "L" }),
+                          " luisteren · ",
+                      ],
                 h("button", { type: "button", class: "lk-link", id: "lk-stop", text: "stoppen" }),
             ),
         ),

@@ -86,7 +86,7 @@ fn body() -> impl IntoHtml {
             input!(
                 r#type = "file",
                 id = "lk-import-file",
-                accept = ".zip,application/zip",
+                accept = ".zip,.json,application/zip,application/json",
                 hidden? = true,
             ),
         ),

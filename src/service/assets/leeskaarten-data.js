@@ -229,6 +229,36 @@ export function stepCard(deck, cardId, delta) {
     return true;
 }
 
+// Several cards to one group at once, kept in the order they are shown in.
+export function placeCards(deck, cardIds, groupId) {
+    const ids = new Set(cardIds);
+    const moving = cardsByGroup(deck)
+        .flatMap((s) => s.cards)
+        .filter((c) => ids.has(c.id));
+    for (const card of moving) placeCard(deck, card.id, groupId);
+    return moving.length;
+}
+
+export function removeCards(deck, cardIds) {
+    const ids = new Set(cardIds);
+    const before = deck.cards.length;
+    deck.cards = deck.cards.filter((c) => !ids.has(c.id));
+    return before - deck.cards.length;
+}
+
+// Turns "Zonder groep" into a group with a name: every card without a group
+// goes into a new one, added last, where those cards were shown already.
+// Returns the new group's id, or null when there was no such card.
+export function groupLoose(deck, name) {
+    const known = new Set(deck.groups.map((g) => g.id));
+    const loose = deck.cards.filter((c) => !known.has(c.group));
+    if (loose.length === 0 || deck.groups.length >= LIMITS.groups) return null;
+    const id = newId();
+    deck.groups.push({ id, name: clip(name, LIMITS.name) || "Groep" });
+    for (const card of loose) card.group = id;
+    return id;
+}
+
 export function removeGroup(deck, groupId) {
     deck.groups = deck.groups.filter((g) => g.id !== groupId);
     for (const card of deck.cards) if (card.group === groupId) card.group = null;
@@ -311,15 +341,20 @@ export function formatDuration(ms) {
 // Where the voice is in a recording, from level samples taken while it ran
 // (`{ t: seconds, level: 0..1 }`). Playback skips the silence before and after
 // instead of re-encoding the audio. Falls back to the whole recording.
-export function voiceSpan(samples, duration, { pad = 0.12, floor = 0.02, share = 0.15 } = {}) {
+//
+// Soft sounds count as voice: the "p" of "op" is a short puff after a moment
+// of silence, far below the level of the vowel. So the bar is low (a small
+// share of the loudest moment) and there is room kept around the voice, more
+// after it than before, for a last sound that stays under the bar.
+export function voiceSpan(samples, duration, { before = 0.25, after = 0.5, floor = 0.006, share = 0.05 } = {}) {
     const end = Number.isFinite(duration) && duration > 0 ? duration : (samples.at(-1)?.t ?? 0);
     const peak = samples.reduce((m, s) => Math.max(m, s.level), 0);
     const threshold = Math.max(floor, peak * share);
     const loud = samples.filter((s) => s.level >= threshold);
     if (loud.length === 0 || end <= 0) return { start: 0, end };
     return {
-        start: Math.max(0, loud[0].t - pad),
-        end: Math.min(end, loud.at(-1).t + pad),
+        start: Math.max(0, loud[0].t - before),
+        end: Math.min(end, loud.at(-1).t + after),
     };
 }
 
@@ -592,4 +627,106 @@ export async function archiveToDeck(bytes) {
         });
     }
     return { deck, sounds };
+}
+
+// ---------- JSON import ----------
+//
+// A deck written by hand or by an AI assistant, without ids:
+//
+//   { "name": "Dieren",
+//     "forms": ["woord", "met lidwoord"],
+//     "groups": [{ "name": "Huisdieren", "cards": [["kat", "de kat"]] }],
+//     "cards": [["vis", "de vis"]] }
+//
+// A card is one text, a list of texts in the order of the forms, or an
+// object from form name to text. Cards under "cards" have no group. Without
+// "forms" they follow from the cards. An exported deck.json is read as well,
+// without its recordings.
+
+function jsonCardTexts(card) {
+    if (typeof card === "string" || typeof card === "number") return [String(card)];
+    if (Array.isArray(card)) return card.map((t) => ownText({ t }, "t"));
+    return null;
+}
+
+// Form names in the order they are first seen, when the file names none.
+function jsonFormLabels(json, cards) {
+    const given = (Array.isArray(json.forms) ? json.forms : [])
+        .map((f) => clip(isObject(f) ? ownText(f, "label") : ownText({ f }, "f"), LIMITS.name))
+        .filter(Boolean);
+    if (given.length > 0) return [...new Set(given)].slice(0, LIMITS.forms);
+    const labels = new Set();
+    let columns = 0;
+    for (const { card } of cards) {
+        if (isObject(card)) for (const key of Object.keys(card)) labels.add(clip(key, LIMITS.name));
+        else columns = Math.max(columns, jsonCardTexts(card)?.length ?? 0);
+    }
+    labels.delete("");
+    if (labels.size > 0) return [...labels].slice(0, LIMITS.forms);
+    if (columns <= 1) return ["tekst"];
+    return Array.from({ length: Math.min(columns, LIMITS.forms) }, (_, i) => `vorm ${i + 1}`);
+}
+
+// The groups, and every card with the group it is listed under.
+function jsonGroupsAndCards(json) {
+    const groups = [];
+    const cards = [];
+    for (const group of Array.isArray(json.groups) ? json.groups : []) {
+        const name = clip(ownText(group, "name"), LIMITS.name);
+        if (!name || groups.length === LIMITS.groups) continue;
+        const id = `g${groups.length + 1}`;
+        groups.push({ id, name });
+        for (const card of Array.isArray(group.cards) ? group.cards : []) cards.push({ card, group: id });
+    }
+    for (const card of Array.isArray(json.cards) ? json.cards : []) cards.push({ card, group: null });
+    return { groups, cards };
+}
+
+function jsonCardValues(card, forms) {
+    const values = {};
+    const texts = jsonCardTexts(card);
+    if (texts) {
+        for (const [i, form] of forms.entries()) if (texts[i]) values[form.id] = texts[i];
+    } else if (isObject(card)) {
+        for (const key of Object.keys(card)) {
+            const label = clip(key, LIMITS.name).toLocaleLowerCase("nl");
+            const form = forms.find((f) => f.label.toLocaleLowerCase("nl") === label);
+            if (form) values[form.id] = ownText(card, key);
+        }
+    }
+    return values;
+}
+
+function parseJson(text) {
+    if (typeof text !== "string" || text.length > LIMITS.deckJsonBytes) throw new DeckError("Deze JSON is te groot.");
+    try {
+        return JSON.parse(text);
+    } catch {
+        throw new DeckError("Dit is geen geldige JSON. Kijk de haakjes, komma's en aanhalingstekens na.");
+    }
+}
+
+export function jsonToDeck(text) {
+    const json = parseJson(text);
+    if (!isObject(json)) throw new DeckError('De JSON moet een deck zijn: { "name": …, "cards": […] }.');
+    if (json.format === FORMAT) return normalizeDeck(json, { keepId: false });
+    const { groups, cards } = jsonGroupsAndCards(json);
+    const forms = jsonFormLabels(json, cards).map((label, i) => ({ id: `f${i + 1}`, label }));
+    const deck = normalizeDeck(
+        {
+            name: ownText(json, "name"),
+            forms,
+            groups,
+            cards: cards.slice(0, LIMITS.cards).map(({ card, group }, i) => ({
+                id: `c${i + 1}`,
+                group,
+                values: jsonCardValues(card, forms),
+            })),
+        },
+        { keepId: false },
+    );
+    deck.cards = deck.cards.filter((c) => textOf(c));
+    if (deck.cards.length === 0)
+        throw new DeckError('In deze JSON staan geen kaarten. Zet ze in "cards" of in "groups".');
+    return deck;
 }
