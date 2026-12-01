@@ -21,6 +21,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "💯",
     code_label: "💯",
     level: 2,
+    is_utility: false,
 };
 const DESCRIPTION: &str = "Oefen met procenten: breuk naar procent, procent naar breuk, procent van een getal, en hoeveel procent.";
 

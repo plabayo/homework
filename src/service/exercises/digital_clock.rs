@@ -18,6 +18,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "⏰",
     code_label: "⏰",
     level: 2,
+    is_utility: false,
 };
 const DESCRIPTION: &str = "Oefen Nederlandse tijduitdrukkingen: kwart over, half, kwart voor.";
 

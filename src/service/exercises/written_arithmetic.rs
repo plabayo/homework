@@ -20,6 +20,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "✍️",
     code_label: "✍️",
     level: 3,
+    is_utility: false,
 };
 const DESCRIPTION: &str =
     "Leer kolomsgewijs optellen en aftrekken, stap voor stap met onthouden en lenen.";

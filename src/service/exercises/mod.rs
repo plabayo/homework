@@ -20,6 +20,7 @@ pub mod mathbox;
 pub mod multiplications;
 pub mod percentages;
 pub mod thermometer;
+pub mod woordenboek;
 pub mod written_arithmetic;
 
 #[derive(Debug, Clone, Copy)]
@@ -32,6 +33,10 @@ pub struct ExerciseInfo {
     /// e.g. displayed in share links or notifications. May equal `icon`.
     pub code_label: &'static str,
     pub level: u8,
+    /// A helper page (e.g. the woordenboek) rather than an exercise: listed
+    /// in the catalogue, but without the setup → play → review loop or
+    /// practice history.
+    pub is_utility: bool,
 }
 
 /// All exercises in catalogue order.
@@ -57,6 +62,7 @@ static ALL_EXERCISES: &[ExerciseInfo] = &[
     decimals::INFO,
     advanced_mathbox::INFO,
     flashcards::INFO,
+    woordenboek::INFO,
 ];
 
 pub fn all_exercises() -> &'static [ExerciseInfo] {

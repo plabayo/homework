@@ -18,6 +18,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🔍",
     code_label: "🔍",
     level: 3,
+    is_utility: false,
 };
 const DESCRIPTION: &str =
     "Leer kommagetallen begrijpen, vergelijken, ordenen, plaatsen en afronden.";

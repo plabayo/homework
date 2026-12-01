@@ -21,6 +21,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🔣",
     code_label: "➕➖✖️➗",
     level: 2,
+    is_utility: false,
 };
 const DESCRIPTION: &str =
     "Oefen met breuken: van een getal nemen, optellen, aftrekken, vermenigvuldigen en delen.";

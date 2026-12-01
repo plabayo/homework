@@ -3,6 +3,7 @@
 // Source-available; non-commercial use only.
 
 use rama::http::{
+    HeaderName, HeaderValue,
     headers::{CacheControl, ContentSecurityPolicy, ContentType, HeaderMapExt, SourceList},
     service::web::response::{Css, IntoResponse, Script},
 };
@@ -93,6 +94,34 @@ pub async fn flashcards_data_js() -> impl IntoResponse {
 pub async fn flashcards_search_js() -> impl IntoResponse {
     let mut res = Script(include_str!("assets/flashcards-search.js")).into_response();
     res.headers_mut().typed_insert(cache_immutable());
+    res
+}
+
+pub async fn woordenboek_data_js() -> impl IntoResponse {
+    let mut res = Script(include_str!("assets/woordenboek-data.js")).into_response();
+    res.headers_mut().typed_insert(cache_immutable());
+    res
+}
+
+// Offline spelling list for the woordenboek: OpenTaal 2.20.19 (BSD-3 / CC BY
+// 3.0, see woordenboek-woordenlijst.LICENSE.txt), reduced to words that start
+// lowercase and hold only letters, apostrophes and hyphens (no names,
+// abbreviations or phrases), one per line, sorted, gzip -9 -n. Stored
+// compressed so the binary carries 1.1 MB rather than 4.5 MB; every browser
+// accepts gzip and the compression layer never re-encodes it. The URL is
+// versioned by the list version, not the deploy, so a release doesn't make
+// every device fetch it again.
+const WOORDENLIJST_GZ: &[u8] = include_bytes!("assets/woordenboek-woordenlijst.txt.gz");
+
+pub async fn woordenboek_woordenlijst_txt() -> impl IntoResponse {
+    let mut res = WOORDENLIJST_GZ.into_response();
+    let headers = res.headers_mut();
+    headers.typed_insert(ContentType::text_utf8());
+    headers.insert(
+        HeaderName::from_static("content-encoding"),
+        HeaderValue::from_static("gzip"),
+    );
+    headers.typed_insert(cache_immutable());
     res
 }
 

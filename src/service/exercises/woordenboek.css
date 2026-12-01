@@ -1,0 +1,475 @@
+/* Copyright (C) 2024-2026 Plabayo
+   License: https://github.com/plabayo/homework/blob/main/LICENSE
+   Source-available; non-commercial use only. */
+
+/* ---------- bar ---------- */
+
+/* The theme only flattens the leaf heading while it is the current page;
+   on a word page the leaf is a link back, and stays crumb-sized too. */
+#wb-crumb-search h1 {
+    font-size: inherit;
+    font-weight: inherit;
+    margin: 0;
+    display: inline;
+    line-height: inherit;
+}
+#wb-crumb-back {
+    font-weight: 400;
+}
+
+.wb-info {
+    flex: 0 0 auto;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: color-mix(in srgb, currentColor 70%, transparent);
+}
+.wb-info:hover,
+.wb-info[aria-expanded="true"] {
+    color: currentColor;
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.wb-info:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.wb-info-glyph {
+    inline-size: 20px;
+    block-size: 20px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font:
+        italic 600 12px / 17px Georgia,
+        "Times New Roman",
+        serif;
+    text-align: center;
+}
+
+.wb-credits {
+    /* `inset` and `margin` are reset so the script can place the popover
+       under the button; the UA default centres it in the viewport. */
+    inset: auto;
+    margin: 0;
+    max-inline-size: min(17rem, calc(100vw - 32px));
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    box-shadow: var(--shadow-card);
+}
+.wb-credits a {
+    white-space: nowrap;
+}
+/* Where anchor positioning exists, CSS ties the credits to the button and
+   the script leaves them alone; elsewhere the script places them. */
+@supports (anchor-name: --wb-info) {
+    .wb-info {
+        anchor-name: --wb-info;
+    }
+    .wb-credits {
+        position-anchor: --wb-info;
+        top: anchor(bottom);
+        right: anchor(right);
+        margin-block-start: 8px;
+        position-try-fallbacks: flip-block;
+    }
+}
+
+/* ---------- search ---------- */
+
+.wb {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.wb form {
+    gap: 0;
+}
+#wb-query {
+    inline-size: 100%;
+    min-inline-size: 0;
+    /* 16px+ keeps iOS from zooming into the field on focus. */
+    font-size: 1.1rem;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--paper);
+}
+#wb-query:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.wb-status {
+    min-block-size: 1.4em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* ---------- waiting indicator ----------
+   Only shown when a lookup takes longer than a moment (see `waitFor` in the
+   script). The glass is still by default; it circles gently only for users
+   who have not asked for reduced motion. */
+.wb-busy {
+    inline-size: 22px;
+    block-size: 22px;
+    flex: 0 0 auto;
+    color: var(--accent);
+}
+.wb-busy * {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .wb-busy .wb-busy-glass {
+        transform-origin: 12px 12px;
+        animation: wb-search 1.4s ease-in-out infinite;
+    }
+    @keyframes wb-search {
+        0%,
+        100% {
+            transform: translate(0, 0);
+        }
+        25% {
+            transform: translate(2px, -2px);
+        }
+        50% {
+            transform: translate(0, -3px);
+        }
+        75% {
+            transform: translate(-2px, -2px);
+        }
+    }
+}
+
+/* ---------- result list ---------- */
+
+.wb-results {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.wb-results:empty {
+    display: none;
+}
+.wb-hit {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-inline-size: 0;
+    padding: 10px 40px 10px 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--paper);
+}
+.wb-hit.is-best {
+    border-color: var(--border);
+}
+.wb-hit-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    min-inline-size: 0;
+}
+.wb-hit-link {
+    color: inherit;
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.wb-hit.is-saying .wb-hit-link {
+    font-size: 1rem;
+}
+/* The whole card is the link's tap area; the source mark sits above it. */
+.wb-hit-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+.wb-hit-link:focus-visible {
+    outline: none;
+}
+.wb-hit:has(.wb-hit-link:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+.wb-hit:has(.wb-hit-link:hover) {
+    border-color: var(--border);
+}
+.wb-hit-def {
+    font-size: 0.92rem;
+    line-height: 1.4;
+}
+.wb-hit.is-saying .wb-hit-def {
+    color: var(--muted);
+}
+.wb-forms {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+/* The typed letters, marked like the flashcards' correction marks: a tint
+   plus an unbroken underline, so the match never rests on colour alone.
+   Solid, not wavy: in flashcards the wavy line means "wrong". */
+.wb mark {
+    padding: 0.04em 0.08em;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: inherit;
+    text-decoration: underline solid var(--accent) 0.12em;
+    text-decoration-skip-ink: none;
+    text-underline-offset: 0.22em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+.wb-chip {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    padding: 0 7px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+}
+.wb-chip-de {
+    color: var(--kind-1);
+}
+.wb-chip-het {
+    color: var(--kind-5);
+}
+.wb-chip-ww {
+    color: var(--kind-3);
+}
+.wb-chip-gz {
+    color: var(--info);
+}
+
+/* ---------- source mark ----------
+   Shape encodes the source (square, circle, book), so colour is never
+   needed. Two steps to leave the app: the mark opens a pill, only the pill
+   links out. */
+.wb-src {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 6px;
+    z-index: 1;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 4px;
+}
+.wb-src-mark {
+    inline-size: 28px;
+    block-size: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    cursor: help;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+}
+.wb-src-mark:hover,
+.wb-src-mark[aria-expanded="true"] {
+    color: var(--fg);
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.wb-src-mark:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+.wb-mark-icon {
+    inline-size: 14px;
+    block-size: 14px;
+    overflow: visible;
+}
+.wb-mark-icon * {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.wb-mark-icon .wb-fill {
+    fill: currentColor;
+    stroke: none;
+}
+.wb-src-pill {
+    font-size: 0.78rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    padding: 3px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--fg);
+    text-decoration: none;
+}
+a.wb-src-pill {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+}
+.wb-credits .wb-mark-icon {
+    display: inline;
+    vertical-align: -2px;
+    margin-inline-end: 3px;
+    color: var(--muted);
+}
+
+/* ---------- offline and suggestions ---------- */
+
+.wb-offline {
+    border: 1px solid var(--warn-fg);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 0.92rem;
+}
+.wb-suggest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.wb-suggest .wb-hit {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 40px 4px 12px;
+    min-block-size: 40px;
+}
+.wb-suggest .wb-src {
+    inset-block-start: 50%;
+    translate: 0 -50%;
+}
+
+/* ---------- word page ---------- */
+
+/* The way back to the search, above the word. A link, so it has an address,
+   dressed as a button so a child sees it at once. */
+.wb-again {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+}
+.wb-again[hidden] {
+    display: none;
+}
+.wb-again:hover {
+    border-color: var(--accent);
+}
+
+.wb-entry {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space) * 1.1);
+}
+.wb-entry:focus {
+    outline: none;
+}
+.wb-entry-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.wb-entry-word {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    font-size: 1.8rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.wb-entry-word .wb-chip {
+    font-size: 0.85rem;
+}
+.wb-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.wb-block h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+.wb-defs {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.wb-words {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.wb-word {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding-inline-start: 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--paper);
+}
+.wb-word > a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    padding-block: 6px;
+}
+.wb-word > a:hover {
+    text-decoration: underline;
+}
+.wb-word .wb-src {
+    position: static;
+}
+.wb-show-more {
+    align-self: flex-start;
+}
+.wb-more {
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--border-soft);
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+@media (min-width: 640px) {
+    .wb-entry-word {
+        font-size: 2.1rem;
+    }
+}

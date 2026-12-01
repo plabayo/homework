@@ -92,6 +92,11 @@ pub async fn load_https_app_service()
         .with_get("/homework.js", assets::homework_js)
         .with_get("/flashcards-data.js", assets::flashcards_data_js)
         .with_get("/flashcards-search.js", assets::flashcards_search_js)
+        .with_get("/woordenboek-data.js", assets::woordenboek_data_js)
+        .with_get(
+            "/woordenboek-woordenlijst.txt",
+            assets::woordenboek_woordenlijst_txt,
+        )
         .with_get("/service-worker.js", assets::service_worker_js)
         .with_get("/manifest.webmanifest", assets::manifest)
         .with_get("/favicon.svg", assets::favicon_svg)
@@ -121,6 +126,7 @@ pub async fn load_https_app_service()
             "/extra/flashcards/import",
             pages::flashcards_import::handler,
         )
+        .with_get("/extra/woordenboek", exercises::woordenboek::handler)
         .with_not_found(pages::offline::not_found);
 
     let middlewares = (

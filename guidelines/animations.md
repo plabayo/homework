@@ -236,6 +236,15 @@ The polish layer that turns a working feature into something users want to share
 
 A non-negotiable rule: **whimsy can't be `npm install`-ed**. The default `canvas-confetti` no longer sparks joy because it's been on a thousand sites. Build bespoke. The novelty *is* the value.
 
+### Pattern: a waiting indicator that only shows when waiting is real
+
+A spinner that flashes for 80 ms on a cached answer is noise, and one that vanishes 50 ms after it appears reads as a glitch. Two timers fix both:
+
+- **Show after ~300 ms.** Anything faster feels instant, so it gets no indicator at all.
+- **Once shown, keep it ~400 ms.** Long enough to read, so it never blinks.
+
+Put the words in a `role="status"` line ("Even zoeken…") and mark the graphic `aria-hidden`: screen readers hear the text once, not a spinning shape. The graphic is still by default. Its motion (the woordenboek's magnifying glass drifts in a small loop, `transform` only) sits inside `@media (prefers-reduced-motion: no-preference)`, so a reduced-motion user sees the same glass standing still with the same text. See `waitFor` in `exercises/woordenboek.js`.
+
 ---
 
 ## Motion accessibility

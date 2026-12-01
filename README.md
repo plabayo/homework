@@ -116,6 +116,14 @@ need to point at a non-default install. Setting `CHROMEDRIVER` to a compatible
 installed driver also avoids version-catalogue requests for every test session;
 CI installs the matching driver once and passes that path explicitly.
 
+The **woordenboek** (Extra) is a helper page, not an exercise. One search
+box finds words and sayings together, closest match first, ten at most. Tap a
+result for its word page: meanings, de/het, plural, synonyms and sayings. The
+browser asks woorden.org and Wiktionary directly, keeps answers for two days,
+and leaves out harsh words. Without a connection, a bundled OpenTaal word list
+still suggests spellings. A small mark on each result names its source. Only
+its pill links out, so a stray tap never leaves the app.
+
 On the flashcards page, **Zoek kaarten** searches all decks by default.
 Choose a single deck or the practice selection to narrow the results. Type words from either side or hint, including
 parts of an answer. Exact words rank first, and prefixes and small typos also

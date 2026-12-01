@@ -80,7 +80,11 @@ fn build_exercise_document(info: ExerciseInfo, description: &'static str) -> Jso
                 description,
                 in_language: "nl-BE",
                 is_accessible_for_free: true,
-                learning_resource_type: LearningResourceType::Exercise,
+                learning_resource_type: if info.is_utility {
+                    LearningResourceType::Reference
+                } else {
+                    LearningResourceType::Exercise
+                },
                 educational_level: level_name,
                 audience: EducationalAudience {
                     schema_type: SchemaType::EducationalAudience,
@@ -144,6 +148,7 @@ enum SchemaType {
 #[derive(Serialize)]
 enum LearningResourceType {
     Exercise,
+    Reference,
 }
 
 #[derive(Serialize)]

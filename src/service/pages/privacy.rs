@@ -34,13 +34,15 @@ fn page_body() -> impl IntoHtml {
             class = "page-intro",
             p!(
                 "Korte versie: er bestaat geen account, er bestaan geen cookies, ",
-                "er wordt niets aan derden doorgegeven. Alle oefendata leeft op het toestel ",
-                "van het kind. De server bewaart zelf niets.",
+                "er wordt niets aan derden doorgegeven, behalve het woord dat je in het ",
+                "woordenboek opzoekt. Alle oefendata leeft op het toestel van het kind. ",
+                "De server bewaart zelf niets.",
             ),
         ),
         section_what_we_dont_collect(),
         section_what_stays_on_device(),
         section_what_the_server_sees(),
+        section_dictionary(),
         section_changes_and_contact(),
         site_footer(),
     )
@@ -82,14 +84,16 @@ fn section_what_stays_on_device() -> impl IntoHtml {
             li!(
                 code!("IndexedDB"),
                 " — de oefengeschiedenis (welke vragen, welk antwoord, hoe lang), ",
-                "de eigen flitskaartjesdecks, en de instellingen (donker thema, taalkeuze). ",
+                "de eigen flitskaartjesdecks, de instellingen (donker thema, taalkeuze) ",
+                "en de antwoorden van het woordenboek van de laatste twee dagen. ",
                 "Wis je deze opslag in de browser, dan is alles weg."
             ),
             li!(
                 code!("Cache Storage"),
                 " (via de service worker) — de eigenlijke bestanden van de app ",
                 "(HTML, CSS, JavaScript, pictogrammen) zodat alles offline blijft werken ",
-                "zodra je de app één keer geopend hebt."
+                "zodra je de app één keer geopend hebt, en de woordenlijst waarmee het ",
+                "woordenboek zonder internet de spelling nakijkt."
             ),
         ),
         p!(
@@ -130,6 +134,27 @@ fn section_what_the_server_sees() -> impl IntoHtml {
             "). Na die 7 dagen worden ze automatisch verwijderd; we exporteren ze ",
             "niet en gebruiken ze niet voor profilering of advertenties — uitsluitend ",
             "voor operationeel debuggen wanneer er iets misgaat."
+        ),
+    )
+}
+
+fn section_dictionary() -> impl IntoHtml {
+    section!(
+        class = "about-section",
+        h2!("Het woordenboek"),
+        p!(
+            "Het woordenboek zoekt woorden en gezegden op bij ",
+            a!(href = "https://www.woorden.org", "woorden.org"),
+            " en ",
+            a!(href = "https://nl.wiktionary.org", "Wiktionary"),
+            " (van de Wikimedia Foundation). De browser vraagt dat rechtstreeks aan ",
+            "hen, niet via onze server. Zij zien daarbij het opgezochte woord en het ",
+            "IP-adres van het toestel, zoals bij elk bezoek aan hun website."
+        ),
+        p!(
+            "De browser stuurt daarbij geen cookies en geen verwijzing naar deze ",
+            "app mee. Wat zij met die gegevens doen, staat in hun eigen privacyverklaring. ",
+            "Gebruik je het woordenboek niet, dan gaat er ook niets naar hen."
         ),
     )
 }

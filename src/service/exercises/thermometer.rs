@@ -18,6 +18,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🌡️",
     code_label: "🌡️",
     level: 1,
+    is_utility: false,
 };
 const DESCRIPTION: &str = "Oefen het lezen en kleuren van een analoge thermometer.";
 

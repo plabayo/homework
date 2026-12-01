@@ -94,15 +94,36 @@ fn levels() -> impl IntoHtml {
         .collect::<Vec<_>>()
 }
 
+fn utility_subtitle(info: &ExerciseInfo) -> &'static str {
+    match (info.is_utility, info.id) {
+        (true, "woordenboek") => "zoek een woord of gezegde",
+        _ => " ",
+    }
+}
+
 fn exercise_link(info: &ExerciseInfo) -> impl IntoHtml {
+    // Utilities keep no practice history, so they get no stats line and a
+    // separate data attribute: exercise-only code keys on `data-exercise-id`.
+    let (exercise_id, utility_id) = if info.is_utility {
+        (None, Some(info.id))
+    } else {
+        (Some(info.id), None)
+    };
     a!(
         href = info.path,
-        "data-exercise-id" = info.id,
+        "data-exercise-id"? = exercise_id,
+        "data-utility-id"? = utility_id,
         span!(class = "icon", "aria-hidden" = "true", info.icon),
         span!(
             class = "exercise-meta",
             span!(class = "exercise-label", info.label),
-            small!(class = "exercise-stats", "data-stats-for" = info.id, " "),
+            // A utility shows what it does where an exercise shows its
+            // stats, so cards in one row keep the same height.
+            small!(
+                class = "exercise-stats",
+                "data-stats-for"? = (!info.is_utility).then_some(info.id),
+                utility_subtitle(info),
+            ),
         ),
     )
 }

@@ -78,6 +78,11 @@ test:
 test-js:
 	npx --yes --package=node@22 node --test tests/js/*.test.mjs
 
+# Check the woordenboek parsers against woorden.org and Wiktionary themselves.
+# Needs network access, so it is kept out of `qa` and runs in `qa-full`/CI.
+test-live:
+	npx --yes --package=node@22 node --test tests/js/*.live.mjs
+
 # Local run uses 4 threads for speed. CI uses 1 (see CI.yml) to avoid port
 # conflicts when multiple browser tests start servers concurrently.
 test-e2e *ARGS:
@@ -153,12 +158,12 @@ qa: qq test test-js
 # Full pre-push gate. Uses CI's single-threaded e2e cadence and the
 # Lighthouse a11y audit so it covers every gate CI runs before deploy.
 [unix]
-qa-full: qa test-e2e-ci lighthouse-ci
+qa-full: qa test-live test-e2e-ci lighthouse-ci
 
 # Windows skips the self-managed Lighthouse gate (run `just lighthouse`
 # against a `just run` server instead); everything else mirrors CI.
 [windows]
-qa-full: qa test-e2e-ci
+qa-full: qa test-live test-e2e-ci
 
 run *ARGS:
 	cargo run -- \
