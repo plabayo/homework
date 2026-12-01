@@ -97,7 +97,7 @@ fn levels() -> impl IntoHtml {
 fn standalone_subtitle(info: &ExerciseInfo) -> &'static str {
     match (info.is_standalone(), info.id) {
         (true, "woordenboek") => "zoek een woord of gezegde",
-        (true, "leeskaarten") => "lees letters en woorden, met geluid",
+        (true, "leeskaarten") => "samen lezen, met geluid",
         _ => " ",
     }
 }

@@ -215,10 +215,11 @@
 }
 .lk-pick {
     font-family: var(--lk-read);
-    font-size: 1.1rem;
-    min-inline-size: 44px;
-    min-block-size: 40px;
-    padding: 2px 10px;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    min-inline-size: 48px;
+    min-block-size: 48px;
+    padding: 2px 12px;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--bg);
