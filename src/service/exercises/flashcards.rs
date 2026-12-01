@@ -22,7 +22,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🃏",
     code_label: "🃏",
     level: 10,
-    is_utility: false,
+    kind: super::PageKind::Exercise,
 };
 const DESCRIPTION: &str = "Maak je eigen flitskaartjes en oefen ze.";
 

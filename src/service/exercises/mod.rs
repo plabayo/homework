@@ -16,6 +16,7 @@ pub mod digital_clock;
 pub mod flashcards;
 pub mod fraction_sense;
 pub mod fractions;
+pub mod leeskaarten;
 pub mod mathbox;
 pub mod multiplications;
 pub mod percentages;
@@ -33,10 +34,28 @@ pub struct ExerciseInfo {
     /// e.g. displayed in share links or notifications. May equal `icon`.
     pub code_label: &'static str,
     pub level: u8,
-    /// A helper page (e.g. the woordenboek) rather than an exercise: listed
-    /// in the catalogue, but without the setup → play → review loop or
-    /// practice history.
-    pub is_utility: bool,
+    pub kind: PageKind,
+}
+
+/// What kind of page a catalogue entry is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageKind {
+    /// Built on the shared exercise framework: setup form, play loop,
+    /// answer checking and practice history.
+    Exercise,
+    /// Its own practice page (e.g. leeskaarten): practising, but no answer
+    /// checking and no practice history.
+    Practice,
+    /// A lookup tool (e.g. the woordenboek).
+    Reference,
+}
+
+impl ExerciseInfo {
+    /// Outside the shared exercise framework: listed without practice stats,
+    /// and skipped by the e2e walks over every exercise's setup form.
+    pub fn is_standalone(&self) -> bool {
+        self.kind != PageKind::Exercise
+    }
 }
 
 /// All exercises in catalogue order.
@@ -63,6 +82,7 @@ static ALL_EXERCISES: &[ExerciseInfo] = &[
     advanced_mathbox::INFO,
     flashcards::INFO,
     woordenboek::INFO,
+    leeskaarten::INFO,
 ];
 
 pub fn all_exercises() -> &'static [ExerciseInfo] {

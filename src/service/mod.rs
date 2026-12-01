@@ -93,6 +93,7 @@ pub async fn load_https_app_service()
         .with_get("/flashcards-data.js", assets::flashcards_data_js)
         .with_get("/flashcards-search.js", assets::flashcards_search_js)
         .with_get("/woordenboek-data.js", assets::woordenboek_data_js)
+        .with_get("/leeskaarten-data.js", assets::leeskaarten_data_js)
         .with_get(
             "/woordenboek-woordenlijst.txt",
             assets::woordenboek_woordenlijst_txt,
@@ -127,6 +128,7 @@ pub async fn load_https_app_service()
             pages::flashcards_import::handler,
         )
         .with_get("/extra/woordenboek", exercises::woordenboek::handler)
+        .with_get("/extra/leeskaarten", exercises::leeskaarten::handler)
         .with_not_found(pages::offline::not_found);
 
     let middlewares = (

@@ -21,7 +21,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🧭",
     code_label: "🧭",
     level: 2,
-    is_utility: false,
+    kind: super::PageKind::Exercise,
 };
 const DESCRIPTION: &str =
     "Leer breuken herkennen, vergelijken, ordenen, gelijkwaardig maken en vereenvoudigen.";

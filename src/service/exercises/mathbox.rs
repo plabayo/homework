@@ -21,7 +21,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🔢",
     code_label: "➕➖✖️➗🟰",
     level: 1,
-    is_utility: false,
+    kind: super::PageKind::Exercise,
 };
 const DESCRIPTION: &str = "Oefen rekenkunde: som, verschil, splitsen, vermenigvuldigen, delen.";
 

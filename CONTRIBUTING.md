@@ -131,10 +131,13 @@ invisible exercise). Walk through this checklist:
 
 4. **`src/service/exercises/mod.rs`** — add an `ExerciseInfo` entry to the
    `ALL_EXERCISES` static so the exercise appears in the home-page catalogue
-   and in the auto-generated `/sitemap.xml`. Set `is_utility: true` for a
-   helper page without the setup → play → review loop (like the
-   woordenboek): it is listed without practice stats, and the e2e walks over
-   every exercise's setup form skip it, so give it its own e2e test. If the new exercise belongs to
+   and in the auto-generated `/sitemap.xml`. Its `kind` is
+   `PageKind::Exercise` for a page on the shared framework. A page outside it
+   is `PageKind::Practice` (its own practice loop, no history, like
+   leeskaarten) or `PageKind::Reference` (a lookup tool, like the
+   woordenboek). Those are listed without practice stats, and the e2e walks
+   over every exercise's setup form skip them, so give each its own e2e test.
+   If the new exercise belongs to
    a level that does not yet exist, also add that level value to
    `EXERCISE_LEVELS` and add a matching row to `LEVEL_LABELS` (both the
    plain and emoji-suffixed forms — `niveau_label()` and

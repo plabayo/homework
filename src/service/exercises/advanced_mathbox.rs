@@ -21,7 +21,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🧮",
     code_label: "🧮",
     level: 3,
-    is_utility: false,
+    kind: super::PageKind::Exercise,
 };
 const DESCRIPTION: &str = "Oefen rekenen met grotere natuurlijke getallen tot 10 000 of 100 000.";
 

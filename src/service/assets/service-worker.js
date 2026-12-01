@@ -34,6 +34,7 @@ const PRECACHE = [
     versionedAsset("/flashcards-data.js"),
     versionedAsset("/flashcards-search.js"),
     versionedAsset("/woordenboek-data.js"),
+    versionedAsset("/leeskaarten-data.js"),
     versionedAsset("/manifest.webmanifest"),
     versionedAsset("/favicon.svg"),
     versionedAsset("/apple-touch-icon.png"),
@@ -46,6 +47,7 @@ const PRECACHE = [
     "/extra/flashcards",
     "/extra/flashcards/import",
     "/extra/woordenboek",
+    "/extra/leeskaarten",
     "/1/mathbox",
     "/1/multiplications",
     "/1/thermometer",
@@ -96,6 +98,7 @@ function isStaticAsset(url) {
         url.pathname === "/flashcards-data.js" ||
         url.pathname === "/flashcards-search.js" ||
         url.pathname === "/woordenboek-data.js" ||
+        url.pathname === "/leeskaarten-data.js" ||
         url.pathname === "/manifest.webmanifest" ||
         url.pathname === "/favicon.svg" ||
         url.pathname === "/apple-touch-icon.png" ||

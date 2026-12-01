@@ -1,0 +1,429 @@
+// Copyright (C) 2024-2026 Plabayo
+// See LICENSE in the repository root for details.
+// Source-available; non-commercial use only.
+
+use super::helpers::{click, poll_until, text_of, wait_for_css, wait_for_text};
+use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver, check_a11y};
+
+const TIMEOUT: Duration = Duration::from_secs(10);
+
+async fn open(driver: &WebDriver, app: &TestApp) -> TestResult<()> {
+    driver.goto(app.url("/extra/leeskaarten")).await?;
+    wait_for_css(driver, ".deck-item", TIMEOUT).await?;
+    Ok(())
+}
+
+async fn js(driver: &WebDriver, script: &str) -> TestResult<serde_json::Value> {
+    Ok(driver.execute(script, vec![]).await?.json().clone())
+}
+
+/// Types into a field the way the page sees typing: one `input` event, focus
+/// kept. WebDriver's `clear()` blurs the field, and the editor fills an empty
+/// name in on blur.
+async fn fill(driver: &WebDriver, selector: &str, value: &str) -> TestResult<()> {
+    wait_for_css(driver, selector, TIMEOUT).await?;
+    driver
+        .execute(
+            "const el = document.querySelector(arguments[0]); el.focus(); el.value = arguments[1]; el.dispatchEvent(new Event('input', { bubbles: true }));",
+            vec![serde_json::json!(selector), serde_json::json!(value)],
+        )
+        .await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_practises_part_of_the_example_deck() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    open(driver, &app).await?;
+
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-name",
+        "Letters en klanken",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_text(driver, ".lk-start", "Start · 48 kaarten", TIMEOUT).await?;
+    check_a11y(driver).await?;
+
+    // Keep only the short vowels, then add the capital form shown together.
+    for group in [
+        "lange-klanken",
+        "tweetekenklanken",
+        "medeklinkers",
+        "medeklinkergroepen",
+        "drie-viertekenklanken",
+    ] {
+        click(driver, &format!("[data-group='{group}']")).await?;
+    }
+    wait_for_text(driver, ".lk-start", "Start · 5 kaarten", TIMEOUT).await?;
+    click(driver, "[data-form='hoofdletter']").await?;
+    wait_for_css(
+        driver,
+        "input[name='together'][value='yes']:checked",
+        TIMEOUT,
+    )
+    .await?;
+    click(driver, "#lk-shuffle").await?;
+    click(driver, ".lk-start").await?;
+
+    wait_for_text(driver, "#lk-progress", "kaart 1 van 5", TIMEOUT).await?;
+    // Both forms, small and capital, side by side (each its own flex item).
+    let forms = js(
+        driver,
+        "return [...document.querySelectorAll('.lk-card-texts > span')].map(s => s.textContent)",
+    )
+    .await?;
+    assert_eq!(forms, serde_json::json!(["a", "A"]));
+    check_a11y(driver).await?;
+
+    // Space on the focused "Volgende" button goes on, like a parent would.
+    for n in 2..=5 {
+        driver
+            .find(By::Css("#lk-next"))
+            .await?
+            .send_keys(" ")
+            .await?;
+        wait_for_text(driver, "#lk-progress", &format!("kaart {n} van 5"), TIMEOUT).await?;
+    }
+    assert_eq!(text_of(driver, "#lk-next").await?, "Klaar");
+    click(driver, "#lk-next").await?;
+    wait_for_text(driver, ".lk-done-text", "5 kaarten gelezen.", TIMEOUT).await?;
+    check_a11y(driver).await?;
+
+    // Back leaves the end screen for the deck list, settings kept.
+    driver.back().await?;
+    wait_for_text(driver, ".lk-start", "Start · 5 kaarten", TIMEOUT).await?;
+
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    open(driver, &app).await?;
+
+    // A new deck with two forms and one card.
+    click(driver, "#lk-new").await?;
+    wait_for_css(driver, "#lk-deck-name", TIMEOUT).await?;
+    fill(driver, "#lk-deck-name", "Woorden met ui").await?;
+    fill(driver, ".lk-form-input", "woord").await?;
+    click(driver, "#lk-add-form").await?;
+    wait_for_css(driver, ".lk-form:nth-of-type(2) .lk-form-input", TIMEOUT).await?;
+    fill(
+        driver,
+        ".lk-form:nth-of-type(2) .lk-form-input",
+        "met lidwoord",
+    )
+    .await?;
+    fill(driver, ".lk-card-row input:nth-child(1)", "muis").await?;
+    fill(driver, ".lk-card-row input:nth-child(2)", "de muis").await?;
+    check_a11y(driver).await?;
+    click(driver, "#lk-editor-done").await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-name",
+        "Woorden met ui",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_text(driver, ".deck-item.selected .deck-meta", "1 kaart", TIMEOUT).await?;
+
+    // It survives a reload.
+    driver.refresh().await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-name",
+        "Woorden met ui",
+        TIMEOUT,
+    )
+    .await?;
+
+    // Duplicate under a chosen name.
+    click(driver, ".deck-item.selected [data-action='duplicate']").await?;
+    wait_for_css(driver, "#lk-dup-name", TIMEOUT).await?;
+    let suggested = js(
+        driver,
+        "return document.getElementById('lk-dup-name').value",
+    )
+    .await?;
+    assert_eq!(suggested, "Woorden met ui (kopie)");
+    fill(driver, "#lk-dup-name", "Woorden van Lotte").await?;
+    click(driver, ".lk-dup button[type='submit']").await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-name",
+        "Woorden van Lotte",
+        TIMEOUT,
+    )
+    .await?;
+
+    // Import: a zip exported from this deck comes back as a new deck.
+    driver
+        .execute_async(
+            r#"
+            const done = arguments[arguments.length - 1];
+            (async () => {
+                const map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
+                const data = await import(map['@leeskaarten-data']);
+                const deck = data.normalizeDeck({
+                    name: 'Woorden van Lotte',
+                    forms: [{ id: 'w', label: 'woord' }],
+                    groups: [{ id: 'g', name: 'Dieren' }],
+                    cards: [{ id: 'c1', group: 'g', values: { w: 'kuiken' } }],
+                });
+                const sounds = new Map([['c1', { bytes: new Uint8Array([1, 2, 3]), type: 'audio/webm', start: 0, end: null }]]);
+                const zip = data.deckToArchive(deck, sounds);
+                const dt = new DataTransfer();
+                dt.items.add(new File([zip], 'woorden.leeskaarten.zip', { type: 'application/zip' }));
+                const input = document.getElementById('lk-import-file');
+                input.files = dt.files;
+                input.dispatchEvent(new Event('change'));
+            })().then(() => done(true), (e) => done(String(e)));
+            "#,
+            vec![],
+        )
+        .await?;
+    wait_for_text(driver, "#lk-status", "geïmporteerd, met 1 opname", TIMEOUT).await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-name",
+        "Woorden van Lotte (2)",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-meta",
+        "1 kaart · 1 🔊",
+        TIMEOUT,
+    )
+    .await?;
+
+    // A file that is not a zip is refused with a message.
+    driver
+        .execute(
+            r#"
+            const dt = new DataTransfer();
+            dt.items.add(new File(['geen zip'], 'x.zip'));
+            const input = document.getElementById('lk-import-file');
+            input.files = dt.files;
+            input.dispatchEvent(new Event('change'));
+            "#,
+            vec![],
+        )
+        .await?;
+    wait_for_text(driver, "#lk-status.is-error", "geen zip-bestand", TIMEOUT).await?;
+
+    // Deleting the example deck sticks across a reload.
+    js(driver, "window.confirm = () => true; return true").await?;
+    let example = "[data-deck-id='voorbeeld-letters-en-klanken']";
+    click(driver, &format!("{example} [data-action='delete']")).await?;
+    wait_for_text(driver, "#lk-status", "verwijderd", TIMEOUT).await?;
+    driver.refresh().await?;
+    wait_for_css(driver, ".deck-item", TIMEOUT).await?;
+    let gone = js(
+        driver,
+        &format!("return !document.querySelector(\"{example}\")"),
+    )
+    .await?;
+    assert_eq!(gone, true, "a deleted example deck must not come back");
+
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+/// A generated tone stands in for the microphone, so recording runs the same
+/// on every CI browser without fake-device flags.
+const TEST_MICROPHONE: &str = r#"
+navigator.mediaDevices.getUserMedia = async () => {
+    const ctx = new AudioContext();
+    await ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    gain.gain.value = 0.5;
+    const dest = ctx.createMediaStreamDestination();
+    osc.connect(gain).connect(dest);
+    osc.start();
+    return dest.stream;
+};
+return true;
+"#;
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_records_a_sound_for_a_card() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    open(driver, &app).await?;
+    js(driver, TEST_MICROPHONE).await?;
+
+    click(driver, ".deck-item.selected [data-action='edit']").await?;
+    wait_for_css(driver, "[data-record]", TIMEOUT).await?;
+    click(driver, "[data-record]").await?;
+    wait_for_css(driver, "#lk-recorder[open] [data-rec='record']", TIMEOUT).await?;
+    check_a11y(driver).await?;
+
+    click(driver, "[data-rec='record']").await?;
+    wait_for_css(driver, "[data-rec='stop']", TIMEOUT).await?;
+    wait_for_text(driver, "#lk-rec-time", "Opnemen", TIMEOUT).await?;
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    click(driver, "[data-rec='stop']").await?;
+    wait_for_css(driver, "[data-rec='save']", TIMEOUT).await?;
+    click(driver, "[data-rec='save']").await?;
+
+    // One card in the queue: saving closes the dialog and the card shows 🔊.
+    poll_until("the recorder closes", TIMEOUT, || async {
+        Ok(js(driver, "return document.getElementById('lk-recorder').open").await? == false)
+    })
+    .await?;
+    wait_for_text(driver, "[data-record]", "🔊", TIMEOUT).await?;
+    click(driver, "#lk-editor-done").await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-meta",
+        "48 kaarten · 1 🔊",
+        TIMEOUT,
+    )
+    .await?;
+
+    // Practising in deck order, the first card offers its sound.
+    click(driver, "#lk-shuffle").await?;
+    click(driver, ".lk-start").await?;
+    wait_for_css(driver, "#lk-listen", TIMEOUT).await?;
+
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_alone_may_use_the_microphone() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    driver.goto(app.url("/")).await?;
+    wait_for_css(driver, ".exercise-list", TIMEOUT).await?;
+
+    let policies = driver
+        .execute_async(
+            r#"
+            const done = arguments[arguments.length - 1];
+            Promise.all(['/extra/leeskaarten', '/extra/flashcards', '/'].map((path) =>
+                fetch(path, { cache: 'no-store' }).then((res) => res.headers.get('permissions-policy') || '')
+            )).then(done, (e) => done(String(e)));
+            "#,
+            vec![],
+        )
+        .await?
+        .json()
+        .clone();
+    let Some(policies) = policies.as_array() else {
+        return Err("expected three policies".into());
+    };
+    let leeskaarten = policies[0].as_str().unwrap_or_default();
+    assert!(
+        leeskaarten.contains("microphone=(self)"),
+        "leeskaarten: {leeskaarten}"
+    );
+    assert!(
+        leeskaarten.contains("camera=()"),
+        "leeskaarten keeps the rest denied: {leeskaarten}"
+    );
+    for other in &policies[1..] {
+        let other = other.as_str().unwrap_or_default();
+        assert!(other.contains("microphone=()"), "other pages: {other}");
+    }
+
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_moves_cards_by_dragging_and_with_the_arrow_keys() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    open(driver, &app).await?;
+
+    click(driver, ".deck-item.selected [data-action='edit']").await?;
+    wait_for_css(driver, "[data-grip]", TIMEOUT).await?;
+    // The forms are named above every list of cards.
+    let columns = js(
+        driver,
+        "return [...document.querySelectorAll('[data-section=\"korte-klanken\"] [data-col]')].map(s => s.textContent)",
+    )
+    .await?;
+    assert_eq!(columns, serde_json::json!(["klein", "hoofdletter"]));
+
+    // Drag "e" by its grip onto "ee" in the next group, with the pointer
+    // events a mouse sends.
+    js(
+        driver,
+        r#"
+        const grip = document.querySelector('[data-grip="korte-klanken-e"]');
+        const target = document.querySelector('[data-card-id="lange-klanken-ee"]');
+        target.scrollIntoView({ block: 'center' });
+        const top = (el) => el.getBoundingClientRect().top + 4;
+        const send = (type, y) => grip.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, clientX: 0, clientY: y,
+        }));
+        send('pointerdown', top(grip));
+        send('pointermove', top(grip) + 20);
+        send('pointermove', top(target));
+        send('pointerup', top(target));
+        "#,
+    )
+    .await?;
+    wait_for_text(
+        driver,
+        "#lk-status",
+        "staat nu in „Lange klanken\", plaats 2 van 5.",
+        TIMEOUT,
+    )
+    .await?;
+
+    // Arrow up on the grip, twice: first of its group, then back to the end
+    // of the group above. The grip keeps the focus.
+    let grip = "[data-grip='korte-klanken-e']";
+    for place in [
+        "in „Lange klanken\", plaats 1 van 5.",
+        "in „Korte klanken\", plaats 5 van 5.",
+    ] {
+        driver
+            .find(By::Css(grip))
+            .await?
+            .send_keys(thirtyfour::prelude::Key::Up)
+            .await?;
+        wait_for_text(driver, "#lk-status", place, TIMEOUT).await?;
+    }
+    check_a11y(driver).await?;
+
+    // The new order is what practice shows, also after a reload.
+    click(driver, "#lk-editor-done").await?;
+    // The deck list is back (the editor saved and stepped back in history)
+    // before the reload; reloading sooner would reopen the editor's address.
+    wait_for_css(driver, "#lk-editor[hidden]", TIMEOUT).await?;
+    wait_for_css(driver, "#lk-home:not([hidden]) .lk-start", TIMEOUT).await?;
+    driver.refresh().await?;
+    wait_for_css(driver, "[data-toggle-group='korte-klanken']", TIMEOUT).await?;
+    click(driver, "[data-toggle-group='korte-klanken']").await?;
+    let picks = js(
+        driver,
+        "return [...document.querySelectorAll('.lk-picks .lk-pick')].map(b => b.textContent).join(' ')",
+    )
+    .await?;
+    assert_eq!(picks, serde_json::json!("a i o u e"));
+
+    driver.clone().quit().await?;
+    Ok(())
+}

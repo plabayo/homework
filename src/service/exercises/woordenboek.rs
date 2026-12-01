@@ -23,7 +23,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "📖",
     code_label: "📖",
     level: 10,
-    is_utility: true,
+    kind: super::PageKind::Reference,
 };
 const DESCRIPTION: &str =
     "Zoek rustig de betekenis van een woord of gezegde, met synoniemen en uitdrukkingen.";

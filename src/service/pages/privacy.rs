@@ -43,6 +43,7 @@ fn page_body() -> impl IntoHtml {
         section_what_stays_on_device(),
         section_what_the_server_sees(),
         section_dictionary(),
+        section_microphone(),
         section_changes_and_contact(),
         site_footer(),
     )
@@ -85,7 +86,8 @@ fn section_what_stays_on_device() -> impl IntoHtml {
                 code!("IndexedDB"),
                 " — de oefengeschiedenis (welke vragen, welk antwoord, hoe lang), ",
                 "de eigen flitskaartjesdecks, de instellingen (donker thema, taalkeuze) ",
-                "en de antwoorden van het woordenboek van de laatste twee dagen. ",
+                "de antwoorden van het woordenboek van de laatste twee dagen, ",
+                "en de leeskaarten met hun opnames. ",
                 "Wis je deze opslag in de browser, dan is alles weg."
             ),
             li!(
@@ -155,6 +157,24 @@ fn section_dictionary() -> impl IntoHtml {
             "De browser stuurt daarbij geen cookies en geen verwijzing naar deze ",
             "app mee. Wat zij met die gegevens doen, staat in hun eigen privacyverklaring. ",
             "Gebruik je het woordenboek niet, dan gaat er ook niets naar hen."
+        ),
+    )
+}
+
+fn section_microphone() -> impl IntoHtml {
+    section!(
+        class = "about-section",
+        h2!("De microfoon"),
+        p!(
+            "Alleen bij de leeskaarten kan je een geluid opnemen, en de browser vraagt ",
+            "daarvoor eerst toestemming. De microfoon gaat pas aan als je zelf op ● tikt, ",
+            "en weer uit zodra de opname stopt. Alle andere pagina's mogen de microfoon ",
+            "niet gebruiken."
+        ),
+        p!(
+            "Een opname blijft op het toestel, bij het deck. Ze gaat nooit naar onze ",
+            "server of naar iemand anders. Alleen als je zelf een deck exporteert, ",
+            "zitten de opnames in dat zip-bestand."
         ),
     )
 }

@@ -1,0 +1,634 @@
+/* Copyright (C) 2024-2026 Plabayo
+   License: https://github.com/plabayo/homework/blob/main/LICENSE
+   Source-available; non-commercial use only. */
+
+.lk {
+    /* Reading text in a font the device already has, no download: one with
+       the single-storey "a" and "g" taught at school where there is one
+       (Apple, Windows), otherwise the system's own. */
+    --lk-read: "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space);
+}
+
+#lk-home {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space);
+}
+
+.lk-status:empty {
+    display: none;
+}
+.lk-status {
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+.lk-status.is-error {
+    color: var(--bad);
+    font-weight: 600;
+}
+.lk-hint {
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+.lk-empty {
+    color: var(--muted);
+    font-style: italic;
+    text-align: center;
+    padding-block: 1rem;
+}
+.lk-link {
+    background: none;
+    border: none;
+    padding: 6px 2px;
+    min-block-size: 32px;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.lk-danger {
+    color: var(--bad);
+}
+
+/* ---------- deck list (as on flitskaarten) ---------- */
+
+.lk-list-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: flex-end;
+}
+.lk-btn-new {
+    background: none;
+    border: 2px dashed currentColor;
+    border-radius: 8px;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.5;
+    min-block-size: 44px;
+    color: color-mix(in srgb, currentColor 80%, transparent);
+}
+.lk-btn-new:hover {
+    color: currentColor;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.lk .deck-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+.lk .deck-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    border: 2px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, currentColor 3%, transparent);
+    overflow: hidden;
+}
+.lk .deck-item.selected {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
+.lk .deck-select-btn {
+    flex: 1 1 12rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    background: none;
+    border: none;
+    text-align: start;
+    padding: 0.6rem 0.75rem;
+    min-inline-size: 0;
+}
+.lk .deck-select-btn:hover {
+    background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.lk .deck-select-btn:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+}
+.lk .deck-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.lk .deck-meta {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.lk .deck-actions {
+    display: flex;
+    padding-inline-end: 0.25rem;
+}
+.lk-btn-sm {
+    background: none;
+    border: none;
+    padding: 0.35rem 0.4rem;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 1rem;
+    color: inherit;
+}
+.lk-btn-sm:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.lk-dup {
+    flex-basis: 100%;
+    margin: 0 0.6rem 0.6rem;
+    padding: 0.7rem;
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    background: var(--bg);
+    gap: 8px;
+}
+.lk-dup input,
+.lk-editor input[type="text"],
+.lk-setup input[type="number"] {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--paper);
+    min-inline-size: 0;
+}
+.lk-dup .button-row {
+    justify-content: flex-end;
+}
+
+/* ---------- practice setup ---------- */
+
+.lk-setup h2 {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+.lk-check {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-weight: 400;
+    min-block-size: 32px;
+}
+.lk-check input[type="checkbox"],
+.lk-check input[type="radio"] {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    accent-color: var(--accent);
+    flex: 0 0 auto;
+}
+.lk-setup input[type="number"] {
+    inline-size: 5rem;
+}
+.lk-group-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.lk-group-row .lk-check {
+    flex: 1;
+    min-inline-size: 0;
+}
+.lk-count {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.lk-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-inline-start: 1.9rem;
+    padding-block-end: 6px;
+}
+.lk-pick {
+    font-family: var(--lk-read);
+    font-size: 1.1rem;
+    min-inline-size: 44px;
+    min-block-size: 40px;
+    padding: 2px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--fg);
+}
+.lk-pick[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+}
+.lk-sub {
+    display: flex;
+    flex-direction: column;
+    padding-inline-start: 1.9rem;
+}
+.lk-start {
+    align-self: stretch;
+    font-size: 1.05rem;
+}
+
+/* ---------- editor ---------- */
+
+.lk-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space);
+}
+.lk-forms .lk-hint {
+    margin-block-end: 8px;
+}
+.lk-form-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.lk-form {
+    display: inline-flex;
+    align-items: center;
+}
+.lk-form-input {
+    inline-size: 9rem;
+}
+/* Each group is a box of its own, so it reads as a place to drop a card. */
+.lk-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border: 2px solid var(--border-soft);
+    border-radius: var(--radius);
+}
+.lk-group.lk-drop-in {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
+.lk-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline-start: 10px;
+    border-inline-start: 5px solid var(--lk-group, var(--border-soft));
+}
+.lk-group-head.lk-loose {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding-block: 6px;
+}
+.lk-group-input {
+    flex: 1;
+    font-weight: 600;
+}
+.lk-card-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+/* Grip, the forms, sound, more. The column headings use the same tracks. */
+.lk-card-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 44px 44px;
+    align-items: center;
+    gap: 6px;
+}
+.lk-cols {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.lk-cols span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-inline-start: 2px;
+}
+.lk-card-fields {
+    min-inline-size: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--lk-forms, 1), minmax(0, 1fr));
+    gap: 6px;
+}
+.lk-card-input {
+    font-family: var(--lk-read);
+    font-size: 1.2rem;
+    inline-size: 100%;
+}
+.lk-grip {
+    min-block-size: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    letter-spacing: -0.15em;
+    cursor: grab;
+    /* A finger on the grip drags the card instead of scrolling the page. */
+    touch-action: none;
+}
+.lk-grip:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.is-dragging {
+    user-select: none;
+    cursor: grabbing;
+}
+.lk-dragging {
+    z-index: 1;
+    pointer-events: none;
+    border-radius: var(--radius);
+    background: var(--bg);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    opacity: 0.92;
+}
+/* Where the card lands: a line above a row, or at the end of a list. */
+.lk-drop-before::before,
+.lk-drop-end::after {
+    content: "";
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+.lk-drop-before::before {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: -5px;
+}
+.lk-snd {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    border-radius: var(--radius);
+    border: 1px dashed var(--muted);
+    background: var(--bg);
+    color: var(--bad);
+    font-size: 1rem;
+}
+.lk-snd.has {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+}
+.lk-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.lk-more label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 400;
+}
+.lk-more select {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--fg);
+    font: inherit;
+}
+.lk-editor-actions {
+    justify-content: flex-start;
+}
+
+/* ---------- recording dialog ---------- */
+
+.lk-recorder {
+    /* The theme's `* { margin: 0 }` reset removes the UA's centring. */
+    margin: auto;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--bg);
+    color: var(--fg);
+    padding: 0;
+    inline-size: min(26rem, calc(100vw - 24px));
+    max-block-size: calc(100dvh - 24px);
+}
+.lk-recorder::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+.lk-rec {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px 18px;
+}
+.lk-rec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.lk-rec-head h2 {
+    font-size: 1rem;
+}
+.lk-rec-card {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.2em 0.5em;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-soft);
+    background: var(--paper);
+    font-family: var(--lk-read);
+    font-size: 2.6rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.lk-rec-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+.lk-rec-body .button-row .default-button {
+    flex: 1;
+}
+.lk-rec-big {
+    align-self: center;
+    inline-size: 84px;
+    block-size: 84px;
+    border-radius: 50%;
+    border: 6px solid color-mix(in srgb, var(--bad) 30%, transparent);
+    background: var(--bad);
+    background-clip: padding-box;
+    color: var(--accent-fg);
+    font-size: 1.6rem;
+    line-height: 1;
+}
+.lk-rec-big.is-stop {
+    font-size: 1.4rem;
+}
+.lk-rec-big:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+.lk-rec-note {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+.lk-rec-error {
+    color: var(--bad);
+    font-weight: 600;
+}
+.lk-meter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    block-size: 36px;
+}
+.lk-meter i {
+    inline-size: 5px;
+    block-size: 3px;
+    border-radius: 3px;
+    background: var(--bad);
+}
+
+/* ---------- practice ---------- */
+
+.lk-play {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-block-size: min(70dvh, 36rem);
+}
+.lk-play-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.lk-timebar {
+    block-size: 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--fg) 12%, transparent);
+    overflow: hidden;
+}
+.lk-timebar i {
+    display: block;
+    block-size: 100%;
+    inline-size: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+}
+.lk-card {
+    flex: 1;
+    min-block-size: 16rem;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1rem;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    background: var(--paper);
+    container-type: inline-size;
+}
+/* The text grows to fill the card but always fits: the more letters, the
+   smaller, by the card's own width. */
+.lk-card-texts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 0.4em;
+    font-family: var(--lk-read);
+    font-size: clamp(2.2rem, calc(150cqi / var(--lk-chars, 3)), 8rem);
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+/* Two forms shown together ("muis" | "de muis") get a faint divider, so
+   they read as two forms of one card, not as one phrase. */
+.lk-card-texts > span + span {
+    padding-inline-start: 0.4em;
+    border-inline-start: 0.08em solid var(--border-soft);
+}
+.lk-card-group {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-start: 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 0 8px;
+}
+.lk-listen {
+    position: absolute;
+    inset-block-end: 12px;
+    inset-inline-end: 12px;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+    color: var(--accent);
+    font-size: 1.4rem;
+}
+.lk-next {
+    font-size: 1.15rem;
+    padding-block: 14px;
+}
+.lk-keys {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.lk-keys kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    border: 1px solid var(--border-soft);
+    border-block-end-width: 2px;
+    border-radius: 4px;
+    padding: 0 4px;
+}
+.lk-keys .lk-link {
+    min-block-size: 0;
+    padding: 0 2px;
+}
+
+/* ---------- end screen ---------- */
+
+.lk-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-block: 2rem;
+    text-align: center;
+}
+.lk-done-title {
+    font-size: 2rem;
+    font-weight: 700;
+}
+.lk-done-text {
+    font-size: 1.15rem;
+}

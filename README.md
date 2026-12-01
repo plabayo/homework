@@ -124,6 +124,19 @@ and leaves out harsh words. Without a connection, a bundled OpenTaal word list
 still suggests spellings. A small mark on each result names its source. Only
 its pill links out, so a stray tap never leaves the app.
 
+**Leeskaarten** (Extra) is for reading together: one card at a time, Space,
+Enter or a tap for the next. A deck names its own forms (for example *klein*
+and *hoofdletter*) and its own groups. Setup picks whole groups or single
+cards, which forms to show (together, or one at random per card), and
+*zonder tijd*, *met timer* or *tempolezen*. There is no checking and no
+score. In the editor each form is a named column, and a card is dragged by
+its grip (or moved with the arrow keys) to another place or group. A parent
+can record a sound for any card there; the card then
+gets a 🔊 to listen while practising. Decks and recordings stay on the device.
+They can be duplicated, and exported or imported as a `.zip`, but never
+shared by link. The example deck *Letters en klanken* (48 Flemish
+first-grade letters in six groups) is added once and stays gone when deleted.
+
 On the flashcards page, **Zoek kaarten** searches all decks by default.
 Choose a single deck or the practice selection to narrow the results. Type words from either side or hint, including
 parts of an answer. Exact words rank first, and prefixes and small typos also

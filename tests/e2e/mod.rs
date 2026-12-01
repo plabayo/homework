@@ -32,6 +32,7 @@ mod helpers;
 mod history_view;
 mod kind_weights;
 mod language_banner;
+mod leeskaarten;
 mod percentages;
 mod practice_viewport;
 mod print_sheet;

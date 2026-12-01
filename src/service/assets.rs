@@ -103,6 +103,12 @@ pub async fn woordenboek_data_js() -> impl IntoResponse {
     res
 }
 
+pub async fn leeskaarten_data_js() -> impl IntoResponse {
+    let mut res = Script(include_str!("assets/leeskaarten-data.js")).into_response();
+    res.headers_mut().typed_insert(cache_immutable());
+    res
+}
+
 // Offline spelling list for the woordenboek: OpenTaal 2.20.19 (BSD-3 / CC BY
 // 3.0, see woordenboek-woordenlijst.LICENSE.txt), reduced to words that start
 // lowercase and hold only letters, apostrophes and hyphens (no names,

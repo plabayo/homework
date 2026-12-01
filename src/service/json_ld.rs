@@ -9,7 +9,7 @@ use std::sync::{LazyLock, OnceLock};
 use rama::http::protocols::json_ld::JsonLd;
 use serde::Serialize;
 
-use crate::service::exercises::{ExerciseInfo, all_exercises, breadcrumb_level_label};
+use crate::service::exercises::{ExerciseInfo, PageKind, all_exercises, breadcrumb_level_label};
 
 const CONTEXT: &str = "https://schema.org";
 const ORIGIN: &str = "https://elementary.training";
@@ -80,10 +80,9 @@ fn build_exercise_document(info: ExerciseInfo, description: &'static str) -> Jso
                 description,
                 in_language: "nl-BE",
                 is_accessible_for_free: true,
-                learning_resource_type: if info.is_utility {
-                    LearningResourceType::Reference
-                } else {
-                    LearningResourceType::Exercise
+                learning_resource_type: match info.kind {
+                    PageKind::Reference => LearningResourceType::Reference,
+                    PageKind::Exercise | PageKind::Practice => LearningResourceType::Exercise,
                 },
                 educational_level: level_name,
                 audience: EducationalAudience {

@@ -18,7 +18,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     icon: "🕐",
     code_label: "🕐",
     level: 2,
-    is_utility: false,
+    kind: super::PageKind::Exercise,
 };
 const DESCRIPTION: &str = "Oefen het lezen en zetten van een analoge klok.";
 
