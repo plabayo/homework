@@ -663,13 +663,18 @@
     background: var(--accent);
 }
 .lk-card {
+    /* The listen button's size, fluid between a finger's tap (44px) and a
+       comfortable 56px; the card keeps that much room above and below. */
+    --lk-listen-size: clamp(44px, 11vw, 56px);
+    --lk-card-edge: clamp(8px, 2.5vw, 12px);
     flex: 1;
     min-block-size: 16rem;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2.5rem 1rem;
+    padding-block: calc(var(--lk-listen-size) + var(--lk-card-edge) * 2);
+    padding-inline: clamp(0.75rem, 3vw, 1.25rem);
     border: 2px solid var(--border);
     border-radius: 20px;
     background: var(--paper);
@@ -697,8 +702,10 @@
 }
 .lk-card-group {
     position: absolute;
-    inset-block-start: 10px;
-    inset-inline-start: 12px;
+    inset-block-start: var(--lk-card-edge);
+    inset-inline-start: var(--lk-card-edge);
+    /* A long group name wraps rather than running under the listen button. */
+    max-inline-size: calc(100% - var(--lk-listen-size) - var(--lk-card-edge) * 3);
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--muted);
@@ -706,12 +713,14 @@
     border-radius: 999px;
     padding: 0 8px;
 }
+/* Top right, away from "Volgende", so reaching for the next card never
+   replays the sound by accident. */
 .lk-listen {
     position: absolute;
-    inset-block-end: 12px;
-    inset-inline-end: 12px;
-    inline-size: 56px;
-    block-size: 56px;
+    inset-block-start: var(--lk-card-edge);
+    inset-inline-end: var(--lk-card-edge);
+    inline-size: var(--lk-listen-size);
+    block-size: var(--lk-listen-size);
     border-radius: 50%;
     border: 2px solid var(--accent);
     background: var(--bg);
@@ -722,7 +731,44 @@
     font-size: 1.15rem;
     padding-block: 14px;
 }
+/* Under "Volgende": "vorige" left and "stoppen" right, both quiet, the
+   keyboard hint between them where there is room (below them on a phone). */
+.lk-play-foot {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+        "prev . stop"
+        "keys keys keys";
+    align-items: center;
+    gap: 4px 12px;
+}
+@media (min-width: 40rem) {
+    .lk-play-foot {
+        grid-template-areas: "prev keys stop";
+    }
+}
+.lk-prev {
+    grid-area: prev;
+}
+#lk-stop {
+    grid-area: stop;
+}
+.lk-play-foot .lk-link {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    color: var(--muted);
+    font-weight: 500;
+}
+.lk-play-foot .lk-link:hover {
+    color: var(--fg);
+}
+/* On the first card "vorige" stays in place, visibly unavailable. */
+.lk-play-foot .lk-link:disabled {
+    text-decoration: none;
+    cursor: not-allowed;
+}
 .lk-keys {
+    grid-area: keys;
     text-align: center;
     color: var(--muted);
     font-size: 0.85rem;
@@ -734,10 +780,6 @@
     border-block-end-width: 2px;
     border-radius: 4px;
     padding: 0 4px;
-}
-.lk-keys .lk-link {
-    min-block-size: 0;
-    padding: 0 2px;
 }
 
 /* ---------- end screen ---------- */

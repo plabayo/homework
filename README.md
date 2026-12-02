@@ -143,7 +143,9 @@ recording goes on for a moment after stop so a soft last sound (the "p"
 of "op") stays, the silence around the voice is skipped with room to spare,
 a soft recording plays a little louder, and *alles
 opnemen* walks the cards without a sound. The card then
-gets a 🔊 to listen while practising. Decks and recordings stay on the device.
+gets a 🔊 in its top right corner to listen while practising, away from
+*Volgende*. Under *Volgende*, a quiet *‹ vorige* (or ←) steps back a card
+and *stoppen* ends the round. Decks and recordings stay on the device.
 They can be duplicated, and exported or imported as a `.zip`, but never
 shared by link. A deck can also be imported from JSON, a file or pasted
 text, written by hand or by an AI assistant; the page shows the format with

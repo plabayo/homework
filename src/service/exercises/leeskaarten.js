@@ -2165,18 +2165,23 @@ function renderPlayFrame() {
             h("div", { class: "lk-card", id: "lk-card" }),
             h("button", { type: "button", class: "default-button primary lk-next", id: "lk-next", text: "Volgende" }),
             h(
-                "p",
-                { class: "lk-keys" },
+                "div",
+                { class: "lk-play-foot" },
+                h("button", { type: "button", class: "lk-link lk-prev", id: "lk-prev", text: "‹ vorige" }),
                 TOUCH_ONLY
                     ? null
-                    : [
+                    : h(
+                          "p",
+                          { class: "lk-keys" },
                           h("kbd", { text: "spatie" }),
                           " of ",
                           h("kbd", { text: "enter" }),
                           " volgende · ",
+                          h("kbd", { text: "←" }),
+                          " vorige · ",
                           h("kbd", { text: "L" }),
-                          " luisteren · ",
-                      ],
+                          " luisteren",
+                      ),
                 h("button", { type: "button", class: "lk-link", id: "lk-stop", text: "stoppen" }),
             ),
         ),
@@ -2213,6 +2218,7 @@ function renderCard() {
         ? `kaart ${round.index + 1}`
         : `kaart ${round.index + 1} van ${round.items.length}`;
     $("lk-next").textContent = round.index === round.items.length - 1 ? "Klaar" : "Volgende";
+    $("lk-prev").disabled = round.index === 0;
 }
 
 function tickClock() {
@@ -2235,6 +2241,15 @@ function next() {
     round.count++;
     if (round.index >= round.items.length - 1) return finish();
     round.index++;
+    stopSound();
+    renderCard();
+}
+
+// One card back, for a card read too quickly. It no longer counts as read.
+function previous() {
+    if (!round || round.index === 0) return;
+    round.index--;
+    round.count = Math.max(0, round.count - 1);
     stopSound();
     renderCard();
 }
@@ -2289,7 +2304,11 @@ els.done.addEventListener("click", (e) => {
 els.play.addEventListener("click", (e) => {
     const id = e.target.closest("button")?.id;
     if (id === "lk-next") next();
-    else if (id === "lk-listen" && round) {
+    else if (id === "lk-prev") {
+        previous();
+        // Space and Enter go on from here, not back again.
+        $("lk-next")?.focus();
+    } else if (id === "lk-listen" && round) {
         playCard(round.deck.id, round.items[round.index].cardId);
         // Keep Space and Enter on "Volgende", not on replaying the sound.
         $("lk-next")?.focus();
@@ -2303,6 +2322,12 @@ document.addEventListener("keydown", (e) => {
     if ((e.key === " " || e.key === "Enter") && !e.target.closest?.("button, input, select, textarea")) {
         e.preventDefault();
         if (!e.repeat) next();
+    } else if (e.key === "ArrowRight" && !e.target.closest?.("input, select, textarea")) {
+        e.preventDefault();
+        next();
+    } else if (e.key === "ArrowLeft" && !e.target.closest?.("input, select, textarea")) {
+        e.preventDefault();
+        previous();
     } else if (e.key === "l" || e.key === "L") {
         e.preventDefault();
         playCard(round.deck.id, round.items[round.index].cardId);

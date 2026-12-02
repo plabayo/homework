@@ -80,6 +80,35 @@ async fn leeskaarten_practises_part_of_the_example_deck() -> TestResult<()> {
     assert_eq!(forms, serde_json::json!(["a", "A"]));
     check_a11y(driver).await?;
 
+    // "vorige" is there on the first card, but cannot be used yet.
+    wait_for_css(driver, "#lk-prev:disabled", TIMEOUT).await?;
+    assert_eq!(text_of(driver, "#lk-prev").await?, "‹ vorige");
+
+    // One card on and back again, with the buttons and with the arrow keys;
+    // a card stepped back over no longer counts as read.
+    click(driver, "#lk-next").await?;
+    wait_for_text(driver, "#lk-progress", "kaart 2 van 5", TIMEOUT).await?;
+    click(driver, "#lk-prev").await?;
+    wait_for_text(driver, "#lk-progress", "kaart 1 van 5", TIMEOUT).await?;
+    wait_for_css(driver, "#lk-prev:disabled", TIMEOUT).await?;
+    let focused = js(driver, "return document.activeElement.id").await?;
+    assert_eq!(
+        focused, "lk-next",
+        "Space and Enter go on after a step back"
+    );
+    driver
+        .find(By::Css("body"))
+        .await?
+        .send_keys(thirtyfour::prelude::Key::Right)
+        .await?;
+    wait_for_text(driver, "#lk-progress", "kaart 2 van 5", TIMEOUT).await?;
+    driver
+        .find(By::Css("body"))
+        .await?
+        .send_keys(thirtyfour::prelude::Key::Left)
+        .await?;
+    wait_for_text(driver, "#lk-progress", "kaart 1 van 5", TIMEOUT).await?;
+
     // Space on the focused "Volgende" button goes on, like a parent would.
     for n in 2..=5 {
         driver
@@ -293,10 +322,32 @@ async fn leeskaarten_records_a_sound_for_a_card() -> TestResult<()> {
     )
     .await?;
 
-    // Practising in deck order, the first card offers its sound.
+    // Practising in deck order, the first card offers its sound, in the
+    // card's top right corner: far from "Volgende" below the card, and clear
+    // of the group name on the left.
     click(driver, "#lk-shuffle").await?;
     click(driver, ".lk-start").await?;
     wait_for_css(driver, "#lk-listen", TIMEOUT).await?;
+    let place = js(
+        driver,
+        r#"
+        const card = document.getElementById('lk-card').getBoundingClientRect();
+        const listen = document.getElementById('lk-listen').getBoundingClientRect();
+        const group = document.querySelector('.lk-card-group').getBoundingClientRect();
+        return {
+            top: listen.top - card.top < card.height / 4,
+            right: card.right - listen.right < card.width / 8,
+            clearOfGroup: group.right <= listen.left,
+            tappable: listen.width >= 44 && listen.height >= 44,
+        };
+        "#,
+    )
+    .await?;
+    assert_eq!(
+        place,
+        serde_json::json!({ "top": true, "right": true, "clearOfGroup": true, "tappable": true }),
+        "listen button placement"
+    );
 
     driver.clone().quit().await?;
     Ok(())
