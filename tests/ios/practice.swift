@@ -31,13 +31,33 @@ func run(_ args: [String]) throws -> Data {
     return data
 }
 
+// A cold or busy simulator answers late: its tooling fails for a moment, or a
+// key is not in the accessibility tree yet. Such a call is made again; one
+// that keeps failing still fails the test.
+@discardableResult
+func retrying<T>(_ attempts: Int, every delay: TimeInterval, _ body: () throws -> T) throws -> T {
+    var attempt = 1
+    while true {
+        do {
+            return try body()
+        } catch {
+            if attempt >= attempts { throw error }
+            fputs("Attempt \(attempt) of \(attempts) failed, trying again: \(error)\n", stderr)
+            attempt += 1
+            Thread.sleep(forTimeInterval: delay)
+        }
+    }
+}
+
 struct Displays: Decodable {
     struct Screen: Decodable { let width, height: CGFloat }
     struct Result: Decodable { let activeScreen: Screen }
     struct DataEnvelope: Decodable { let result: Result }
     let data: DataEnvelope
 }
-let screen = try JSONDecoder().decode(Displays.self, from: run([axe, "--output", "json", "displays", "--udid", udid])).data.result.activeScreen
+let screen = try retrying(6, every: 5) {
+    try JSONDecoder().decode(Displays.self, from: run([axe, "--output", "json", "displays", "--udid", udid])).data.result.activeScreen
+}
 
 struct Label {
     let text: String
@@ -111,7 +131,10 @@ let answers = ["chat":"kat", "chien":"hond", "maison":"huis", "école":"school",
 
 func checkQuestion(_ index: Int) throws -> (String, Label) {
     var lastLabels: [String] = []
-    for _ in 0..<10 {
+    // By the clock, not by a number of looks: one look takes a screenshot
+    // and reads it, which is slow on a busy machine.
+    let deadline = Date().addingTimeInterval(60)
+    while Date() < deadline {
         let visible = try labels()
         lastLabels = visible.map { $0.text }
         // A new simulator shows Apple's slide-to-type tutorial on first use.
@@ -120,7 +143,8 @@ func checkQuestion(_ index: Int) throws -> (String, Label) {
         } else if visible.contains(where: { $0.text.contains("oefening \(index) van") }),
                   let answer = visible.compactMap({ answers[$0.text] }).first,
                   let submit = visible.first(where: { $0.text.contains("antwoord") && !$0.text.contains("jouw") }),
-                  visible.contains(where: { $0.text.contains("jouw antwoord") }), try nativeControlsInclude(["q", "p", "delete"]) {
+                  visible.contains(where: { $0.text.contains("jouw antwoord") }),
+                  (try? nativeControlsInclude(["q", "p", "delete"])) == true {
             return (answer, submit)
         }
         Thread.sleep(forTimeInterval: 0.3)
@@ -135,8 +159,12 @@ do {
         let (answer, submit) = try checkQuestion(index)
         // AXe's 'type' simulates a hardware keyboard. Tap the native software
         // keys so a collapsed keyboard or a covered submit button fails the test.
+        // A key that is not found was not tapped, so asking again types
+        // nothing twice. A keyboard that collapsed stays gone and still fails.
         for letter in answer {
-            try run([axe, "tap", "--udid", udid, "--label", String(letter)])
+            try retrying(10, every: 1) {
+                try run([axe, "tap", "--udid", udid, "--label", String(letter)])
+            }
         }
         try tap(submit)
     }

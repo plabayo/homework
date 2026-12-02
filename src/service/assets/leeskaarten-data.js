@@ -343,19 +343,33 @@ export function formatDuration(ms) {
 // instead of re-encoding the audio. Falls back to the whole recording.
 //
 // Soft sounds count as voice: the "p" of "op" is a short puff after a moment
-// of silence, far below the level of the vowel. So the bar is low (a small
-// share of the loudest moment) and there is room kept around the voice, more
-// after it than before, for a last sound that stays under the bar.
-export function voiceSpan(samples, duration, { before = 0.25, after = 0.8, floor = 0.006, share = 0.05 } = {}) {
+// of silence, far below the level of the vowel. So the bar is low and there is
+// room kept around the voice, more after it than before, for a last sound
+// that stays under the bar.
+//
+// The bar follows the recording, not a fixed level, because microphones
+// differ a lot in how loud they are: it sits at three times the background
+// (the quietest tenth of the samples), at least `share` of the loudest moment
+// and at most three times that, for a recording without any silence in it.
+export function voiceSpan(samples, duration, { before = 0.25, after = 0.8, floor = 0.0005, share = 0.05 } = {}) {
     const end = Number.isFinite(duration) && duration > 0 ? duration : (samples.at(-1)?.t ?? 0);
-    const peak = samples.reduce((m, s) => Math.max(m, s.level), 0);
-    const threshold = Math.max(floor, peak * share);
+    const levels = samples.map((s) => s.level).sort((a, b) => a - b);
+    const peak = levels.at(-1) ?? 0;
+    const background = levels[Math.floor(levels.length / 10)] ?? 0;
+    const threshold = Math.max(floor, Math.min(peak * share * 3, Math.max(background * 3, peak * share)));
     const loud = samples.filter((s) => s.level >= threshold);
     if (loud.length === 0 || end <= 0) return { start: 0, end };
     return {
         start: Math.max(0, loud[0].t - before),
         end: Math.min(end, loud.at(-1).t + after),
     };
+}
+
+// How much louder (or softer) to play a recording whose loudest sample is
+// `peak` (0..1), so every card sounds about as loud whatever the microphone
+// gave. Capped: a recording of near silence is not turned into loud hiss.
+export function playbackGain(peak, { target = 0.9, max = 30 } = {}) {
+    return Number.isFinite(peak) && peak > 0 ? Math.min(max, target / peak) : 1;
 }
 
 export function soundType(type) {

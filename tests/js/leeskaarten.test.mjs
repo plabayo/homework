@@ -25,6 +25,7 @@ import {
     normalizePractice,
     placeCard,
     placeCards,
+    playbackGain,
     readZip,
     removeCards,
     removeForm,
@@ -348,6 +349,32 @@ test("a soft last sound is voice too: the p of op", () => {
     // Even a puff under the bar is kept by the room after the vowel.
     const softer = samples.map((s) => (s.t === 0.85 ? { ...s, level: 0.01 } : s));
     assert.ok(voiceSpan(softer, 3).end > 0.9);
+});
+
+test("a soft microphone is trimmed and played like a loud one", () => {
+    const loud = [
+        { t: 0, level: 0.004 },
+        { t: 0.3, level: 0.004 },
+        { t: 0.5, level: 0.4 },
+        { t: 0.6, level: 0.4 },
+        { t: 0.7, level: 0.004 },
+        { t: 0.85, level: 0.03 },
+        { t: 0.9, level: 0.004 },
+        { t: 2.5, level: 0.004 },
+    ];
+    const soft = loud.map((s) => ({ ...s, level: s.level / 40 }));
+    assert.deepEqual(voiceSpan(soft, 3), voiceSpan(loud, 3));
+    assert.ok(Math.abs(voiceSpan(soft, 3).end - 1.65) < 1e-9, "the puff at 0.85 is the last voice");
+    // Speech from start to stop, no silence to measure: nearly all is kept.
+    const busy = [0.2, 0.3, 0.25, 0.4, 0.3, 0.2].map((level, i) => ({ t: i * 0.1, level }));
+    assert.deepEqual(voiceSpan(busy, 0.6), { start: 0, end: 0.6 });
+
+    assert.equal(playbackGain(0.9), 1);
+    assert.ok(Math.abs(playbackGain(0.03) - 30) < 1e-9, "a soft recording is played much louder");
+    assert.equal(playbackGain(0.0001), 30, "but near silence is not blown up without end");
+    assert.ok(playbackGain(1) < 1, "a recording at the limit is eased a little");
+    assert.equal(playbackGain(0), 1);
+    assert.equal(playbackGain(Number.NaN), 1);
 });
 
 test("several cards move to a group at once, in the order shown", () => {

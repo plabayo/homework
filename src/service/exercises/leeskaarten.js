@@ -22,6 +22,7 @@ import {
     normalizePractice,
     placeCard,
     placeCards,
+    playbackGain,
     practiceSettings,
     removeCards,
     removeForm,
@@ -1566,6 +1567,21 @@ function stopSound() {
     playing = null;
 }
 
+// The loudest sample between two moments of a decoded recording.
+function peakOf(buffer, start, end) {
+    const from = Math.max(0, Math.floor(start * buffer.sampleRate));
+    const to = Math.min(buffer.length, Math.ceil(end * buffer.sampleRate));
+    let peak = 0;
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+        const data = buffer.getChannelData(channel);
+        for (let i = from; i < to; i++) {
+            const v = Math.abs(data[i]);
+            if (v > peak) peak = v;
+        }
+    }
+    return peak;
+}
+
 async function playRecord(record) {
     stopSound();
     const ctx = context();
@@ -1578,7 +1594,11 @@ async function playRecord(record) {
     const end = record.end && record.end > start ? Math.min(record.end, buffer.duration) : buffer.duration;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(ctx.destination);
+    // Every recording is played about as loud: microphones differ, and
+    // without the browser's voice processing some give a very soft signal.
+    const gain = ctx.createGain();
+    gain.gain.value = playbackGain(peakOf(buffer, start, end));
+    source.connect(gain).connect(ctx.destination);
     source.start(0, start, end - start);
     playing = source;
     return new Promise((resolve) => {
@@ -1907,6 +1927,7 @@ async function startRecording() {
     media.t0 = performance.now();
     const data = new Float32Array(media.analyser.fftSize);
     const bars = [...($("lk-meter")?.children ?? [])];
+    let loudest = 0.01;
     const tick = () => {
         if (recorder.media !== media) return;
         media.analyser.getFloatTimeDomainData(data);
@@ -1915,7 +1936,10 @@ async function startRecording() {
         const level = Math.sqrt(sum / data.length);
         const t = (performance.now() - media.t0) / 1000;
         media.samples.push({ t, level });
-        const shown = Math.min(1, level * 5);
+        // Relative to the loudest moment so far, so a soft microphone
+        // moves the meter as well.
+        loudest = Math.max(loudest * 0.995, level, 0.01);
+        const shown = Math.min(1, level / loudest);
         bars.forEach((bar, i) => {
             const wave = 0.55 + 0.45 * Math.sin(i * 1.7 + t * 9);
             bar.style.blockSize = `${Math.max(3, Math.round(shown * wave * 32))}px`;
