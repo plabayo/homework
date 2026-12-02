@@ -2231,6 +2231,81 @@
         margin-inline-end: -2px;
     }
 
+    /* ---------- pinned bars on long pages ----------
+       A long page keeps its way around in reach, in two tiers. Its top bar
+       (`.pin-bar`: the breadcrumb or page header) sticks to the top once
+       the page scrolls. Further down, a section with its own nav
+       (`.pin-subnav`, e.g. the chapters of a format explanation) sticks
+       right under that bar once you scroll past it, for as long as the
+       section lasts. Both are plain `position: sticky`; homework.js only
+       measures them into `--pin-bar` and `--pin-subnav`, so the subnav
+       knows where to stick and a jump to a section lands below both, and
+       marks the subnav link of the section being read. */
+    .pin-bar {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 4;
+        padding-block-start: max(8px, env(safe-area-inset-top));
+        background: var(--bg);
+    }
+    .pin-subnav {
+        position: sticky;
+        inset-block-start: var(--pin-bar, 0px);
+        z-index: 3;
+        background: var(--bg);
+    }
+    html:has(.pin-bar) {
+        scroll-padding-block-start: calc(var(--pin-bar, 0px) + var(--pin-subnav, 0px) + 12px);
+    }
+
+    /* A row of chips for the sections of a long explanation. One row that
+       scrolls sideways on a phone (the page itself never does), wrapping
+       where there is room. The chip of the section being read is filled. */
+    .section-nav {
+        display: flex;
+        gap: 6px;
+        padding: 8px 4px;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: thin;
+        border-block-end: 1px solid var(--border-soft);
+    }
+    @media (min-width: 720px) {
+        .section-nav {
+            flex-wrap: wrap;
+        }
+    }
+    .section-nav a {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 36px;
+        padding-inline: 12px;
+        border: 1px solid var(--border-soft);
+        border-radius: 999px;
+        color: var(--fg);
+        font-size: 0.9rem;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+    @media (pointer: coarse) {
+        .section-nav a {
+            min-block-size: 44px;
+        }
+    }
+    .section-nav a:hover {
+        border-color: var(--accent);
+    }
+    .section-nav a[aria-current] {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-fg);
+    }
+    .section-nav a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
     /* ---------- print sheet ----------
        A paper worksheet built from the setup form, laid out as real A4
        pages (homework.js deals the items out over them). On screen the

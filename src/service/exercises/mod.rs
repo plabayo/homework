@@ -171,6 +171,35 @@ pub fn exercise_breadcrumb(info: ExerciseInfo) -> impl IntoHtml {
     )
 }
 
+/// The breadcrumb bar of a page that belongs to an exercise but is a page of
+/// its own, like a deck import: start › level › exercise › `label`. Such
+/// pages are long reads, so the bar stays at the top while you scroll
+/// (`.pin-bar` in theme.css).
+pub fn sub_page_breadcrumb(info: ExerciseInfo, label: &'static str) -> impl IntoHtml {
+    header!(
+        class = "exercise-bar pin-bar",
+        nav!(
+            class = "breadcrumb",
+            "aria-label" = "kruimelpad",
+            ol!(
+                li!(a!(
+                    class = "home-link",
+                    href = "/",
+                    span!(class = "icon", "aria-hidden" = "true", "🏠 "),
+                    "start",
+                )),
+                li!(a!(
+                    href = format!("/#niveau-{}", info.level),
+                    breadcrumb_level_label(info.level)
+                )),
+                li!(a!(href = info.path, info.label)),
+                li!("aria-current" = "page", h1!(label)),
+            ),
+        ),
+        theme_toggle_button(),
+    )
+}
+
 /// Whether a checkbox or radio renders pre-checked. A named alternative to
 /// a bare `bool` argument so call sites read `Checked::Yes` instead of a
 /// `true`/`false` whose meaning isn't clear without checking the signature.

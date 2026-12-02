@@ -2,7 +2,10 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
-use super::helpers::{click, copy_ai_prompt, poll_until, text_of, wait_for_css, wait_for_text};
+use super::helpers::{
+    click, copy_ai_prompt, jump_through_pinned_nav, poll_until, text_of, wait_for_css,
+    wait_for_text,
+};
 use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver, check_a11y};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -603,6 +606,9 @@ async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult
     .await?;
     assert_eq!(shown[0], "none", "the toggle hides the drop area: {shown}");
     check_a11y(driver).await?;
+
+    // The breadcrumb and the explanation's chapters stay pinned on top.
+    jump_through_pinned_nav(driver, "formaat", "Zo ziet het eruit").await?;
 
     // The request for an AI assistant holds the format and ends with the
     // example, which imports as it is.

@@ -7,7 +7,7 @@ use rama::http::protocols::html::{IntoHtml, a, footer, h2, li, ol, p, section, s
 use rama::http::service::web::response::IntoResponse;
 
 use crate::service::language_banner::lang_banner;
-use crate::service::layout::{PageInlines, PageMeta, page, page_header};
+use crate::service::layout::{PageInlines, PageMeta, page, pinned_page_header};
 
 pub async fn about(req: Request) -> impl IntoResponse {
     let banner = lang_banner(req.headers());
@@ -28,7 +28,7 @@ pub async fn about(req: Request) -> impl IntoResponse {
 
 fn page_body() -> impl IntoHtml {
     (
-        page_header("Over ons"),
+        pinned_page_header("Over ons"),
         section!(
             class = "page-intro",
             p!(

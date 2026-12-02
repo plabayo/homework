@@ -9,8 +9,9 @@ use rama::http::protocols::html::{
 };
 use rama::http::service::web::response::IntoResponse;
 
+use crate::service::exercises::{flashcards, sub_page_breadcrumb};
 use crate::service::language_banner::lang_banner;
-use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page, page_header};
+use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page};
 
 crate::inline_style!(
     STYLE,
@@ -38,7 +39,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             ..Default::default()
         },
         (
-            page_header("Flitskaarten importeren"),
+            sub_page_breadcrumb(flashcards::INFO, "importeren"),
             div!(
                 class = "fc-json-page",
                 a!(href = "/extra/flashcards", "← Terug naar je decks"),
@@ -208,16 +209,21 @@ fn documentation() -> impl IntoHtml {
         p!(
             "Begin klein. Je hebt alleen een naam en kaartjes nodig. Extra instellingen voeg je pas toe als je ze gebruikt."
         ),
-        ai_help(),
+        // The chapters in page order, from the quickest way (let an AI
+        // assistant write it) through the format to sharing a deck. Pinned
+        // under the bar while you read the explanation.
         nav!(
-            class = "fc-json-nav",
+            class = "section-nav pin-subnav",
             "aria-label" = "In deze uitleg",
+            a!(href = "#ai-assistent", "Met een AI-assistent"),
             a!(href = "#eenvoudig", "Eenvoudig beginnen"),
             a!(href = "#meerdere-antwoorden", "Meerdere antwoorden"),
             a!(href = "#afbeeldingen-hints", "Afbeeldingen en hints"),
             a!(href = "#nakijken", "Streng nakijken"),
             a!(href = "#instellingen", "Alle instellingen"),
+            a!(href = "#delen", "Exporteren en delen"),
         ),
+        ai_help(),
         basic_examples(),
         multiple_answers(),
         extras(),
@@ -603,6 +609,7 @@ fn defaults() -> impl IntoHtml {
 
 fn export_help() -> impl IntoHtml {
     section!(
+        id = "delen",
         class = "fc-json-section",
         h3!("Een deck exporteren en delen"),
         p!(

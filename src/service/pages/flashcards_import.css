@@ -100,22 +100,6 @@
     text-decoration: none;
 }
 
-.fc-json-docs,
-.fc-json-section {
-    scroll-margin-block-start: 1.5rem;
-}
-
-.fc-json-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin-block: 1rem;
-}
-
-.fc-json-nav a {
-    padding-block: 0.5rem;
-}
-
 .fc-json-section {
     border-block-start: 1px solid var(--border-soft);
     padding-block: 1.5rem;

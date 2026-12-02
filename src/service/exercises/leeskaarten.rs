@@ -10,17 +10,15 @@ use rama::http::headers::{
     PermissionsPolicyDirectiveName,
 };
 use rama::http::protocols::html::{
-    IntoHtml, a, button, code, dialog, div, h1, h2, h3, header, input, label, li, nav, ol, p, pre,
-    section, span, textarea, ul,
+    IntoHtml, a, button, code, dialog, div, h2, h3, input, label, li, nav, p, pre, section, span,
+    textarea, ul,
 };
 use rama::http::service::web::response::IntoResponse;
 
-use crate::service::exercises::{
-    ExerciseInfo, PageKind, breadcrumb_level_label, exercise_breadcrumb,
-};
+use crate::service::exercises::{ExerciseInfo, PageKind, exercise_breadcrumb, sub_page_breadcrumb};
 use crate::service::json_ld;
 use crate::service::language_banner::lang_banner;
-use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page, theme_toggle_button};
+use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page};
 
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "leeskaarten",
@@ -125,7 +123,7 @@ pub async fn import_handler(req: Request) -> impl IntoResponse {
             ..Default::default()
         },
         (
-            import_bar(),
+            sub_page_breadcrumb(INFO, "importeren"),
             section!(
                 id = "leeskaarten",
                 class = "lk",
@@ -142,31 +140,6 @@ pub async fn import_handler(req: Request) -> impl IntoResponse {
             recorder(),
         ),
         lang_banner(req.headers()),
-    )
-}
-
-fn import_bar() -> impl IntoHtml {
-    header!(
-        class = "exercise-bar",
-        nav!(
-            class = "breadcrumb",
-            "aria-label" = "kruimelpad",
-            ol!(
-                li!(a!(
-                    class = "home-link",
-                    href = "/",
-                    span!(class = "icon", "aria-hidden" = "true", "🏠 "),
-                    "start",
-                )),
-                li!(a!(
-                    href = format!("/#niveau-{}", INFO.level),
-                    breadcrumb_level_label(INFO.level)
-                )),
-                li!(a!(href = INFO.path, INFO.label)),
-                li!("aria-current" = "page", h1!("importeren")),
-            ),
-        ),
-        theme_toggle_button(),
     )
 }
 
@@ -285,7 +258,14 @@ fn json_docs() -> impl IntoHtml {
         class = "lk-json-docs",
         "aria-labelledby" = "lk-json-title",
         h2!(id = "lk-json-title", "Een leesdeck maken met JSON"),
-        h3!("Waarvoor?"),
+        nav!(
+            class = "section-nav pin-subnav",
+            "aria-label" = "In deze uitleg",
+            a!(href = "#waarvoor", "Waarvoor?"),
+            a!(href = "#formaat", "Zo ziet het eruit"),
+            a!(href = "#ai-assistent", "Met een AI-assistent"),
+        ),
+        h3!(id = "waarvoor", "Waarvoor?"),
         ul!(
             li!(
                 "Veel kaarten in één keer: de woordenlijst van deze week, met groepen en vormen, zonder elke kaart apart te typen."
@@ -297,7 +277,7 @@ fn json_docs() -> impl IntoHtml {
                 "Daarna neem je in ✏️ Bewerk de geluiden op. Een JSON-deck heeft nog geen geluiden; een .zip uit ⇩ Exporteer wel."
             ),
         ),
-        h3!("Zo ziet het eruit"),
+        h3!(id = "formaat", "Zo ziet het eruit"),
         pre!(
             class = "lk-json-example",
             tabindex = "0",
@@ -329,7 +309,10 @@ fn json_docs() -> impl IntoHtml {
                 "Een kaart is één tekst (\"kat\") of een lijstje met een tekst per vorm, in de volgorde van de vormen ([\"kat\", \"de kat\"])."
             ),
         ),
-        h3!("Laat een AI-assistent het deck schrijven"),
+        h3!(
+            id = "ai-assistent",
+            "Laat een AI-assistent het deck schrijven"
+        ),
         p!(
             "Kopieer deze vraag en plak ze in een AI-assistent. Vul bovenaan aan wat je kind leert lezen, of voeg een foto van de woordenlijst toe. Alles over het formaat staat erin; plak de JSON die terugkomt bovenaan deze pagina."
         ),

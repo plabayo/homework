@@ -4,8 +4,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::helpers::{
-    click, copy_ai_prompt, inject_deck_json, poll_until, set_input_value, wait_for_css,
-    wait_for_text,
+    click, copy_ai_prompt, inject_deck_json, jump_through_pinned_nav, poll_until, set_input_value,
+    wait_for_css, wait_for_text,
 };
 use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver, check_a11y};
 
@@ -315,6 +315,9 @@ async fn flashcards_json_page_is_accessible_responsive_and_works_offline() -> Te
         Some(true),
         "expanded documentation must fit a narrow screen"
     );
+    // The breadcrumb and the explanation's chapters stay pinned on top.
+    jump_through_pinned_nav(driver, "nakijken", "Streng nakijken").await?;
+    jump_through_pinned_nav(driver, "eenvoudig", "Eenvoudig beginnen").await?;
     check_a11y(driver).await?;
     click(driver, "#theme-toggle").await?;
     check_a11y(driver).await?;

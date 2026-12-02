@@ -3927,6 +3927,79 @@ Center alignment is great when you want to peek at siblings either side:
 
 Sticky positioning works *relative to its nearest scroll container*, not the viewport. If you stick something to the top but your wrapper is `overflow: hidden`, the element sticks to that wrapper — usually not what you want. Make sure the scroll container is the right one.
 
+#### Long pages: pin the navigation in two tiers
+
+A long read (a help page, a format explanation, about, privacy) should never
+make you scroll back up to find your way. Pin it in tiers, each one only
+once you have scrolled past where it sits:
+
+1. **The page's own bar** (breadcrumb or page header) sticks to the top as
+   soon as the page scrolls. Add `pin-bar` to it; in Rust,
+   `layout::pinned_page_header` or `exercises::sub_page_breadcrumb` do it.
+2. **A section's own nav** (the chapters of an explanation) sticks right
+   *under* that bar, but only once you have scrolled past it, and only as
+   long as its section lasts. Add `pin-subnav` to a `nav.section-nav` placed
+   inside the section it navigates. Because sticky never leaves its parent,
+   the subnav leaves with its section on its own.
+
+```html
+<header class="exercise-bar pin-bar">…breadcrumb…</header>
+…
+<section>
+  <h2>Zo maak je een JSON-deck</h2>
+  <nav class="section-nav pin-subnav" aria-label="In deze uitleg">
+    <a href="#eenvoudig">Eenvoudig beginnen</a>
+    …
+  </nav>
+  <section id="eenvoudig">…</section>
+</section>
+```
+
+Both tiers are plain `position: sticky` (theme.css). The one thing CSS cannot
+know is how tall the bar is, so `homework.js` measures both into
+`--pin-bar` and `--pin-subnav` on `<html>` (a `ResizeObserver`, so a
+wrapping breadcrumb or a font swap is followed). Those feed:
+
+- `inset-block-start: var(--pin-bar)` on the subnav, so it stacks under the
+  bar instead of behind it;
+- `scroll-padding-block-start` on `html`, the sum of both plus a little air,
+  so an anchor jump lands the section *below* the bars, not behind them.
+  Prefer this over `scroll-margin-top` on every target: one rule, and it
+  follows the real heights.
+
+Measure once synchronously before the observer's first callback, and
+scroll the `location.hash` target into view again afterwards: a page opened
+at `#section` jumped there before any script ran.
+
+The chips are a single row that scrolls sideways on a phone (the page
+itself never does) and wrap where there is room, so a pinned subnav stays
+one row tall where space is scarce. The chip of the section being read gets
+`aria-current` (the last section whose top has passed the line under the
+bars; at the very end of the page, the last one), and is scrolled into the
+middle of its row with `nav.scrollTo`, never `scrollIntoView`, which would
+move the page too.
+
+Keep the first tier to pages that are actually long; an exercise's practice
+screen needs its height for the exercise.
+
+#### Breadcrumbs on screens a script swaps in
+
+The breadcrumb's last crumb names the page and is not a link: it is where
+you are. That is only true on the page's main screen. A screen a script
+swaps in (a practice round, its result, an editor, a card overview) is
+somewhere else, so there:
+
+- the page crumb becomes a **link back** to the main screen, and
+- the screen gets a **crumb of its own**: start › Extra › leeskaarten › bewerken.
+
+`setScreenCrumb(label, onLeave)` from `@homework` does both, and
+`setScreenCrumb(null)` puts the plain crumb back. Pass the screen's own way
+back as `onLeave` (its "terug" or "stoppen" button), so leaving through the
+crumb asks first wherever that button would; a modified click (new tab)
+still just follows the link. Every new client-side screen also gets its
+own history address (`pushPageView`), so Back and Forward agree with the
+breadcrumb.
+
 ---
 
 ### 7. Accessibility

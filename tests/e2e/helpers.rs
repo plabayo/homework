@@ -303,6 +303,35 @@ pub(crate) async fn follow_link(driver: &WebDriver, selector: &str) -> TestResul
     .await
 }
 
+/// Checks a long page's pinned bars (`.pin-bar` and `.pin-subnav`): a tap
+/// on the subnav's link to `#id` lands that section just below both bars,
+/// which stay stacked at the top, and marks that link as the one being read.
+pub(crate) async fn jump_through_pinned_nav(
+    driver: &WebDriver,
+    id: &str,
+    label: &str,
+) -> TestResult<()> {
+    click(driver, &format!(".pin-subnav a[href='#{id}']")).await?;
+    let what = format!("#{id} to land below the pinned bars");
+    poll_until(&what, Duration::from_secs(5), || async {
+        let state = driver
+            .execute(
+                r#"const box = (el) => el.getBoundingClientRect();
+                const bar = box(document.querySelector(".pin-bar"));
+                const nav = box(document.querySelector(".pin-subnav"));
+                const section = box(document.getElementById(arguments[0]));
+                const current = document.querySelector(".pin-subnav [aria-current]")?.textContent;
+                return Math.abs(bar.top) < 1 && Math.abs(nav.top - bar.bottom) < 1
+                    && section.top >= nav.bottom && section.top - nav.bottom < 40
+                    ? current : null;"#,
+                vec![serde_json::json!(id)],
+            )
+            .await?;
+        Ok(state.json().as_str() == Some(label))
+    })
+    .await
+}
+
 pub(crate) async fn set_input_value(
     driver: &WebDriver,
     selector: &str,

@@ -1187,6 +1187,76 @@ document.addEventListener("click", (e) => {
     leaveScreen();
 });
 
+// ---------- pinned bars on long pages ----------
+//
+// A long page pins its top bar (`.pin-bar`) and, further down, a section's
+// own nav (`.pin-subnav`) right under it; both stick in CSS. This measures
+// them into `--pin-bar` and `--pin-subnav` on <html>, so the subnav knows
+// where to stick and a jump to a section lands below both, and marks the
+// subnav link of the section being read (`aria-current`).
+function pinBars() {
+    const bar = document.querySelector(".pin-bar");
+    if (!bar) return;
+    const subnav = document.querySelector(".pin-subnav");
+    const root = document.documentElement;
+    const measure = () => {
+        root.style.setProperty("--pin-bar", `${bar.offsetHeight}px`);
+        if (subnav) root.style.setProperty("--pin-subnav", `${subnav.offsetHeight}px`);
+    };
+    measure();
+    // A page opened at `#section` scrolled there before this ran: line the
+    // section up again, now below the bars.
+    const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) target.scrollIntoView({ block: "start", behavior: "instant" });
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(bar);
+    if (!subnav) return;
+    sizes.observe(subnav);
+    followSections(subnav, bar);
+}
+
+// The section being read is the last one whose top has passed the line
+// under the pinned bars; at the very end of the page, the last one.
+function followSections(nav, bar) {
+    const links = [...nav.querySelectorAll('a[href^="#"]')];
+    const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    let current = null;
+    let queued = false;
+    const mark = () => {
+        queued = false;
+        const line = bar.offsetHeight + nav.offsetHeight + 16;
+        let active = null;
+        for (const [i, target] of targets.entries()) {
+            if (target && target.getBoundingClientRect().top <= line) active = links[i];
+        }
+        const last = targets.at(-1);
+        const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        if (atEnd && last && last.getBoundingClientRect().top < window.innerHeight) active = links.at(-1);
+        if (active === current) return;
+        current?.removeAttribute("aria-current");
+        active?.setAttribute("aria-current", "true");
+        current = active;
+        // Keep the chip in view when the row scrolls sideways, without
+        // moving the page.
+        if (active && nav.scrollWidth > nav.clientWidth) {
+            const left = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+            nav.scrollTo({ left, behavior: scrollBehavior() });
+        }
+    };
+    window.addEventListener(
+        "scroll",
+        () => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(mark);
+        },
+        { passive: true },
+    );
+    mark();
+}
+
+pinBars();
+
 // ---------- in-page views and history ----------
 //
 // Client-side screens — an exercise session, its result, a deck editor — each

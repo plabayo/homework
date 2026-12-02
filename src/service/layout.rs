@@ -333,8 +333,18 @@ pub fn theme_toggle_button() -> impl IntoHtml {
 /// in favour of the compact breadcrumb bar from
 /// [`crate::service::exercises::exercise_breadcrumb`].
 pub fn page_header(title_text: impl IntoHtml) -> impl IntoHtml {
+    page_header_with_class("page-header", title_text)
+}
+
+/// [`page_header`] for a long page: it stays at the top while you scroll,
+/// as the first tier of the pinned bars (`.pin-bar` in theme.css).
+pub fn pinned_page_header(title_text: impl IntoHtml) -> impl IntoHtml {
+    page_header_with_class("page-header pin-bar", title_text)
+}
+
+fn page_header_with_class(class: &'static str, title_text: impl IntoHtml) -> impl IntoHtml {
     header!(
-        class = "page-header",
+        class = class,
         a!(
             class = "home-link",
             href = "/",
