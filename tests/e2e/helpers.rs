@@ -227,6 +227,61 @@ pub(crate) async fn click(driver: &WebDriver, selector: &str) -> TestResult<()> 
     Ok(())
 }
 
+/// Checks a page's `layout::ai_prompt` and returns the request it copies:
+/// the button copies the whole text, and without clipboard access the text
+/// is selected instead, unfolded, to copy by hand. The clipboard is a
+/// stand-in that keeps what is written, so this runs the same in every
+/// browser, headless or not, without asking for permissions.
+pub(crate) async fn copy_ai_prompt(driver: &WebDriver, id: &str) -> TestResult<String> {
+    const CLIPBOARD: &str = r#"
+        const fail = arguments[0];
+        window.copied = null;
+        Object.defineProperty(navigator, "clipboard", {
+            configurable: true,
+            value: {
+                writeText: async (text) => {
+                    if (fail) throw new DOMException("No clipboard", "NotAllowedError");
+                    window.copied = text;
+                },
+            },
+        });
+    "#;
+    let button = format!("button[data-copy='{id}']");
+    let status = format!("#{id}-status");
+    let read = "const el = document.getElementById(arguments[0]); \
+                return [window.copied, el.textContent, String(getSelection()), el.closest('details').open];";
+
+    driver
+        .execute(CLIPBOARD, vec![serde_json::json!(false)])
+        .await?;
+    click(driver, &button).await?;
+    wait_for_text(driver, &status, "Gekopieerd", Duration::from_secs(5)).await?;
+    let state = driver.execute(read, vec![serde_json::json!(id)]).await?;
+    let state = state.json();
+    let copied = state[0].as_str().unwrap_or_default().to_owned();
+    assert_eq!(
+        copied,
+        state[1].as_str().unwrap_or_default(),
+        "copies the whole request"
+    );
+    assert_eq!(state[3], false, "copying leaves the full text folded away");
+
+    driver
+        .execute(CLIPBOARD, vec![serde_json::json!(true)])
+        .await?;
+    click(driver, &button).await?;
+    wait_for_text(driver, &status, "lukte niet", Duration::from_secs(5)).await?;
+    let state = driver.execute(read, vec![serde_json::json!(id)]).await?;
+    let state = state.json();
+    assert_eq!(
+        state[2].as_str().unwrap_or_default().trim(),
+        copied.trim(),
+        "without a clipboard, the request is selected to copy by hand"
+    );
+    assert_eq!(state[3], true, "and unfolded, so the selection shows");
+    Ok(copied)
+}
+
 pub(crate) async fn set_input_value(
     driver: &WebDriver,
     selector: &str,

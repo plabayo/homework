@@ -4,7 +4,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::helpers::{
-    click, inject_deck_json, poll_until, set_input_value, wait_for_css, wait_for_text,
+    click, copy_ai_prompt, inject_deck_json, poll_until, set_input_value, wait_for_css,
+    wait_for_text,
 };
 use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver, check_a11y};
 
@@ -280,6 +281,22 @@ async fn flashcards_json_page_is_accessible_responsive_and_works_offline() -> Te
     driver.goto(app.url("/extra/flashcards/import")).await?;
     wait_for_css(driver, "#fc-file", Duration::from_secs(10)).await?;
     check_a11y(driver).await?;
+
+    // The request for an AI assistant holds the whole format and ends with
+    // an example the importer takes as it is.
+    let request = copy_ai_prompt(driver, "fc-ai-prompt").await?;
+    assert!(request.starts_with("Maak een deck voor Flitskaarten"));
+    let example = &request[request.rfind("VOORBEELD").unwrap() + "VOORBEELD".len()..];
+    paste_json(driver, example).await?;
+    wait_for_text(
+        driver,
+        "#fc-preview-name",
+        "Frans: dieren",
+        Duration::from_secs(5),
+    )
+    .await?;
+    click(driver, "#fc-cancel-import").await?;
+
     driver.set_window_rect(0, 0, 360, 900).await?;
     driver
         .execute(

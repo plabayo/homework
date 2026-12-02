@@ -1,0 +1,52 @@
+Maak een deck voor Flitskaarten, een oefenapp voor de basisschool (elementary.training). Geef alleen de JSON terug, zonder uitleg ervoor of erna.
+
+Wat ik wil oefenen:
+[Schrijf hier wat je wilt oefenen, plak de woorden of voeg een foto uit het werkboek toe. Bijvoorbeeld: de Franse woordjes van les 4, van Frans naar Nederlands.]
+
+HET FORMAAT
+
+Een deck is één JSON-object met:
+- "name" (verplicht): een korte, duidelijke naam.
+- "cards" (verplicht, minstens één): de kaartjes.
+
+Een kaartje is één van deze twee:
+1. Een tekst, zoals "lente". Om een reeks uit het hoofd te leren, zoals de seizoenen of de maanden: de leerling vult de ontbrekende woorden in. Zet dan alle kaartjes zo.
+2. Een object met een vraag en een antwoord:
+   - "front": wat de leerling ziet, zoals een woord of een vraag.
+   - "back": het juiste antwoord.
+   - "parts" in plaats van "back": een lijst met meerdere juiste antwoorden, zoals ["lopen", "liep", "gelopen"]. De volgorde maakt niet uit.
+   - "partsRequired" (alleen bij "parts"): hoeveel verschillende antwoorden uit de lijst nodig zijn, van 1 tot het aantal antwoorden. Laat het weg als alle antwoorden nodig zijn. Met 1 volstaat één antwoord, handig voor woorden die hetzelfde betekenen.
+   - "hint" (optioneel): een korte hint die de leerling zelf kan openen. Verklap het antwoord niet.
+   - "wikimedia" in plaats van "front": een afbeelding als vraag, met de volledige bestandstitel op Wikimedia Commons, zoals "File:Cat03.jpg". Zo'n kaartje heeft "parts" met minstens één antwoord; één antwoord is altijd genoeg, dus geen "partsRequired". Gebruik dit alleen als ik erom vraag en als je zeker weet dat de afbeelding bestaat.
+
+Optioneel, bovenaan het deck:
+- "bidirectional": true vraagt kaartjes met een antwoord ook omgekeerd (antwoord → vraag). Met "hintReverse" geef je per kaartje een hint voor de omgekeerde vraag.
+- "practice": hoe er geoefend en nagekeken wordt.
+  - "strict": true kijkt streng na, zoals op een toets: accenten, hoofdletters, leestekens en spelling moeten precies zijn zoals op de kaart. Gebruik dit voor woordjes uit een andere taal, zoals Frans of Engels. Zonder strict wordt soepel nagekeken: hoofdletters, accenten en leestekens tellen niet mee, en een kleine typfout is 'bijna goed'.
+  - "strictRules": alleen samen met strict, als maar een deel van de regels moet gelden. Kies uit "accents", "capitals", "punctuation" en "spelling". Laat het weg voor alle regels.
+  - "hintIsMistake": true laat een kaartje waarvan de hint geopend werd terugkomen bij fouten oefenen.
+  - "nearMissIsMistake": true laat een 'bijna goed' antwoord terugkomen bij fouten oefenen. Alleen zonder strict.
+  - "mode": "partial" toont een deel van de woorden en laat de rest invullen. Alleen bij een deck met losse teksten (minstens twee). Met "count" kies je hoeveel lege vakjes: minstens 1 en minder dan het aantal kaartjes.
+  - "orderImportant": true houdt de volgorde van het bestand aan. Alleen bij een deck met losse teksten.
+  - "timeMode": true zet de timer aan. Met "deadlineOn": true erbij en "deadlineSeconds" (een geheel getal van 1 tot 600) komt er een maximumtijd per oefening.
+
+REGELS
+- Geldige JSON: dubbele aanhalingstekens, geen komma na het laatste item, getallen en true zonder aanhalingstekens.
+- Per kaartje "front" of "wikimedia", en "back" of "parts", nooit allebei.
+- Gebruik alleen de eigenschappen hierboven. Een onbekende eigenschap geeft een foutmelding. Zet geen "version" of "mode" bovenaan: die volgen vanzelf uit de kaartjes.
+- Laat standaardwaarden weg: geen false, geen lege hints, geen lege lijsten, geen "practice" als alles standaard blijft.
+- Zet elk antwoord apart in "parts", nooit twee antwoorden in één tekst, en geen antwoord twee keer.
+- Schrijf elk woord precies zoals de leerling het moet leren, met de juiste accenten, hoofdletters en leestekens.
+- Schrijf de naam en de hints in het Nederlands.
+
+VOORBEELD
+{
+  "name": "Frans: dieren",
+  "bidirectional": true,
+  "cards": [
+    { "front": "le chat", "back": "de kat", "hint": "Dit dier miauwt.", "hintReverse": "Begint met ch." },
+    { "front": "le chien", "back": "de hond" },
+    { "front": "un vélo", "parts": ["een fiets", "een rijwiel"], "partsRequired": 1 }
+  ],
+  "practice": { "strict": true }
+}

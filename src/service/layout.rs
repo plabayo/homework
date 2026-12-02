@@ -8,8 +8,8 @@ use rama::http::headers::{
     CacheControl, ContentSecurityPolicy, HashAlgorithm, HeaderMapExt, SourceList,
 };
 use rama::http::protocols::html::{
-    IntoHtml, PreEscaped, a, body, button, canvas, div, h1, head, header, html, link, main, meta,
-    noscript, p, script, span, title,
+    IntoHtml, PreEscaped, a, body, button, canvas, code, details, div, h1, head, header, html,
+    link, main, meta, noscript, p, pre, script, span, summary, title,
 };
 use rama::http::protocols::json_ld::JsonLd;
 use rama::http::service::web::response::IntoResponse;
@@ -343,5 +343,36 @@ pub fn page_header(title_text: impl IntoHtml) -> impl IntoHtml {
         ),
         h1!(title_text),
         theme_toggle_button(),
+    )
+}
+
+/// A ready-made request for an AI assistant, on pages where a parent can let
+/// one write a deck: a button that copies it, and the full text folded away
+/// below, so they can read what they paste. The text is in the page, so
+/// copying works offline. `homework.js` wires every `button[data-copy]`.
+pub fn ai_prompt(id: &'static str, prompt: &'static str) -> impl IntoHtml {
+    let status = format!("{id}-status");
+    div!(
+        class = "ai-prompt",
+        div!(
+            class = "ai-prompt-actions",
+            button!(
+                r#type = "button",
+                class = "default-button primary",
+                "data-copy" = id,
+                "data-copy-status" = status.clone(),
+                "data-copied" = "✓ Gekopieerd. Plak het in je AI-assistent en vul aan wat je wilt.",
+                "📋 Kopieer de vraag"
+            ),
+            p!(id = status, class = "ai-prompt-status", role = "status"),
+        ),
+        details!(
+            summary!("Bekijk de volledige vraag"),
+            pre!(
+                class = "ai-prompt-text",
+                tabindex = "0",
+                code!(id = id, prompt)
+            ),
+        ),
     )
 }

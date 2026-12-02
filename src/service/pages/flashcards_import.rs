@@ -10,7 +10,7 @@ use rama::http::protocols::html::{
 use rama::http::service::web::response::IntoResponse;
 
 use crate::service::language_banner::lang_banner;
-use crate::service::layout::{PageInlines, PageMeta, page, page_header};
+use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page, page_header};
 
 crate::inline_style!(
     STYLE,
@@ -208,6 +208,7 @@ fn documentation() -> impl IntoHtml {
         p!(
             "Begin klein. Je hebt alleen een naam en kaartjes nodig. Extra instellingen voeg je pas toe als je ze gebruikt."
         ),
+        ai_help(),
         nav!(
             class = "fc-json-nav",
             "aria-label" = "In deze uitleg",
@@ -223,6 +224,22 @@ fn documentation() -> impl IntoHtml {
         checking(),
         defaults(),
         export_help(),
+    )
+}
+
+/// The request `ai_prompt` copies: the whole format, its rules and an
+/// example, in one go, for a parent who would rather not write JSON.
+const AI_PROMPT: &str = include_str!("flashcards_ai_prompt.txt");
+
+fn ai_help() -> impl IntoHtml {
+    section!(
+        id = "ai-assistent",
+        class = "fc-json-section",
+        h3!("Laat een AI-assistent het deck maken"),
+        p!(
+            "Liever geen JSON schrijven? Kopieer deze vraag en plak ze in een AI-assistent. Vul bovenaan aan wat je wilt oefenen, of voeg een foto uit het werkboek toe. Alles over het formaat staat erin; plak de JSON die terugkomt bovenaan deze pagina."
+        ),
+        ai_prompt("fc-ai-prompt", AI_PROMPT),
     )
 }
 

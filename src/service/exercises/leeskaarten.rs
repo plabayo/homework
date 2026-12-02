@@ -20,7 +20,7 @@ use crate::service::exercises::{
 };
 use crate::service::json_ld;
 use crate::service::language_banner::lang_banner;
-use crate::service::layout::{PageInlines, PageMeta, page, theme_toggle_button};
+use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page, theme_toggle_button};
 
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "leeskaarten",
@@ -275,6 +275,11 @@ const JSON_EXAMPLE: &str = r#"{
   "cards": [["vis", "de vis"]]
 }"#;
 
+/// The request `ai_prompt` copies: what leeskaarten is, the format and its
+/// rules, with the example above at the end.
+const AI_PROMPT: &str =
+    const_format::concatcp!(include_str!("leeskaarten_ai_prompt.txt"), JSON_EXAMPLE);
+
 fn json_docs() -> impl IntoHtml {
     section!(
         class = "lk-json-docs",
@@ -324,12 +329,11 @@ fn json_docs() -> impl IntoHtml {
                 "Een kaart is één tekst (\"kat\") of een lijstje met een tekst per vorm, in de volgorde van de vormen ([\"kat\", \"de kat\"])."
             ),
         ),
-        h3!("Een vraag voor een AI-assistent"),
-        p!("Bijvoorbeeld, met het voorbeeld van hierboven erin geplakt:"),
+        h3!("Laat een AI-assistent het deck schrijven"),
         p!(
-            class = "lk-json-prompt",
-            "Maak een deck voor leeskaarten in JSON, net zoals dit voorbeeld: (plak hier het voorbeeld). Gebruik de vormen \"woord\" en \"met lidwoord\", en zet deze woorden in groepen per thema: kat, hond, koe, schaap, vis. Geef alleen de JSON terug."
+            "Kopieer deze vraag en plak ze in een AI-assistent. Vul bovenaan aan wat je kind leert lezen, of voeg een foto van de woordenlijst toe. Alles over het formaat staat erin; plak de JSON die terugkomt bovenaan deze pagina."
         ),
+        ai_prompt("lk-ai-prompt", AI_PROMPT),
     )
 }
 

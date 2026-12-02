@@ -2,7 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
-use super::helpers::{click, poll_until, text_of, wait_for_css, wait_for_text};
+use super::helpers::{click, copy_ai_prompt, poll_until, text_of, wait_for_css, wait_for_text};
 use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver, check_a11y};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -592,6 +592,29 @@ async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult
     .await?;
     assert_eq!(shown[0], "none", "the toggle hides the drop area: {shown}");
     check_a11y(driver).await?;
+
+    // The request for an AI assistant holds the format and ends with the
+    // example, which imports as it is.
+    let request = copy_ai_prompt(driver, "lk-ai-prompt").await?;
+    assert!(request.starts_with("Maak een deck voor Leeskaarten"));
+    let example = js(
+        driver,
+        "return document.getElementById('lk-json-example').textContent",
+    )
+    .await?;
+    let example = example.as_str().unwrap_or_default();
+    assert!(
+        request.ends_with(example),
+        "the request ends with the example"
+    );
+    let cards = driver
+        .execute_async(
+            "const done = arguments[arguments.length - 1]; \
+             import('@leeskaarten-data').then((m) => done(m.jsonToDeck(arguments[0]).cards.length));",
+            vec![serde_json::json!(example)],
+        )
+        .await?;
+    assert_eq!(cards.json(), 5, "the example deck has five cards");
     fill(driver, "#lk-json-text", "{ \"name\": \"Kapot\", ").await?;
     click(driver, "#lk-json-import").await?;
     wait_for_text(driver, "#lk-status.is-error", "geen geldige JSON", TIMEOUT).await?;

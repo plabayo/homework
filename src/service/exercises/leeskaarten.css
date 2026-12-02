@@ -368,12 +368,8 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.9em;
 }
-.lk-json-prompt {
+.lk-json-docs .ai-prompt {
     align-self: stretch;
-    padding: 10px 12px;
-    border-inline-start: 4px solid var(--accent);
-    background: var(--accent-tint);
-    border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 /* ---------- practice setup ---------- */

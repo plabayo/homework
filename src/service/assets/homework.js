@@ -1931,6 +1931,27 @@ function showAllToggleHtml() {
     return `<button type="button" class="show-all-toggle" aria-pressed="${showAllOutcomes()}">${SHOW_ALL_EYE}<span>toon alle oefeningen</span></button>`;
 }
 
+// A `button[data-copy="<id>"]` copies the text of that element, and says so
+// in the element named by `data-copy-status` (with `data-copied` as the
+// message, if given). Without clipboard access (an
+// old browser, or a page not served over https) it selects the text instead,
+// unfolding the <details> it sits in, so it can be copied by hand.
+document.addEventListener("click", async (e) => {
+    const button = e.target.closest?.("button[data-copy]");
+    const source = button && document.getElementById(button.dataset.copy);
+    if (!source) return;
+    const status = document.getElementById(button.dataset.copyStatus ?? "");
+    try {
+        await navigator.clipboard.writeText(source.textContent);
+        if (status) status.textContent = button.dataset.copied ?? "✓ Gekopieerd.";
+    } catch {
+        const fold = source.closest("details");
+        if (fold) fold.open = true;
+        getSelection()?.selectAllChildren(source);
+        if (status) status.textContent = "Kopiëren lukte niet. De tekst is geselecteerd: kopieer hem zelf.";
+    }
+});
+
 document.addEventListener("click", (e) => {
     if (!e.target.closest?.(".show-all-toggle")) return;
     setShowAllOutcomes(!showAllOutcomes());

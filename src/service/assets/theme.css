@@ -238,6 +238,53 @@
         margin-block-start: var(--space);
     }
 
+    /* ---------- a request to copy for an AI assistant ----------
+       See `layout::ai_prompt`. The full text folds away under the button;
+       long lines wrap so it never scrolls sideways on a phone. */
+    .ai-prompt {
+        display: grid;
+        gap: 0.5rem;
+        margin-block: var(--space);
+    }
+    .ai-prompt-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+    }
+    .ai-prompt-status {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+    }
+    .ai-prompt-status:empty {
+        display: none;
+    }
+    .ai-prompt summary {
+        inline-size: fit-content;
+        min-block-size: 44px;
+        align-content: center;
+        color: var(--accent);
+        cursor: pointer;
+    }
+    .ai-prompt-text {
+        margin: 0;
+        max-block-size: min(70vh, 40rem);
+        overflow: auto;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius);
+        background: var(--accent-tint);
+        font-size: 0.86rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .ai-prompt-text:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
     /* ---------- reading sections (about / privacy) ----------
        Long-form text pages used to inherit raw browser margins which
        collapsed paragraphs and bullet lists too tightly together on

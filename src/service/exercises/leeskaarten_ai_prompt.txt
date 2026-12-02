@@ -1,0 +1,29 @@
+Maak een deck voor Leeskaarten, een app waarmee een kind samen met een volwassene letters, klanken en woorden leert lezen (elementary.training). Geef alleen de JSON terug, zonder uitleg ervoor of erna.
+
+Wat mijn kind leert lezen:
+[Schrijf hier wat je kind leert lezen of plak de woordenlijst van deze week. Bijvoorbeeld: de klanken van deze week, in kleine letters en hoofdletters.]
+
+HOE LEESKAARTEN WERKT
+Elke kaart toont één tekst groot op het scherm: een letter, een klank, een woord of een korte zin. Het kind leest hem voor, een volwassene kijkt mee. Een kaart kan meerdere vormen hebben, zoals een kleine letter en een hoofdletter, of een woord met en zonder lidwoord; bij het oefenen kies je welke vorm je ziet. Kaarten kunnen in groepen staan, bijvoorbeeld per thema of per week, en je kiest welke groepen je oefent. De volwassene neemt de geluiden daarna zelf op in de app.
+
+HET FORMAAT
+Een deck is één JSON-object met:
+- "name" (verplicht): de naam van het deck, hoogstens 80 tekens.
+- "forms" (optioneel): de namen van de vormen, zoals ["klein", "hoofdletter"]. Hoogstens 8. Laat het weg als elke kaart maar één tekst heeft.
+- "groups" (optioneel): een lijst met groepen, elk met een "name" en hun "cards".
+- "cards" (optioneel): kaarten zonder groep.
+Er staat minstens één kaart in, in "cards" of in een groep.
+
+Een kaart is:
+- één tekst, zoals "kat", als het deck geen vormen heeft, of
+- een lijst met één tekst per vorm, in dezelfde volgorde als "forms", zoals ["kat", "de kat"].
+Elke tekst is hoogstens 120 tekens.
+
+REGELS
+- Geldige JSON: dubbele aanhalingstekens, geen komma na het laatste item.
+- Gebruik alleen de eigenschappen hierboven.
+- Schrijf elke tekst precies zoals het kind hem moet lezen, met de juiste hoofdletters en leestekens.
+- Geen geluiden of afbeeldingen: die horen niet in de JSON.
+- Schrijf de naam van het deck, de vormen en de groepen in het Nederlands.
+
+VOORBEELD
