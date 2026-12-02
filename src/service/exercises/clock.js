@@ -9,6 +9,8 @@ import {
     escapeHtml,
     formatHHMM,
     formatHHMMSS,
+    isOwnHistoryStep,
+    leavePageView,
     loadFields,
     makeFillValidator,
     minutesForStep,
@@ -17,6 +19,7 @@ import {
     phraseFlipHtml,
     pickRandom,
     preciseTimePhrase,
+    pushPageView,
     readFields,
     runExercise,
     setScreenCrumb,
@@ -680,6 +683,8 @@ function renderClockLees(q, root, minStep) {
     };
 }
 
+const FREEPLAY_HASH = "#verkennen";
+
 function mountFreeplay() {
     const clockDiv = document.getElementById("freeplay-clock");
     if (!clockDiv) return;
@@ -689,16 +694,28 @@ function mountFreeplay() {
     const openBtn = document.getElementById("freeplay-open");
     const backBtn = document.getElementById("freeplay-back");
 
+    // Free play is a screen with an address of its own (#verkennen), so
+    // Back returns to setup instead of leaving the page, Forward opens it
+    // again, and a link straight to it works.
+    const showFreeplay = (open) => {
+        pageSetup.hidden = open;
+        pageFreeplay.hidden = !open;
+        setScreenCrumb(open ? "vrij verkennen" : null, () => backBtn.click());
+    };
     openBtn?.addEventListener("click", () => {
-        pageSetup.hidden = true;
-        pageFreeplay.hidden = false;
-        setScreenCrumb("vrij verkennen", () => backBtn.click());
+        pushPageView(FREEPLAY_HASH);
+        showFreeplay(true);
     });
     backBtn?.addEventListener("click", () => {
-        pageFreeplay.hidden = true;
-        pageSetup.hidden = false;
-        setScreenCrumb(null);
+        leavePageView();
+        showFreeplay(false);
     });
+    window.addEventListener("popstate", () => {
+        if (isOwnHistoryStep()) return;
+        const open = location.hash === FREEPLAY_HASH;
+        if (open === pageFreeplay.hidden) showFreeplay(open);
+    });
+    if (location.hash === FREEPLAY_HASH) showFreeplay(true);
 
     clockDiv.innerHTML = clockSvg(6, 0, { interactive: true, showSeconds: true, s: 0 });
     initClockHands(clockDiv);

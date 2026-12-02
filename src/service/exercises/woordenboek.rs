@@ -51,10 +51,10 @@ pub async fn handler(req: Request) -> impl IntoResponse {
     )
 }
 
-/// The exercise breadcrumb bar, plus the credits button and a slot for the
-/// word that is open. `woordenboek.js` turns the leaf into a link back to the
-/// search while a word page shows; the "Zoek een ander woord" button above
-/// the word does the same, more visibly.
+/// The exercise breadcrumb bar, plus the credits button. On a word page,
+/// `woordenboek.js` names the word in a crumb of its own and turns the
+/// woordenboek crumb into a link back to the search (`setScreenCrumb`); the
+/// "Zoek een ander woord" button above the word does the same, more visibly.
 fn bar() -> impl IntoHtml {
     header!(
         class = "exercise-bar",
@@ -72,20 +72,7 @@ fn bar() -> impl IntoHtml {
                     href = format!("/#niveau-{}", INFO.level),
                     breadcrumb_level_label(INFO.level)
                 )),
-                li!(
-                    id = "wb-crumb-search",
-                    "aria-current" = "page",
-                    h1!(
-                        a!(
-                            id = "wb-crumb-back",
-                            href = INFO.path,
-                            hidden? = true,
-                            INFO.label
-                        ),
-                        span!(id = "wb-crumb-title", INFO.label),
-                    ),
-                ),
-                li!(id = "wb-crumb-word", hidden? = true),
+                li!("aria-current" = "page", h1!(INFO.label)),
             ),
         ),
         button!(

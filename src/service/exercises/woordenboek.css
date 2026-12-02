@@ -4,19 +4,6 @@
 
 /* ---------- bar ---------- */
 
-/* The theme only flattens the leaf heading while it is the current page;
-   on a word page the leaf is a link back, and stays crumb-sized too. */
-#wb-crumb-search h1 {
-    font-size: inherit;
-    font-weight: inherit;
-    margin: 0;
-    display: inline;
-    line-height: inherit;
-}
-#wb-crumb-back {
-    font-weight: 400;
-}
-
 .wb-info {
     flex: 0 0 auto;
     min-inline-size: 44px;

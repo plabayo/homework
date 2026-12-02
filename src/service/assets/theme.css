@@ -2227,6 +2227,12 @@
         display: inline;
         line-height: inherit;
     }
+    /* A screen's own crumb (`setScreenCrumb`) can be a whole saying: let it
+       wrap anywhere rather than push the bar wider than the screen. */
+    .breadcrumb .screen-crumb {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+    }
     .breadcrumb .icon {
         margin-inline-end: -2px;
     }

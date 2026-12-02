@@ -2,7 +2,7 @@
 // License: https://github.com/plabayo/homework/blob/main/LICENSE
 // Source-available; non-commercial use only.
 
-import { pushPageView, replacePageView } from "@homework";
+import { pushPageView, replacePageView, setScreenCrumb } from "@homework";
 import {
     findSaying,
     highlightRanges,
@@ -40,10 +40,6 @@ const els = {
     suggest: $("wb-suggest"),
     results: $("wb-results"),
     entry: $("wb-entry"),
-    crumbSearch: $("wb-crumb-search"),
-    crumbBack: $("wb-crumb-back"),
-    crumbTitle: $("wb-crumb-title"),
-    crumbWord: $("wb-crumb-word"),
     again: $("wb-again"),
     info: $("wb-info"),
     credits: $("wb-credits"),
@@ -449,11 +445,7 @@ function showSearchView() {
     els.form.hidden = false;
     els.status.hidden = false;
     els.results.hidden = false;
-    els.crumbSearch.setAttribute("aria-current", "page");
-    els.crumbBack.hidden = true;
-    els.crumbTitle.hidden = false;
-    els.crumbWord.hidden = true;
-    els.crumbWord.replaceChildren();
+    setScreenCrumb(null);
     els.again.hidden = true;
     document.title = PAGE_TITLE;
 }
@@ -635,12 +627,7 @@ function showEntryView(word) {
     els.offline.hidden = true;
     els.suggest.hidden = true;
     els.entry.hidden = false;
-    els.crumbSearch.removeAttribute("aria-current");
-    els.crumbBack.hidden = false;
-    els.crumbTitle.hidden = true;
-    els.crumbWord.replaceChildren(word);
-    els.crumbWord.setAttribute("aria-current", "page");
-    els.crumbWord.hidden = false;
+    setScreenCrumb(word, goBackToSearch);
     els.again.hidden = false;
     document.title = `${word} — ${PAGE_TITLE}`;
 }
@@ -906,19 +893,22 @@ async function openSaying(text, { push, focus = push, hint = null }) {
     if (focus) els.entry.focus({ preventScroll: true });
 }
 
-// The leaf "woordenboek" crumb and the "Zoek een ander woord" button both go
-// back to the search the word came from. The query comes back selected, so
+// The woordenboek crumb and the "Zoek een ander woord" button both go back
+// to the search the word came from. The query comes back selected, so
 // typing a new word replaces it straight away.
 function backToSearch(e) {
     if (!plainClick(e)) return;
     e.preventDefault();
+    goBackToSearch();
+}
+
+function goBackToSearch() {
     // A word page opened from a link has no search behind it: search the word.
     pushPageView(searchHash(lastQuery.trim() ? lastQuery : currentWord));
     route();
     els.query.focus();
     els.query.select();
 }
-els.crumbBack.addEventListener("click", backToSearch);
 els.again.addEventListener("click", backToSearch);
 
 // ---------- routing ----------

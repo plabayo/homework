@@ -209,7 +209,9 @@ fn freeplay_section() -> impl rama::http::protocols::html::IntoHtml {
             button!(
                 r#type = "button",
                 id = "freeplay-back",
-                class = "button-reset btn-lift",
+                // Not `button-reset`: that class is the exercise framework's
+                // "terug naar menu", which would step back in history again.
+                class = "btn-lift",
                 "terug naar menu ↩️",
             ),
             // Decorative title for the free-play page. Must NOT use the

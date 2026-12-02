@@ -156,6 +156,12 @@ When you add or modify an exercise, include tests alongside the code:
   flow. Look at an existing exercise test (e.g. `fractions.rs`) for the
   pattern.
 
+- **Screens** (`tests/e2e/screens.rs`) — a screen your script swaps in (an
+  editor, a free-play mode, a card overview) gets an address of its own and
+  a crumb of its own, and a row in that table, which checks both along with
+  Back, Forward and a link straight to it. See "Screens a script swaps in:
+  the contract" in [guidelines/css_and_some_js.md](./guidelines/css_and_some_js.md).
+
 - **JS unit tests** (`tests/js/`) — add these when the exercise JavaScript
   contains non-trivial logic (score calculation, deck building, answer
   normalisation, etc.). The harness in `tests/js/harness.mjs` shows how to

@@ -125,10 +125,15 @@ async fn woordenboek_search_word_page_and_back() -> TestResult<()> {
     wait_for_text(driver, "#wb-entry-word", "koe", TIMEOUT).await?;
     wait_for_text(driver, ".wb-defs", "groot dier dat melk geeft", TIMEOUT).await?;
     wait_for_text(driver, ".wb-words", "rund", TIMEOUT).await?;
-    wait_for_text(driver, "#wb-crumb-word", "koe", TIMEOUT).await?;
+    wait_for_text(driver, ".exercise-bar .screen-crumb", "koe", TIMEOUT).await?;
     check_a11y(driver).await?;
 
-    // The button above the word goes back to the search, ready to type.
+    // The woordenboek crumb leads back to the search too, as does the
+    // button above the word, ready to type.
+    click(driver, ".exercise-bar a.page-crumb").await?;
+    wait_for_text(driver, "#wb-status", "1 resultaat", TIMEOUT).await?;
+    driver.back().await?;
+    wait_for_text(driver, ".exercise-bar .screen-crumb", "koe", TIMEOUT).await?;
     click(driver, "#wb-again").await?;
     wait_for_text(driver, "#wb-status", "1 resultaat", TIMEOUT).await?;
     poll_until("the search box has focus", TIMEOUT, || async {
@@ -156,6 +161,14 @@ async fn woordenboek_search_word_page_and_back() -> TestResult<()> {
     .await?;
     driver.back().await?;
     wait_for_text(driver, "#wb-status", "1 resultaat", TIMEOUT).await?;
+    // Back on the search, the woordenboek crumb is where you are again.
+    wait_for_text(
+        driver,
+        ".exercise-bar li[aria-current='page']",
+        "woordenboek",
+        TIMEOUT,
+    )
+    .await?;
     poll_until("the search box shows the query again", TIMEOUT, || async {
         Ok(driver
             .execute("return document.getElementById('wb-query').value", vec![])

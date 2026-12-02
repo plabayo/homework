@@ -2261,6 +2261,7 @@ function stopReviewSession({ keepPage = false } = {}) {
         setupPage().hidden = false;
         playPage().hidden = true;
         resultPage().hidden = true;
+        setScreenCrumb(null);
         setupPage().scrollIntoView({ behavior: scrollBehavior() });
     }
     syncReviewLaunchButton();
@@ -3241,6 +3242,9 @@ function renderImport() {
         history.replaceState({}, "", location.pathname);
         renderManager();
     });
+    // A shared deck opens on this screen (its address is the ?import= link);
+    // the bar's flitskaarten crumb cancels, like Annuleer.
+    setScreenCrumb("deck importeren", () => managerRoot.querySelector("#fc-cancel-import")?.click());
 }
 
 // ---------- Initialisation ----------

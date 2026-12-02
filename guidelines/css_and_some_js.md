@@ -3982,23 +3982,47 @@ move the page too.
 Keep the first tier to pages that are actually long; an exercise's practice
 screen needs its height for the exercise.
 
-#### Breadcrumbs on screens a script swaps in
+#### Screens a script swaps in: the contract
 
-The breadcrumb's last crumb names the page and is not a link: it is where
-you are. That is only true on the page's main screen. A screen a script
-swaps in (a practice round, its result, an editor, a card overview) is
-somewhere else, so there:
+A page often shows more than one screen without loading another page: a
+practice round and its result, a deck editor, a card overview, the clock's
+free play, a word in the woordenboek. To the person using it, each of those
+is a place. So each one keeps the same contract a real page would:
 
-- the page crumb becomes a **link back** to the main screen, and
-- the screen gets a **crumb of its own**: start › Extra › leeskaarten › bewerken.
+1. **An address of its own.** Opening it pushes one (`pushPageView("#…")`
+   from `@homework`), so the browser's Back returns to the page's main
+   screen instead of leaving the page. Its own back button steps back over
+   that entry (`leavePageView()`), and a `popstate` listener shows whatever
+   the address says, ignoring the steps the page took itself
+   (`isOwnHistoryStep()`). A screen that can be resumed (an editor, free
+   play) also opens from a link to its address and comes back with
+   Forward. One that cannot (a practice round that was left) is not
+   resumed: drop the address instead.
+2. **A crumb of its own.** The breadcrumb's last crumb names the page and is
+   no link: it is where you are, which is only true on the main screen. On
+   any other screen, `setScreenCrumb(label, onLeave)` makes the page crumb a
+   link back and adds a crumb for the screen (start › Extra › leeskaarten ›
+   bewerken); `setScreenCrumb(null)` puts it back. Pass the screen's own way
+   back as `onLeave`, so leaving through the crumb asks first wherever that
+   button would (unsaved edits, an answered question). Call it wherever the
+   screen shows or hides, including code that swaps sections by hand rather
+   than through the page's usual switch.
+3. **A row in `tests/e2e/screens.rs`.** That test opens every swapped-in
+   screen and checks the contract: the address, the crumb and the link
+   back, Back to the main screen with the crumb restored, and, for a
+   resumable screen, Forward and a link straight to it. A new screen is not
+   done until it has a row there.
 
-`setScreenCrumb(label, onLeave)` from `@homework` does both, and
-`setScreenCrumb(null)` puts the plain crumb back. Pass the screen's own way
-back as `onLeave` (its "terug" or "stoppen" button), so leaving through the
-crumb asks first wherever that button would; a modified click (new tab)
-still just follows the link. Every new client-side screen also gets its
-own history address (`pushPageView`), so Back and Forward agree with the
-breadcrumb.
+Two traps this turned up:
+
+- **Behaviour classes are not styling.** The exercise framework wires every
+  `.button-reset` as its "terug naar menu". A button that borrowed the class
+  for its look ran that too, so one click stepped back twice and left the
+  page. Give a button the look through a styling class, and a behaviour
+  hook only where that behaviour is meant.
+- **A screen reached by a link owns that entry.** A shared deck opens on its
+  confirmation screen straight from a `?import=` link. Back from there
+  leaving the page is right: it is where the link led.
 
 ---
 
