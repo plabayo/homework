@@ -50,14 +50,20 @@ async fn woordenboek_search_word_page_and_back() -> TestResult<()> {
     let browser = BrowserHarness::spawn().await?;
     let driver = &browser.driver;
 
-    driver.goto(app.url("/extra/woordenboek")).await?;
+    driver.goto(app.url("/extra/dictionary")).await?;
     wait_for_css(driver, "#wb-query", TIMEOUT).await?;
     wait_for_text(driver, "#wb-status", "Typ een woord", TIMEOUT).await?;
     check_a11y(driver).await?;
 
     driver.execute(SEED_KOE, vec![]).await?;
+    // The old Dutch address still works: a permanent redirect, and the
+    // browser keeps the search in the `#…` part.
     driver.goto(app.url("/extra/woordenboek#zoek/koe")).await?;
     driver.refresh().await?;
+    let address = driver
+        .execute("return location.pathname + location.hash", vec![])
+        .await?;
+    assert_eq!(address.json(), "/extra/dictionary#zoek/koe");
 
     // The word first, then a saying with the whole word, then other words.
     wait_for_text(driver, "#wb-status", "resultaten", TIMEOUT).await?;

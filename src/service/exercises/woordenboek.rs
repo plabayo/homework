@@ -18,7 +18,7 @@ use crate::service::layout::{PageInlines, PageMeta, page, theme_toggle_button};
 
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "woordenboek",
-    path: "/extra/woordenboek",
+    path: "/extra/dictionary",
     label: "woordenboek",
     icon: "📖",
     code_label: "📖",

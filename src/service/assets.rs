@@ -250,7 +250,7 @@ fn build_sitemap_xml() -> String {
         "/about",
         "/privacy",
         "/extra/flashcards/import",
-        "/extra/leeskaarten/import",
+        "/extra/reading-cards/import",
     ];
 
     let mut xml = String::from(

@@ -19,7 +19,10 @@ use rama::{
             required_header::AddRequiredResponseHeadersLayer, set_header::SetResponseHeaderLayer,
             trace::TraceLayer,
         },
-        service::{redirect::RedirectHttpToHttps, web::Router},
+        service::{
+            redirect::RedirectHttpToHttps,
+            web::{Router, response::Redirect},
+        },
     },
     net::uri::UriMatchReplaceDomain,
 };
@@ -70,6 +73,22 @@ pub async fn load_http_redirect_service()
     let app =
         RedirectHttpToHttps::new().with_rewrite_uri_rule(UriMatchReplaceDomain::drop_prefix_www());
     Ok(apply_common_middleware(app))
+}
+
+// Paths are English, like the rest of the site; these two utilities first
+// went out under Dutch ones. The old addresses stay as permanent redirects,
+// so bookmarks, shared links and home-screen shortcuts keep working. The
+// browser keeps the `#…` part, so `#zoek/koe` or `#bewerk-…` still lands.
+async fn moved_woordenboek() -> Redirect {
+    Redirect::permanent(exercises::woordenboek::INFO.path)
+}
+
+async fn moved_leeskaarten() -> Redirect {
+    Redirect::permanent(exercises::leeskaarten::INFO.path)
+}
+
+async fn moved_leeskaarten_import() -> Redirect {
+    Redirect::permanent(exercises::leeskaarten::IMPORT_PATH)
 }
 
 /// Full application service used on the HTTPS port (and on the plain-HTTP port
@@ -131,12 +150,15 @@ pub async fn load_https_app_service()
             "/extra/flashcards/import",
             pages::flashcards_import::handler,
         )
-        .with_get("/extra/woordenboek", exercises::woordenboek::handler)
-        .with_get("/extra/leeskaarten", exercises::leeskaarten::handler)
+        .with_get("/extra/dictionary", exercises::woordenboek::handler)
+        .with_get("/extra/reading-cards", exercises::leeskaarten::handler)
         .with_get(
             exercises::leeskaarten::IMPORT_PATH,
             exercises::leeskaarten::import_handler,
         )
+        .with_get("/extra/woordenboek", moved_woordenboek)
+        .with_get("/extra/leeskaarten", moved_leeskaarten)
+        .with_get("/extra/leeskaarten/import", moved_leeskaarten_import)
         .with_not_found(pages::offline::not_found);
 
     let middlewares = (

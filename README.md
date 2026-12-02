@@ -147,7 +147,7 @@ gets a 🔊 in its top right corner to listen while practising, away from
 *Volgende*. Under *Volgende*, a quiet *‹ vorige* (or ←) steps back a card
 and *stoppen* ends the round. Decks and recordings stay on the device.
 They can be duplicated, and exported or imported as a `.zip`, but never
-shared by link. *⇪ Importeer* opens its own page, `/extra/leeskaarten/import`,
+shared by link. *⇪ Importeer* opens its own page, `/extra/reading-cards/import`,
 kept off the deck list because most parents never need it: a `.zip` or a JSON
 file, or pasted JSON, on top, and below it what each is for, the JSON format
 with an example, and a sample request for an AI assistant. JSON carries no

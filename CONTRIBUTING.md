@@ -122,6 +122,10 @@ invisible exercise). Walk through this checklist:
    ```rust
    .with_get("/level/name", exercises::name::handler)
    ```
+   Path segments are English, also when the page's name is Dutch: the
+   woordenboek lives at `/extra/dictionary`, leeskaarten at
+   `/extra/reading-cards`. A page that moves keeps its old path as a
+   permanent redirect, so bookmarks and home-screen shortcuts keep working.
 
 3. **`src/service/assets/service-worker.js`** — add the path to `PRECACHE`
    so the page works offline.

@@ -58,7 +58,7 @@ const LETTERS_KEY = "leeskaarten.letters";
 const HANDWRITING = '1em "Leeskaarten Schrijfletters"';
 const HANDWRITING_TIMEOUT_MS = 10000;
 const root = $("leeskaarten");
-// "import" on /extra/leeskaarten/import, which shares this script.
+// "import" on /extra/reading-cards/import, which shares this script.
 const VIEW = root.dataset.view ?? "";
 let lettersPreference = "schrijf";
 let fontState = "loading"; // loading | ready | failed
@@ -436,7 +436,7 @@ function renderHome() {
             { class: "lk-list-header" },
             h("button", { type: "button", class: "lk-btn-new", id: "lk-new", text: "＋ Nieuw deck" }),
             // Importing has its own page: most parents never need it.
-            h("a", { class: "lk-btn-new", href: "/extra/leeskaarten/import", text: "⇪ Importeer" }),
+            h("a", { class: "lk-btn-new", href: "/extra/reading-cards/import", text: "⇪ Importeer" }),
         ),
         list,
         setupForm(deckById(selectedId)) ?? "",

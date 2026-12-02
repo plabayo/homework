@@ -48,9 +48,9 @@ const PRECACHE = [
     "/privacy",
     "/extra/flashcards",
     "/extra/flashcards/import",
-    "/extra/woordenboek",
-    "/extra/leeskaarten",
-    "/extra/leeskaarten/import",
+    "/extra/dictionary",
+    "/extra/reading-cards",
+    "/extra/reading-cards/import",
     "/1/mathbox",
     "/1/multiplications",
     "/1/thermometer",
@@ -153,6 +153,12 @@ async function cachePagePut(cache, request, response) {
     }
 }
 
+// A page that moved answers with a redirect. A navigation fetches with
+// `redirect: "manual"`, so that arrives as an `opaqueredirect` response, which
+// is never `ok`: hand it to the browser to follow instead of treating it as
+// a failure and showing the offline page.
+const usable = (res) => res?.ok || res?.type === "opaqueredirect";
+
 async function networkFirstHtml(request) {
     const cache = await caches.open(PAGES_CACHE);
     // Race network against a 2.5s timeout.
@@ -164,12 +170,12 @@ async function networkFirstHtml(request) {
         })
         .catch(() => null);
     const winner = await Promise.race([network, timeout]);
-    if (winner?.ok) return winner;
+    if (usable(winner)) return winner;
     const cached = await caches.match(request);
     if (cached) return cached;
     // Last resort: maybe network finishes after timeout
     const late = await network;
-    if (late?.ok) return late;
+    if (usable(late)) return late;
     const fallback = await caches.match("/offline");
     return (
         fallback ||

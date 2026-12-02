@@ -24,7 +24,7 @@ use crate::service::layout::{PageInlines, PageMeta, page, theme_toggle_button};
 
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "leeskaarten",
-    path: "/extra/leeskaarten",
+    path: "/extra/reading-cards",
     label: "leeskaarten",
     icon: "🔤",
     code_label: "🔤",
@@ -104,7 +104,7 @@ fn recorder() -> impl IntoHtml {
     )
 }
 
-pub const IMPORT_PATH: &str = "/extra/leeskaarten/import";
+pub const IMPORT_PATH: &str = "/extra/reading-cards/import";
 const IMPORT_DESCRIPTION: &str = "Voeg een leesdeck toe uit een .zip met opnames of uit JSON, zelf geschreven of door een AI-assistent.";
 
 /// Importing a deck, kept off the main page: most parents never need it.

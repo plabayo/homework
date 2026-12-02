@@ -8,7 +8,7 @@ use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver, check_
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 async fn open(driver: &WebDriver, app: &TestApp) -> TestResult<()> {
-    driver.goto(app.url("/extra/leeskaarten")).await?;
+    driver.goto(app.url("/extra/reading-cards")).await?;
     wait_for_css(driver, ".deck-item", TIMEOUT).await?;
     Ok(())
 }
@@ -197,7 +197,7 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
     // Importing is on its own page; the deck list only links there.
     let link = js(
         driver,
-        "return document.querySelector('a.lk-btn-new[href=\"/extra/leeskaarten/import\"]')?.textContent",
+        "return document.querySelector('a.lk-btn-new[href=\"/extra/reading-cards/import\"]')?.textContent",
     )
     .await?;
     assert_eq!(link, "⇪ Importeer");
@@ -215,7 +215,7 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
         true,
         "the JSON help is no longer on the deck page"
     );
-    click(driver, "a.lk-btn-new[href='/extra/leeskaarten/import']").await?;
+    click(driver, "a.lk-btn-new[href='/extra/reading-cards/import']").await?;
     wait_for_css(driver, "#lk-import-file", TIMEOUT).await?;
     wait_for_text(driver, ".lk-json-docs", "Waarvoor?", TIMEOUT).await?;
     // The big drop area shows by default; the paste box waits behind the toggle.
@@ -455,7 +455,7 @@ async fn leeskaarten_alone_may_use_the_microphone() -> TestResult<()> {
         .execute_async(
             r#"
             const done = arguments[arguments.length - 1];
-            Promise.all(['/extra/leeskaarten', '/extra/flashcards', '/'].map((path) =>
+            Promise.all(['/extra/reading-cards', '/extra/flashcards', '/'].map((path) =>
                 fetch(path, { cache: 'no-store' }).then((res) => res.headers.get('permissions-policy') || '')
             )).then(done, (e) => done(String(e)));
             "#,
@@ -576,8 +576,13 @@ async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult
 
     // Pasted JSON on the import page, as an AI assistant would write it: no
     // ids anywhere.
+    // Through the old Dutch address, which redirects for good.
     driver.goto(app.url("/extra/leeskaarten/import")).await?;
     wait_for_css(driver, "#lk-mode-json", TIMEOUT).await?;
+    assert_eq!(
+        js(driver, "return location.pathname").await?,
+        "/extra/reading-cards/import"
+    );
     click(driver, "label:has(#lk-mode-json)").await?;
     wait_for_css(driver, "#lk-json-text", TIMEOUT).await?;
     let shown = js(
