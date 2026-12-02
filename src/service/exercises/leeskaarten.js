@@ -1594,8 +1594,8 @@ async function playRecord(record) {
     const end = record.end && record.end > start ? Math.min(record.end, buffer.duration) : buffer.duration;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    // Every recording is played about as loud: microphones differ, and
-    // without the browser's voice processing some give a very soft signal.
+    // A soft recording is played somewhat louder, never much: a big boost
+    // turns the background into static.
     const gain = ctx.createGain();
     gain.gain.value = playbackGain(peakOf(buffer, start, end));
     source.connect(gain).connect(ctx.destination);
@@ -1885,11 +1885,11 @@ async function startRecording() {
     let stream;
     try {
         stream = await navigator.mediaDevices.getUserMedia({
-            // The voice as it is. Noise suppression takes a short soft sound
-            // after a silence, the "p" of "op" or the "k" of "ik", for noise
-            // and removes it. Nothing plays while recording, so there is no
-            // echo to cancel either. Only the level is evened out.
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+            // The browser's voice processing gives a clean, well-levelled
+            // voice. Without it the raw signal of many microphones is soft
+            // and full of hiss. A soft last sound ("op", "ik") is kept by
+            // recording on for a moment after ■, not by switching this off.
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
     } catch (err) {
         if (recorder.attempt !== attempt) return;
@@ -1971,7 +1971,7 @@ function cancelRecording() {
 // How long recording goes on after ■: sound on its way through the
 // microphone when the button is tapped would otherwise never be recorded,
 // and that is the end of the word.
-const STOP_TAIL_MS = 450;
+const STOP_TAIL_MS = 700;
 
 function stopRecording() {
     const media = recorder.media;

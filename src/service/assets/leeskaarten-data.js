@@ -366,9 +366,9 @@ export function voiceSpan(samples, duration, { before = 0.25, after = 0.8, floor
 }
 
 // How much louder (or softer) to play a recording whose loudest sample is
-// `peak` (0..1), so every card sounds about as loud whatever the microphone
-// gave. Capped: a recording of near silence is not turned into loud hiss.
-export function playbackGain(peak, { target = 0.9, max = 30 } = {}) {
+// `peak` (0..1), so a softly spoken card is not lost next to a loud one. The
+// boost stays small: more than this and the background becomes static.
+export function playbackGain(peak, { target = 0.9, max = 3 } = {}) {
     return Number.isFinite(peak) && peak > 0 ? Math.min(max, target / peak) : 1;
 }
 

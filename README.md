@@ -134,9 +134,9 @@ its grip (or moved with the arrow keys) to another place or group. *Meerdere
 kaarten kiezen* ticks several cards to move or delete them in one go, and
 *Zonder groep* can be given a name to become a group. A parent can record a
 sound for any card there: a card without one starts recording at once, the
-voice is recorded without noise suppression so a soft last sound (the "p"
-of "op") stays, the silence around it is skipped with room to spare,
-every recording plays about as loud whatever the microphone gave, and *alles
+recording goes on for a moment after stop so a soft last sound (the "p"
+of "op") stays, the silence around the voice is skipped with room to spare,
+a soft recording plays a little louder, and *alles
 opnemen* walks the cards without a sound. The card then
 gets a 🔊 to listen while practising. Decks and recordings stay on the device.
 They can be duplicated, and exported or imported as a `.zip`, but never

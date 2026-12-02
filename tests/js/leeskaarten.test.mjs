@@ -351,7 +351,7 @@ test("a soft last sound is voice too: the p of op", () => {
     assert.ok(voiceSpan(softer, 3).end > 0.9);
 });
 
-test("a soft microphone is trimmed and played like a loud one", () => {
+test("a soft microphone is trimmed like a loud one, and played a little louder", () => {
     const loud = [
         { t: 0, level: 0.004 },
         { t: 0.3, level: 0.004 },
@@ -370,8 +370,8 @@ test("a soft microphone is trimmed and played like a loud one", () => {
     assert.deepEqual(voiceSpan(busy, 0.6), { start: 0, end: 0.6 });
 
     assert.equal(playbackGain(0.9), 1);
-    assert.ok(Math.abs(playbackGain(0.03) - 30) < 1e-9, "a soft recording is played much louder");
-    assert.equal(playbackGain(0.0001), 30, "but near silence is not blown up without end");
+    assert.ok(Math.abs(playbackGain(0.45) - 2) < 1e-9, "a soft recording is played louder");
+    assert.equal(playbackGain(0.03), 3, "but never by much: a big boost is static");
     assert.ok(playbackGain(1) < 1, "a recording at the limit is eased a little");
     assert.equal(playbackGain(0), 1);
     assert.equal(playbackGain(Number.NaN), 1);
