@@ -595,10 +595,8 @@ async function exportDeck(deck) {
     say(`„${deck.name}" geëxporteerd, met ${plural(sounds.size, "opname", "opnames")}.`);
 }
 
-// The file field lives on the import page only.
-els.importFile?.addEventListener("change", async () => {
-    const file = els.importFile.files?.[0];
-    els.importFile.value = "";
+// A .zip from ⇩ Exporteer or a .json file, picked or dropped.
+async function importFromFile(file) {
     if (!file) return;
     // Checked before the file is read into memory.
     if (file.size > LIMITS.zipBytes) return say("Dit bestand is te groot.", { error: true });
@@ -626,7 +624,50 @@ els.importFile?.addEventListener("change", async () => {
     const records = sounds.map(({ bytes, ...s }) => ({ ...s, blob: new Blob([bytes], { type: s.type }) }));
     if (!(await storeDeck(deck, records))) return;
     imported(deck, `Deck „${deck.name}" geïmporteerd, met ${plural(sounds.length, "opname", "opnames")}.`);
+}
+
+// The file field and its drop area live on the import page only.
+els.importFile?.addEventListener("change", () => {
+    const file = els.importFile.files?.[0];
+    els.importFile.value = "";
+    importFromFile(file);
 });
+
+const drop = $("lk-drop");
+if (drop) {
+    // Entering a child element fires dragleave on the parent: count, so the
+    // highlight only goes when the pointer really leaves the area.
+    let depth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+    drop.addEventListener("dragenter", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        depth++;
+        drop.classList.add("is-dragging");
+    });
+    drop.addEventListener("dragover", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+    });
+    drop.addEventListener("dragleave", () => {
+        depth = Math.max(0, depth - 1);
+        if (depth === 0) drop.classList.remove("is-dragging");
+    });
+    drop.addEventListener("drop", (e) => {
+        e.preventDefault();
+        depth = 0;
+        drop.classList.remove("is-dragging");
+        importFromFile(e.dataTransfer?.files?.[0]);
+    });
+    // A file dropped next to the area is ignored, not opened by the browser
+    // in place of this page.
+    for (const type of ["dragover", "drop"]) {
+        document.addEventListener(type, (e) => {
+            if (hasFiles(e) && !drop.contains(e.target)) e.preventDefault();
+        });
+    }
+}
 
 // ---------- practice setup ----------
 

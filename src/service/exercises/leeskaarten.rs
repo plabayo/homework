@@ -10,8 +10,8 @@ use rama::http::headers::{
     PermissionsPolicyDirectiveName,
 };
 use rama::http::protocols::html::{
-    IntoHtml, a, button, code, details, dialog, div, h1, h2, h3, header, input, label, li, nav, ol,
-    p, pre, section, span, summary, textarea, ul,
+    IntoHtml, a, button, code, dialog, div, h1, h2, h3, header, input, label, li, nav, ol, p, pre,
+    section, span, textarea, ul,
 };
 use rama::http::service::web::response::IntoResponse;
 
@@ -170,49 +170,83 @@ fn import_bar() -> impl IntoHtml {
     )
 }
 
+/// A file dropped on (or picked through) a big drop area, or JSON pasted
+/// instead: two radios switch the panels in CSS, so the toggle needs no
+/// script. The drop area is the file field's label, so a tap or click on it
+/// opens the file picker and keyboard focus shows on the whole area.
 fn import_form() -> impl IntoHtml {
     section!(
         class = "lk-import",
         "aria-labelledby" = "lk-import-title",
-        h2!(id = "lk-import-title", "Kies een bestand"),
-        p!(
-            "Een .zip uit ⇩ Exporteer, met de opnames erbij, of een .json-bestand. Importeren voegt altijd een nieuw deck toe: er wordt niets overschreven."
+        h2!(id = "lk-import-title", "Voeg een deck toe"),
+        div!(
+            class = "lk-import-mode",
+            role = "radiogroup",
+            "aria-label" = "Hoe voeg je het deck toe?",
+            label!(
+                input!(
+                    r#type = "radio",
+                    name = "lk-import-mode",
+                    id = "lk-mode-file",
+                    value = "file",
+                    checked? = true,
+                ),
+                span!("Bestand"),
+            ),
+            label!(
+                input!(
+                    r#type = "radio",
+                    name = "lk-import-mode",
+                    id = "lk-mode-json",
+                    value = "json",
+                ),
+                span!("JSON plakken"),
+            ),
         ),
         div!(
-            class = "field",
-            label!(r#for = "lk-import-file", "Een .zip- of .json-bestand"),
+            class = "lk-drop",
+            id = "lk-drop",
+            label!(
+                r#for = "lk-import-file",
+                class = "lk-drop-label",
+                span!(class = "lk-drop-icon", "aria-hidden" = "true", "⇪"),
+                span!(
+                    class = "lk-drop-title",
+                    "Sleep een .zip- of .json-bestand hierheen"
+                ),
+                span!(class = "lk-drop-or", "of tik hier om een bestand te kiezen"),
+            ),
             input!(
                 r#type = "file",
                 id = "lk-import-file",
+                class = "lk-drop-input",
                 accept = ".zip,.json,application/zip,application/json",
                 "aria-describedby" = "lk-import-note",
+            ),
+        ),
+        div!(
+            class = "lk-paste",
+            id = "lk-paste",
+            label!(r#for = "lk-json-text", "JSON van je deck"),
+            textarea!(
+                id = "lk-json-text",
+                rows = "9",
+                spellcheck = "false",
+                autocapitalize = "off",
+                autocomplete = "off",
+                placeholder = "{ \"name\": \"…\", \"cards\": [\"…\"] }",
+            ),
+            button!(
+                r#type = "button",
+                id = "lk-json-import",
+                class = "default-button primary",
+                "Importeer deze JSON"
             ),
         ),
         p!(
             id = "lk-import-note",
             class = "lk-hint",
-            "🔒 Het bestand blijft op dit toestel. Er gaat niets naar onze server."
-        ),
-        details!(
-            class = "lk-paste",
-            summary!("Of plak JSON"),
-            div!(
-                class = "field",
-                label!(r#for = "lk-json-text", "JSON van je deck"),
-                textarea!(
-                    id = "lk-json-text",
-                    rows = "8",
-                    spellcheck = "false",
-                    autocapitalize = "off",
-                    autocomplete = "off",
-                ),
-            ),
-            button!(
-                r#type = "button",
-                id = "lk-json-import",
-                class = "default-button",
-                "Importeer deze JSON"
-            ),
+            "Een .zip uit ⇩ Exporteer heeft de opnames erbij. Importeren voegt altijd een nieuw deck toe: er wordt niets overschreven. 🔒 Het bestand blijft op dit toestel."
         ),
         p!(id = "lk-status", class = "lk-status", role = "status"),
         a!(

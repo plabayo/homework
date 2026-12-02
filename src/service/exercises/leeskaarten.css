@@ -96,6 +96,18 @@
     color: currentColor;
     background: color-mix(in srgb, currentColor 8%, transparent);
 }
+/* Links that look like buttons ("⇪ Importeer", "Naar je decks →") read as
+   buttons: no link underline. */
+.lk a.lk-btn-new,
+.lk a.default-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+.lk a.lk-btn-new {
+    color: inherit;
+}
 .lk .deck-list {
     list-style: none;
     padding: 0;
@@ -205,24 +217,120 @@
     border-radius: var(--radius);
     background: var(--paper);
 }
-.lk-import .field,
+.lk-drop,
 .lk-paste,
 .lk-import textarea {
     align-self: stretch;
 }
-.lk-import input[type="file"] {
-    max-inline-size: 100%;
+
+/* Bestand | JSON plakken: two radios drawn as one segmented switch. */
+.lk-import-mode {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 3px;
+    background: var(--bg);
 }
-.lk-paste summary {
+.lk-import-mode label {
+    position: relative;
+    display: inline-flex;
+}
+.lk-import-mode input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
     cursor: pointer;
-    font-weight: 600;
-    padding-block: 6px;
 }
-.lk-paste[open] {
+.lk-import-mode span {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 40px;
+    padding-inline: clamp(12px, 3vw, 18px);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--muted);
+}
+.lk-import-mode input:checked + span {
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+.lk-import-mode input:focus-visible + span {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Only the chosen panel shows. Without :has() support both stay visible,
+   which still works. */
+.lk-import:has(#lk-mode-file:checked) .lk-paste,
+.lk-import:has(#lk-mode-json:checked) .lk-drop {
+    display: none;
+}
+
+/* The drop area: the whole box is the file field's label. */
+.lk-drop {
+    position: relative;
+}
+.lk-drop-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-block-size: clamp(11rem, 32vw, 15rem);
+    padding: clamp(16px, 4vw, 28px);
+    border: 2px dashed var(--border);
+    border-radius: calc(var(--radius) * 1.5);
+    background: var(--bg);
+    text-align: center;
+    font-weight: 400;
+    cursor: pointer;
+}
+.lk-drop-label:hover,
+.lk-drop.is-dragging .lk-drop-label {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
+.lk-drop.is-dragging .lk-drop-label {
+    border-style: solid;
+}
+.lk-drop:has(.lk-drop-input:focus-visible) .lk-drop-label {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+.lk-drop-icon {
+    font-size: clamp(2rem, 7vw, 2.75rem);
+    line-height: 1;
+    color: var(--accent);
+}
+.lk-drop-title {
+    font-size: clamp(1.05rem, 2.6vw, 1.25rem);
+    font-weight: 600;
+}
+.lk-drop-or {
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+/* Kept in the page (and in the tab order) but out of sight: the label above
+   is what people see and use. */
+.lk-drop-input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.lk-paste {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
+}
+.lk-paste label {
+    font-weight: 600;
 }
 .lk-json-docs h2 {
     font-size: 1.2rem;

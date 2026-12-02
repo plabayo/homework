@@ -201,6 +201,15 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
     )
     .await?;
     assert_eq!(link, "⇪ Importeer");
+    let underline = js(
+        driver,
+        "return getComputedStyle(document.querySelector('a.lk-btn-new')).textDecorationLine",
+    )
+    .await?;
+    assert_eq!(
+        underline, "none",
+        "a link drawn as a button has no underline"
+    );
     assert_eq!(
         js(driver, "return !document.getElementById('lk-json')").await?,
         true,
@@ -209,6 +218,21 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
     click(driver, "a.lk-btn-new[href='/extra/leeskaarten/import']").await?;
     wait_for_css(driver, "#lk-import-file", TIMEOUT).await?;
     wait_for_text(driver, ".lk-json-docs", "Waarvoor?", TIMEOUT).await?;
+    // The big drop area shows by default; the paste box waits behind the toggle.
+    wait_for_text(
+        driver,
+        ".lk-drop-title",
+        "Sleep een .zip- of .json-bestand",
+        TIMEOUT,
+    )
+    .await?;
+    let shown = js(
+        driver,
+        "return [getComputedStyle(document.getElementById('lk-drop')).display, getComputedStyle(document.getElementById('lk-paste')).display]",
+    )
+    .await?;
+    assert_eq!(shown[1], "none", "paste box hidden at first: {shown}");
+    assert_ne!(shown[0], "none", "drop area shown at first: {shown}");
     check_a11y(driver).await?;
 
     // Import: a zip exported from this deck comes back as a new deck.
@@ -254,8 +278,53 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
         .await?;
     wait_for_text(driver, "#lk-status.is-error", "geen zip-bestand", TIMEOUT).await?;
 
-    // Back to the decks, the imported one chosen.
+    // A JSON file dropped on the drop area imports too.
+    driver
+        .execute(
+            r#"
+            const dt = new DataTransfer();
+            dt.items.add(new File(['{ "name": "Gesleept", "cards": ["maan", "roos"] }'], 'gesleept.json', { type: 'application/json' }));
+            const drop = document.getElementById('lk-drop');
+            drop.dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true, cancelable: true }));
+            const highlighted = drop.classList.contains('is-dragging');
+            drop.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+            return highlighted;
+            "#,
+            vec![],
+        )
+        .await?;
+    wait_for_text(
+        driver,
+        "#lk-status",
+        "Deck „Gesleept\" geïmporteerd: 2 kaarten",
+        TIMEOUT,
+    )
+    .await?;
+    assert_eq!(
+        js(
+            driver,
+            "return document.getElementById('lk-drop').classList.contains('is-dragging')"
+        )
+        .await?,
+        false,
+        "the highlight goes after the drop"
+    );
+
+    // Back to the decks, the most recently imported one chosen.
     click(driver, "#lk-open-deck").await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-name",
+        "Gesleept",
+        TIMEOUT,
+    )
+    .await?;
+    // The zip imported before it kept its recording.
+    js(
+        driver,
+        "[...document.querySelectorAll('.deck-item')].find(d => d.querySelector('.deck-name').textContent === 'Woorden van Lotte (2)').querySelector('[data-action=select]').click(); return true",
+    )
+    .await?;
     wait_for_text(
         driver,
         ".deck-item.selected .deck-name",
@@ -508,12 +577,15 @@ async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult
     // Pasted JSON on the import page, as an AI assistant would write it: no
     // ids anywhere.
     driver.goto(app.url("/extra/leeskaarten/import")).await?;
-    wait_for_css(driver, ".lk-paste", TIMEOUT).await?;
-    js(
+    wait_for_css(driver, "#lk-mode-json", TIMEOUT).await?;
+    click(driver, "label:has(#lk-mode-json)").await?;
+    wait_for_css(driver, "#lk-json-text", TIMEOUT).await?;
+    let shown = js(
         driver,
-        "document.querySelector('.lk-paste').open = true; return true",
+        "return [getComputedStyle(document.getElementById('lk-drop')).display, getComputedStyle(document.getElementById('lk-paste')).display]",
     )
     .await?;
+    assert_eq!(shown[0], "none", "the toggle hides the drop area: {shown}");
     check_a11y(driver).await?;
     fill(driver, "#lk-json-text", "{ \"name\": \"Kapot\", ").await?;
     click(driver, "#lk-json-import").await?;
