@@ -97,3 +97,29 @@ fn body() -> impl IntoHtml {
         ),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::service::assets::SCHRIJFLETTERS_FONT_PATH;
+
+    /// The handwriting font is cached forever under a path carrying its
+    /// version. Changing the font means a new path, and the stylesheet, the
+    /// route and the service worker's precache must all move together.
+    #[test]
+    fn schrijfletters_font_path_is_the_same_everywhere() {
+        let quoted = format!("\"{SCHRIJFLETTERS_FONT_PATH}\"");
+        assert!(
+            include_str!("leeskaarten.css").contains(&format!("url({quoted})")),
+            "leeskaarten.css must load {SCHRIJFLETTERS_FONT_PATH}"
+        );
+        let service_worker = include_str!("../assets/service-worker.js");
+        assert!(
+            service_worker.matches(&quoted).count() >= 2,
+            "the service worker must precache {SCHRIJFLETTERS_FONT_PATH} and treat it as a static asset"
+        );
+        assert!(
+            SCHRIJFLETTERS_FONT_PATH.contains(char::is_numeric),
+            "the path must carry the font version, so a new font busts the cache"
+        );
+    }
+}

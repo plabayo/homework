@@ -27,6 +27,7 @@ import {
     removeCards,
     removeForm,
     removeGroup,
+    shownLetters,
     slugify,
     soundType,
     stepCard,
@@ -46,6 +47,84 @@ const els = {
     recorder: $("lk-recorder"),
 };
 const SELECTED_KEY = "leeskaarten.selected";
+
+// ---------- schrijfletters / drukletters ----------
+//
+// The cards show the Flemish school handwriting font unless the parent picks
+// drukletters. If that font does not load, the cards fall back to drukletters
+// and the choice is shown as unavailable.
+
+const LETTERS_KEY = "leeskaarten.letters";
+const HANDWRITING = '1em "Leeskaarten Schrijfletters"';
+const HANDWRITING_TIMEOUT_MS = 10000;
+const root = $("leeskaarten");
+let lettersPreference = "schrijf";
+let fontState = "loading"; // loading | ready | failed
+try {
+    if (localStorage.getItem(LETTERS_KEY) === "druk") lettersPreference = "druk";
+} catch {
+    // No storage: the default stands.
+}
+
+function applyLetters() {
+    root.dataset.letters = shownLetters(lettersPreference, fontState);
+    $("lk-letters")?.replaceWith(lettersField());
+}
+
+function setFontState(state) {
+    if (fontState === state) return;
+    fontState = state;
+    applyLetters();
+}
+
+// Asks for the font straight away rather than on first use, so a failure
+// shows before any card does. A slow network gets ten seconds; a font that
+// still arrives later is taken after all.
+function loadHandwriting() {
+    if (!document.fonts?.load) return setFontState("failed");
+    const ready = () => document.fonts.check(HANDWRITING, "aAij");
+    const loading = document.fonts.load(HANDWRITING, "aAij").then(
+        (faces) => faces.length > 0 && ready(),
+        () => false,
+    );
+    loading.then((ok) => {
+        if (ok) setFontState("ready");
+    });
+    Promise.race([loading, new Promise((r) => setTimeout(() => r(false), HANDWRITING_TIMEOUT_MS))]).then((ok) => {
+        if (!ok && fontState !== "ready") setFontState("failed");
+    });
+}
+
+function lettersField() {
+    const failed = fontState === "failed";
+    const schrijf = radioInput("letters", "schrijf", shownLetters(lettersPreference, fontState) === "schrijf");
+    schrijf.disabled = failed;
+    return h(
+        "fieldset",
+        { id: "lk-letters", class: "lk-letters" },
+        h("legend", { text: "Letters" }),
+        h("label", { class: "lk-check" }, schrijf, h("span", { class: "lk-letters-schrijf", text: "schrijfletters" })),
+        radio("letters", "druk", shownLetters(lettersPreference, fontState) === "druk", "drukletters"),
+        failed
+            ? h("p", {
+                  class: "lk-hint",
+                  role: "status",
+                  text: "De schrijfletters konden niet laden. De kaarten tonen drukletters.",
+              })
+            : null,
+    );
+}
+
+function chooseLetters(value) {
+    lettersPreference = value === "druk" ? "druk" : "schrijf";
+    try {
+        localStorage.setItem(LETTERS_KEY, lettersPreference);
+    } catch {
+        // Kept for this visit only.
+    }
+    applyLetters();
+    $("lk-letters")?.querySelector(`input[value="${lettersPreference}"]`)?.focus();
+}
 // A phone or tablet without a keyboard: keyboard shortcuts are not mentioned.
 const TOUCH_ONLY = window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
 
@@ -705,6 +784,7 @@ function setupForm(deck) {
         );
     }
     form.append(formsField);
+    form.append(lettersField());
 
     const minutes = h("input", {
         type: "number",
@@ -789,7 +869,9 @@ function restoreFocus(data) {
 els.home.addEventListener("change", (e) => {
     const t = e.target;
     if (!t.closest?.("#lk-setup")) return;
-    if (t.dataset.group !== undefined) {
+    if (t.name === "letters") {
+        chooseLetters(t.value);
+    } else if (t.dataset.group !== undefined) {
         updatePractice((p, deck) => {
             const ids = deck.cards.filter((c) => (c.group ?? "") === t.dataset.group && textOf(c)).map((c) => c.id);
             const skip = new Set(p.skip);
@@ -2229,6 +2311,8 @@ document.addEventListener("keydown", (e) => {
 
 // ---------- start ----------
 
+applyLetters();
+loadHandwriting();
 try {
     await load();
     route();

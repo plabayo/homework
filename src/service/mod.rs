@@ -95,6 +95,10 @@ pub async fn load_https_app_service()
         .with_get("/woordenboek-data.js", assets::woordenboek_data_js)
         .with_get("/leeskaarten-data.js", assets::leeskaarten_data_js)
         .with_get(
+            assets::SCHRIJFLETTERS_FONT_PATH,
+            assets::schrijfletters_woff2,
+        )
+        .with_get(
             "/woordenboek-woordenlijst.txt",
             assets::woordenboek_woordenlijst_txt,
         )

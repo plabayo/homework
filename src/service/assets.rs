@@ -109,6 +109,27 @@ pub async fn leeskaarten_data_js() -> impl IntoResponse {
     res
 }
 
+/// The leeskaarten "schrijfletters": Playwrite BE VLG 1.003 (TypeTogether,
+/// SIL OFL 1.1, see playwrite-be-vlg.OFL.txt), the Flemish school handwriting
+/// model, as Google Fonts serves it (static, weight 400). The font version is
+/// in the path, not the deploy version, so it is fetched once per device and
+/// cached for good; a new font file gets a new path, which busts every cache.
+/// The same path is in `leeskaarten.css` and the service worker's precache
+/// list; a test in `exercises::leeskaarten` keeps the three in step.
+pub const SCHRIJFLETTERS_FONT_PATH: &str = "/playwrite-be-vlg-1.003.woff2";
+const SCHRIJFLETTERS_WOFF2: &[u8] = include_bytes!("assets/playwrite-be-vlg-1.003.woff2");
+
+pub async fn schrijfletters_woff2() -> impl IntoResponse {
+    let mut res = SCHRIJFLETTERS_WOFF2.into_response();
+    let headers = res.headers_mut();
+    headers.insert(
+        HeaderName::from_static("content-type"),
+        HeaderValue::from_static("font/woff2"),
+    );
+    headers.typed_insert(cache_immutable());
+    res
+}
+
 // Offline spelling list for the woordenboek: OpenTaal 2.20.19 (BSD-3 / CC BY
 // 3.0, see woordenboek-woordenlijst.LICENSE.txt), reduced to words that start
 // lowercase and hold only letters, apostrophes and hyphens (no names,

@@ -526,3 +526,157 @@ async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult
     driver.clone().quit().await?;
     Ok(())
 }
+
+const LETTERS_SHOWN: &str = "return document.getElementById('leeskaarten').dataset.letters";
+const CARD_FONT: &str =
+    "return getComputedStyle(document.querySelector('.lk-card-texts')).fontFamily";
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_shows_schrijfletters_and_switches_to_drukletters() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    open(driver, &app).await?;
+
+    // Schrijfletters by default, once the handwriting font has loaded.
+    poll_until("the handwriting font loads", TIMEOUT, || async {
+        Ok(js(
+            driver,
+            "return document.fonts.check('1em \"Leeskaarten Schrijfletters\"', 'aAij')",
+        )
+        .await?
+            == true)
+    })
+    .await?;
+    assert_eq!(js(driver, LETTERS_SHOWN).await?, "schrijf");
+    wait_for_css(
+        driver,
+        "input[name='letters'][value='schrijf']:checked:enabled",
+        TIMEOUT,
+    )
+    .await?;
+    check_a11y(driver).await?;
+
+    // The font is served once and cached for good, under a versioned path.
+    let font = driver
+        .execute_async(
+            r#"
+            const done = arguments[arguments.length - 1];
+            fetch('/playwrite-be-vlg-1.003.woff2', { cache: 'no-store' })
+                .then((res) => done([res.status, res.headers.get('content-type'), res.headers.get('cache-control') || '']))
+                .catch((e) => done(String(e)));
+            "#,
+            vec![],
+        )
+        .await?
+        .json()
+        .clone();
+    assert_eq!(font[0], 200, "{font}");
+    assert_eq!(font[1], "font/woff2", "{font}");
+    assert!(
+        font[2].as_str().unwrap_or_default().contains("immutable"),
+        "{font}"
+    );
+
+    click(driver, ".lk-start").await?;
+    wait_for_css(driver, ".lk-card-texts", TIMEOUT).await?;
+    let family = js(driver, CARD_FONT).await?;
+    assert!(
+        family
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("\"Leeskaarten Schrijfletters\""),
+        "card font: {family}"
+    );
+
+    // Drukletters, chosen once, stays chosen.
+    driver.back().await?;
+    wait_for_css(driver, "#lk-letters", TIMEOUT).await?;
+    click(driver, "input[name='letters'][value='druk']").await?;
+    poll_until("the cards switch to drukletters", TIMEOUT, || async {
+        Ok(js(driver, LETTERS_SHOWN).await? == "druk")
+    })
+    .await?;
+    driver.refresh().await?;
+    wait_for_css(
+        driver,
+        "input[name='letters'][value='druk']:checked",
+        TIMEOUT,
+    )
+    .await?;
+    assert_eq!(js(driver, LETTERS_SHOWN).await?, "druk");
+    click(driver, ".lk-start").await?;
+    wait_for_css(driver, ".lk-card-texts", TIMEOUT).await?;
+    let family = js(driver, CARD_FONT).await?;
+    assert!(
+        !family
+            .as_str()
+            .unwrap_or_default()
+            .contains("Schrijfletters"),
+        "card font: {family}"
+    );
+
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_falls_back_to_drukletters_when_the_font_cannot_load() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+
+    // Block the font before the first page load. Only Chromium speaks CDP;
+    // elsewhere this check is skipped.
+    let cdp = driver.cdp();
+    if cdp
+        .send_raw("Network.enable", serde_json::json!({}))
+        .await
+        .is_err()
+    {
+        eprintln!("skipping: the browser has no Chrome DevTools Protocol");
+        driver.clone().quit().await?;
+        return Ok(());
+    }
+    cdp.send_raw(
+        "Network.setBlockedURLs",
+        serde_json::json!({ "urls": ["*playwrite-be-vlg*"] }),
+    )
+    .await?;
+    open(driver, &app).await?;
+
+    poll_until("the cards fall back to drukletters", TIMEOUT, || async {
+        Ok(js(driver, LETTERS_SHOWN).await? == "druk")
+    })
+    .await?;
+    wait_for_css(
+        driver,
+        "input[name='letters'][value='schrijf']:disabled",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_css(
+        driver,
+        "input[name='letters'][value='druk']:checked",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_text(driver, "#lk-letters", "konden niet laden", TIMEOUT).await?;
+    check_a11y(driver).await?;
+
+    click(driver, ".lk-start").await?;
+    wait_for_css(driver, ".lk-card-texts", TIMEOUT).await?;
+    let family = js(driver, CARD_FONT).await?;
+    assert!(
+        !family
+            .as_str()
+            .unwrap_or_default()
+            .contains("Schrijfletters"),
+        "card font: {family}"
+    );
+
+    driver.clone().quit().await?;
+    Ok(())
+}

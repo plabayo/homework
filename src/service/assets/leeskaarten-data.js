@@ -331,6 +331,15 @@ export function buildRound(deck, practice, random = Math.random) {
     return p.shuffle ? shuffled(items, random) : items;
 }
 
+// Which letters the cards show: "schrijf" (the handwriting font) unless the
+// parent chose "druk", and always "druk" when the handwriting font could not
+// load. While it is still loading, the choice stands; the browser shows the
+// print letters until the font arrives.
+export function shownLetters(preference, fontState) {
+    if (fontState === "failed") return "druk";
+    return preference === "druk" ? "druk" : "schrijf";
+}
+
 export function formatDuration(ms) {
     const total = Math.max(0, Math.round(ms / 1000));
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;

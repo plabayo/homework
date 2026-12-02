@@ -2,14 +2,34 @@
    License: https://github.com/plabayo/homework/blob/main/LICENSE
    Source-available; non-commercial use only. */
 
+/* Schrijfletters: Playwrite BE VLG, the Flemish school handwriting model
+   (SIL OFL 1.1, assets/playwrite-be-vlg.OFL.txt). Self-hosted under a path
+   that carries the font version; see `SCHRIJFLETTERS_FONT_PATH`. */
+@font-face {
+    font-family: "Leeskaarten Schrijfletters";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/playwrite-be-vlg-1.003.woff2") format("woff2");
+}
+
 .lk {
-    /* Reading text in a font the device already has, no download: one with
+    /* Drukletters: a font the device already has, no download: one with
        the single-storey "a" and "g" taught at school where there is one
-       (Apple, Windows), otherwise the system's own. */
+       (Apple, Windows), otherwise the system's own. Editor fields always
+       use it, so a parent types in plain letters. */
     --lk-read: "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+    /* The letters a child reads: cards, the recorder and the setup chips. */
+    --lk-show: var(--lk-read);
     display: flex;
     flex-direction: column;
     gap: var(--space);
+}
+/* Schrijfletters, the default once the font has loaded (leeskaarten.js sets
+   the attribute). Handwriting has tall loops, so it gets more line room. */
+.lk[data-letters="schrijf"] {
+    --lk-show: "Leeskaarten Schrijfletters", var(--lk-read);
+    --lk-show-leading: 1.45;
 }
 
 #lk-home {
@@ -259,9 +279,9 @@
     padding-block-end: 6px;
 }
 .lk-pick {
-    font-family: var(--lk-read);
+    font-family: var(--lk-show);
     font-size: 1.5rem;
-    line-height: 1.2;
+    line-height: var(--lk-show-leading, 1.2);
     min-inline-size: 48px;
     min-block-size: 48px;
     padding: 2px 12px;
@@ -558,9 +578,9 @@
     border-radius: 12px;
     border: 1px solid var(--border-soft);
     background: var(--paper);
-    font-family: var(--lk-read);
+    font-family: var(--lk-show);
     font-size: 2.6rem;
-    line-height: 1.15;
+    line-height: var(--lk-show-leading, 1.15);
     overflow-wrap: anywhere;
 }
 .lk-rec-body {
@@ -663,9 +683,9 @@
     align-items: baseline;
     justify-content: center;
     gap: 0 0.4em;
-    font-family: var(--lk-read);
+    font-family: var(--lk-show);
     font-size: clamp(2.2rem, calc(150cqi / var(--lk-chars, 3)), 8rem);
-    line-height: 1.1;
+    line-height: var(--lk-show-leading, 1.1);
     text-align: center;
     overflow-wrap: anywhere;
 }
@@ -736,4 +756,17 @@
 }
 .lk-done-text {
     font-size: 1.15rem;
+}
+
+/* Each option reads in its own letters. */
+.lk-letters-schrijf {
+    font-family: "Leeskaarten Schrijfletters", var(--lk-read);
+    font-size: 1.35em;
+    line-height: 1.4;
+}
+.lk-letters input[value="druk"] + span {
+    font-family: var(--lk-read);
+}
+.lk-letters input:disabled + span {
+    color: var(--muted);
 }

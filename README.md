@@ -129,7 +129,12 @@ Enter or a tap for the next. A deck names its own forms (for example *klein*
 and *hoofdletter*) and its own groups. Setup picks whole groups or single
 cards, which forms to show (together, or one at random per card), and
 *zonder tijd*, *met timer* or *tempolezen*. There is no checking and no
-score. In the editor each form is a named column, and a card is dragged by
+score. Cards show *schrijfletters* by default: Playwrite BE VLG, the
+Flemish school handwriting model (SIL OFL 1.1), self-hosted under a path
+that carries its version, cached for good and precached for offline use.
+*Drukletters* switches to the device's own print letters, a choice the
+device remembers. If the handwriting font cannot load, the cards show
+drukletters and *schrijfletters* is shown as unavailable. In the editor each form is a named column, and a card is dragged by
 its grip (or moved with the arrow keys) to another place or group. *Meerdere
 kaarten kiezen* ticks several cards to move or delete them in one go, and
 *Zonder groep* can be given a name to become a group. A parent can record a

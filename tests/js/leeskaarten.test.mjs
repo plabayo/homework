@@ -30,6 +30,7 @@ import {
     removeCards,
     removeForm,
     removeGroup,
+    shownLetters,
     slugify,
     soundType,
     stepCard,
@@ -657,4 +658,13 @@ test("a blank deck starts with one form and no cards", () => {
     assert.equal(deck.forms.length, 1);
     assert.deepEqual(deck.cards, []);
     assert.deepEqual(normalizeDeck(deck), deck);
+});
+
+test("cards show schrijfletters unless chosen otherwise or the font failed", () => {
+    assert.equal(shownLetters("schrijf", "ready"), "schrijf");
+    assert.equal(shownLetters(undefined, "ready"), "schrijf", "schrijfletters is the default");
+    assert.equal(shownLetters("schrijf", "loading"), "schrijf", "the choice stands while the font loads");
+    assert.equal(shownLetters("druk", "ready"), "druk");
+    assert.equal(shownLetters("schrijf", "failed"), "druk", "a font that did not load falls back to drukletters");
+    assert.equal(shownLetters("druk", "failed"), "druk");
 });

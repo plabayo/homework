@@ -35,6 +35,8 @@ const PRECACHE = [
     versionedAsset("/flashcards-search.js"),
     versionedAsset("/woordenboek-data.js"),
     versionedAsset("/leeskaarten-data.js"),
+    // Versioned by its own file name, so it keeps its cache across deploys.
+    "/playwrite-be-vlg-1.003.woff2",
     versionedAsset("/manifest.webmanifest"),
     versionedAsset("/favicon.svg"),
     versionedAsset("/apple-touch-icon.png"),
@@ -99,6 +101,7 @@ function isStaticAsset(url) {
         url.pathname === "/flashcards-search.js" ||
         url.pathname === "/woordenboek-data.js" ||
         url.pathname === "/leeskaarten-data.js" ||
+        url.pathname === "/playwrite-be-vlg-1.003.woff2" ||
         url.pathname === "/manifest.webmanifest" ||
         url.pathname === "/favicon.svg" ||
         url.pathname === "/apple-touch-icon.png" ||
