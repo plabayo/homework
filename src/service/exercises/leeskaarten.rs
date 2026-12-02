@@ -9,13 +9,18 @@ use rama::http::headers::{
     AllowlistSource, HeaderMapExt, PermissionsPolicy, PermissionsPolicyDirective,
     PermissionsPolicyDirectiveName,
 };
-use rama::http::protocols::html::{IntoHtml, dialog, div, input, p, section};
+use rama::http::protocols::html::{
+    IntoHtml, a, button, code, details, dialog, div, h1, h2, h3, header, input, label, li, nav, ol,
+    p, pre, section, span, summary, textarea, ul,
+};
 use rama::http::service::web::response::IntoResponse;
 
-use crate::service::exercises::{ExerciseInfo, PageKind, exercise_breadcrumb};
+use crate::service::exercises::{
+    ExerciseInfo, PageKind, breadcrumb_level_label, exercise_breadcrumb,
+};
 use crate::service::json_ld;
 use crate::service::language_banner::lang_banner;
-use crate::service::layout::{PageInlines, PageMeta, page};
+use crate::service::layout::{PageInlines, PageMeta, page, theme_toggle_button};
 
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "leeskaarten",
@@ -47,7 +52,16 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             module_script: Some(&SCRIPT),
             ..Default::default()
         },
-        (exercise_breadcrumb(INFO), body()),
+        (
+            exercise_breadcrumb(INFO),
+            section!(
+                id = "leeskaarten",
+                class = "lk",
+                containers(),
+                p!(id = "lk-status", class = "lk-status", role = "status"),
+            ),
+            recorder(),
+        ),
         banner,
     )
     .into_response();
@@ -71,29 +85,216 @@ pub async fn handler(req: Request) -> impl IntoResponse {
 }
 
 /// Empty containers that `leeskaarten.js` fills: the deck list with the
-/// practice setup, the editor, the practice screen and the end screen, plus
-/// the recording dialog.
-fn body() -> impl IntoHtml {
+/// practice setup, the editor, the practice screen and the end screen. The
+/// import page carries them too, hidden, so the one script runs on both.
+fn containers() -> impl IntoHtml {
     (
-        section!(
-            id = "leeskaarten",
-            class = "lk",
-            div!(id = "lk-home"),
-            div!(id = "lk-editor", hidden? = true),
-            div!(id = "lk-play", hidden? = true),
-            div!(id = "lk-done", hidden? = true),
-            p!(id = "lk-status", class = "lk-status", role = "status"),
+        div!(id = "lk-home"),
+        div!(id = "lk-editor", hidden? = true),
+        div!(id = "lk-play", hidden? = true),
+        div!(id = "lk-done", hidden? = true),
+    )
+}
+
+fn recorder() -> impl IntoHtml {
+    dialog!(
+        id = "lk-recorder",
+        class = "lk-recorder",
+        "aria-labelledby" = "lk-rec-title"
+    )
+}
+
+pub const IMPORT_PATH: &str = "/extra/leeskaarten/import";
+const IMPORT_DESCRIPTION: &str = "Voeg een leesdeck toe uit een .zip met opnames of uit JSON, zelf geschreven of door een AI-assistent.";
+
+/// Importing a deck, kept off the main page: most parents never need it.
+/// Picking a file or pasting JSON on top, and below it, always open, what
+/// a .zip and a JSON deck are for and how a JSON deck is written.
+pub async fn import_handler(req: Request) -> impl IntoResponse {
+    page(
+        PageMeta {
+            title: "leeskaarten importeren — Oefeningen Basisschool",
+            description: IMPORT_DESCRIPTION,
+            og_path: Cow::Borrowed(IMPORT_PATH),
+            favicon_emoji: INFO.icon,
+            structured_data: None,
+        },
+        PageInlines {
+            style: Some(&STYLE),
+            module_script: Some(&SCRIPT),
+            ..Default::default()
+        },
+        (
+            import_bar(),
+            section!(
+                id = "leeskaarten",
+                class = "lk",
+                "data-view" = "import",
+                containers(),
+                a!(class = "lk-back", href = INFO.path, "← Terug naar je decks"),
+                p!(
+                    class = "page-intro",
+                    "Een deck van een ander toestel, van de juf of meester, of zelf geschreven als JSON? Voeg het hier toe."
+                ),
+                import_form(),
+                json_docs(),
+            ),
+            recorder(),
+        ),
+        lang_banner(req.headers()),
+    )
+}
+
+fn import_bar() -> impl IntoHtml {
+    header!(
+        class = "exercise-bar",
+        nav!(
+            class = "breadcrumb",
+            "aria-label" = "kruimelpad",
+            ol!(
+                li!(a!(
+                    class = "home-link",
+                    href = "/",
+                    span!(class = "icon", "aria-hidden" = "true", "🏠 "),
+                    "start",
+                )),
+                li!(a!(
+                    href = format!("/#niveau-{}", INFO.level),
+                    breadcrumb_level_label(INFO.level)
+                )),
+                li!(a!(href = INFO.path, INFO.label)),
+                li!("aria-current" = "page", h1!("importeren")),
+            ),
+        ),
+        theme_toggle_button(),
+    )
+}
+
+fn import_form() -> impl IntoHtml {
+    section!(
+        class = "lk-import",
+        "aria-labelledby" = "lk-import-title",
+        h2!(id = "lk-import-title", "Kies een bestand"),
+        p!(
+            "Een .zip uit ⇩ Exporteer, met de opnames erbij, of een .json-bestand. Importeren voegt altijd een nieuw deck toe: er wordt niets overschreven."
+        ),
+        div!(
+            class = "field",
+            label!(r#for = "lk-import-file", "Een .zip- of .json-bestand"),
             input!(
                 r#type = "file",
                 id = "lk-import-file",
                 accept = ".zip,.json,application/zip,application/json",
-                hidden? = true,
+                "aria-describedby" = "lk-import-note",
             ),
         ),
-        dialog!(
-            id = "lk-recorder",
-            class = "lk-recorder",
-            "aria-labelledby" = "lk-rec-title"
+        p!(
+            id = "lk-import-note",
+            class = "lk-hint",
+            "🔒 Het bestand blijft op dit toestel. Er gaat niets naar onze server."
+        ),
+        details!(
+            class = "lk-paste",
+            summary!("Of plak JSON"),
+            div!(
+                class = "field",
+                label!(r#for = "lk-json-text", "JSON van je deck"),
+                textarea!(
+                    id = "lk-json-text",
+                    rows = "8",
+                    spellcheck = "false",
+                    autocapitalize = "off",
+                    autocomplete = "off",
+                ),
+            ),
+            button!(
+                r#type = "button",
+                id = "lk-json-import",
+                class = "default-button",
+                "Importeer deze JSON"
+            ),
+        ),
+        p!(id = "lk-status", class = "lk-status", role = "status"),
+        a!(
+            id = "lk-open-deck",
+            class = "default-button primary",
+            href = INFO.path,
+            hidden? = true,
+            "Naar je decks →"
+        ),
+    )
+}
+
+const JSON_EXAMPLE: &str = r#"{
+  "name": "Dieren",
+  "forms": ["woord", "met lidwoord"],
+  "groups": [
+    {
+      "name": "Huisdieren",
+      "cards": [["kat", "de kat"], ["hond", "de hond"]]
+    },
+    {
+      "name": "Op de boerderij",
+      "cards": [["koe", "de koe"], ["schaap", "het schaap"]]
+    }
+  ],
+  "cards": [["vis", "de vis"]]
+}"#;
+
+fn json_docs() -> impl IntoHtml {
+    section!(
+        class = "lk-json-docs",
+        "aria-labelledby" = "lk-json-title",
+        h2!(id = "lk-json-title", "Een leesdeck maken met JSON"),
+        h3!("Waarvoor?"),
+        ul!(
+            li!(
+                "Veel kaarten in één keer: de woordenlijst van deze week, met groepen en vormen, zonder elke kaart apart te typen."
+            ),
+            li!(
+                "Een AI-assistent laten helpen: geef de woorden en het voorbeeld hieronder, en plak wat de assistent teruggeeft."
+            ),
+            li!(
+                "Daarna neem je in ✏️ Bewerk de geluiden op. Een JSON-deck heeft nog geen geluiden; een .zip uit ⇩ Exporteer wel."
+            ),
+        ),
+        h3!("Zo ziet het eruit"),
+        pre!(
+            class = "lk-json-example",
+            tabindex = "0",
+            code!(id = "lk-json-example", JSON_EXAMPLE)
+        ),
+        button!(
+            r#type = "button",
+            class = "lk-link",
+            id = "lk-json-copy",
+            "Kopieer het voorbeeld"
+        ),
+        ul!(
+            class = "lk-json-rules",
+            li!(code!("name"), ": de naam van het deck."),
+            li!(
+                code!("forms"),
+                ": de namen van de vormen, zoals klein en hoofdletter. Laat je dit weg, dan heeft elke kaart één tekst."
+            ),
+            li!(
+                code!("groups"),
+                ": groepen met elk een ",
+                code!("name"),
+                " en hun ",
+                code!("cards"),
+                "."
+            ),
+            li!(code!("cards"), " helemaal onderaan: kaarten zonder groep."),
+            li!(
+                "Een kaart is één tekst (\"kat\") of een lijstje met een tekst per vorm, in de volgorde van de vormen ([\"kat\", \"de kat\"])."
+            ),
+        ),
+        h3!("Een vraag voor een AI-assistent"),
+        p!("Bijvoorbeeld, met het voorbeeld van hierboven erin geplakt:"),
+        p!(
+            class = "lk-json-prompt",
+            "Maak een deck voor leeskaarten in JSON, net zoals dit voorbeeld: (plak hier het voorbeeld). Gebruik de vormen \"woord\" en \"met lidwoord\", en zet deze woorden in groepen per thema: kat, hond, koe, schaap, vis. Geef alleen de JSON terug."
         ),
     )
 }

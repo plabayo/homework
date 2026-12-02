@@ -147,9 +147,11 @@ gets a 🔊 in its top right corner to listen while practising, away from
 *Volgende*. Under *Volgende*, a quiet *‹ vorige* (or ←) steps back a card
 and *stoppen* ends the round. Decks and recordings stay on the device.
 They can be duplicated, and exported or imported as a `.zip`, but never
-shared by link. A deck can also be imported from JSON, a file or pasted
-text, written by hand or by an AI assistant; the page shows the format with
-an example. JSON carries no recordings. The example deck *Letters en klanken* (48 Flemish
+shared by link. *⇪ Importeer* opens its own page, `/extra/leeskaarten/import`,
+kept off the deck list because most parents never need it: a `.zip` or a JSON
+file, or pasted JSON, on top, and below it what each is for, the JSON format
+with an example, and a sample request for an AI assistant. JSON carries no
+recordings. The example deck *Letters en klanken* (48 Flemish
 first-grade letters in six groups) is added once and stays gone when deleted.
 
 On the flashcards page, **Zoek kaarten** searches all decks by default.

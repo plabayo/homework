@@ -194,6 +194,23 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
     )
     .await?;
 
+    // Importing is on its own page; the deck list only links there.
+    let link = js(
+        driver,
+        "return document.querySelector('a.lk-btn-new[href=\"/extra/leeskaarten/import\"]')?.textContent",
+    )
+    .await?;
+    assert_eq!(link, "⇪ Importeer");
+    assert_eq!(
+        js(driver, "return !document.getElementById('lk-json')").await?,
+        true,
+        "the JSON help is no longer on the deck page"
+    );
+    click(driver, "a.lk-btn-new[href='/extra/leeskaarten/import']").await?;
+    wait_for_css(driver, "#lk-import-file", TIMEOUT).await?;
+    wait_for_text(driver, ".lk-json-docs", "Waarvoor?", TIMEOUT).await?;
+    check_a11y(driver).await?;
+
     // Import: a zip exported from this deck comes back as a new deck.
     driver
         .execute_async(
@@ -221,20 +238,6 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
         )
         .await?;
     wait_for_text(driver, "#lk-status", "geïmporteerd, met 1 opname", TIMEOUT).await?;
-    wait_for_text(
-        driver,
-        ".deck-item.selected .deck-name",
-        "Woorden van Lotte (2)",
-        TIMEOUT,
-    )
-    .await?;
-    wait_for_text(
-        driver,
-        ".deck-item.selected .deck-meta",
-        "1 kaart · 1 🔊",
-        TIMEOUT,
-    )
-    .await?;
 
     // A file that is not a zip is refused with a message.
     driver
@@ -250,6 +253,23 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
         )
         .await?;
     wait_for_text(driver, "#lk-status.is-error", "geen zip-bestand", TIMEOUT).await?;
+
+    // Back to the decks, the imported one chosen.
+    click(driver, "#lk-open-deck").await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-name",
+        "Woorden van Lotte (2)",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_text(
+        driver,
+        ".deck-item.selected .deck-meta",
+        "1 kaart · 1 🔊",
+        TIMEOUT,
+    )
+    .await?;
 
     // Deleting the example deck sticks across a reload.
     js(driver, "window.confirm = () => true; return true").await?;
@@ -485,10 +505,13 @@ async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult
     let driver = &browser.driver;
     open(driver, &app).await?;
 
-    // Pasted JSON, as an AI assistant would write it: no ids anywhere.
+    // Pasted JSON on the import page, as an AI assistant would write it: no
+    // ids anywhere.
+    driver.goto(app.url("/extra/leeskaarten/import")).await?;
+    wait_for_css(driver, ".lk-paste", TIMEOUT).await?;
     js(
         driver,
-        "document.getElementById('lk-json').open = true; return true",
+        "document.querySelector('.lk-paste').open = true; return true",
     )
     .await?;
     check_a11y(driver).await?;
@@ -508,6 +531,7 @@ async fn leeskaarten_imports_json_and_changes_many_cards_at_once() -> TestResult
     .await?;
     click(driver, "#lk-json-import").await?;
     wait_for_text(driver, "#lk-status", "geïmporteerd: 5 kaarten", TIMEOUT).await?;
+    click(driver, "#lk-open-deck").await?;
     wait_for_text(driver, ".deck-item.selected .deck-name", "Dieren", TIMEOUT).await?;
 
     // "Zonder groep" gets a name: its three cards are a group now.

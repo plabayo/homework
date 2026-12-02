@@ -133,6 +133,10 @@ pub async fn load_https_app_service()
         )
         .with_get("/extra/woordenboek", exercises::woordenboek::handler)
         .with_get("/extra/leeskaarten", exercises::leeskaarten::handler)
+        .with_get(
+            exercises::leeskaarten::IMPORT_PATH,
+            exercises::leeskaarten::import_handler,
+        )
         .with_not_found(pages::offline::not_found);
 
     let middlewares = (

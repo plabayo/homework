@@ -50,6 +50,7 @@ const PRECACHE = [
     "/extra/flashcards/import",
     "/extra/woordenboek",
     "/extra/leeskaarten",
+    "/extra/leeskaarten/import",
     "/1/mathbox",
     "/1/multiplications",
     "/1/thermometer",

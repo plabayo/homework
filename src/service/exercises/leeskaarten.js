@@ -58,6 +58,8 @@ const LETTERS_KEY = "leeskaarten.letters";
 const HANDWRITING = '1em "Leeskaarten Schrijfletters"';
 const HANDWRITING_TIMEOUT_MS = 10000;
 const root = $("leeskaarten");
+// "import" on /extra/leeskaarten/import, which shares this script.
+const VIEW = root.dataset.view ?? "";
 let lettersPreference = "schrijf";
 let fontState = "loading"; // loading | ready | failed
 try {
@@ -312,6 +314,7 @@ function show(view) {
 }
 
 function route() {
+    if (VIEW === "import") return;
     const hash = location.hash;
     if (editing && !hash.startsWith("#bewerk-")) {
         clearTimeout(saveTimer);
@@ -432,99 +435,15 @@ function renderHome() {
             "div",
             { class: "lk-list-header" },
             h("button", { type: "button", class: "lk-btn-new", id: "lk-new", text: "＋ Nieuw deck" }),
-            h("button", { type: "button", class: "lk-btn-new", id: "lk-import", text: "⇪ Importeer" }),
+            // Importing has its own page: most parents never need it.
+            h("a", { class: "lk-btn-new", href: "/extra/leeskaarten/import", text: "⇪ Importeer" }),
         ),
         list,
         setupForm(deckById(selectedId)) ?? "",
-        jsonHelp(),
     );
 }
 
 // ---------- a deck from JSON ----------
-
-let jsonOpen = false;
-let jsonDraft = "";
-
-const JSON_EXAMPLE = `{
-  "name": "Dieren",
-  "forms": ["woord", "met lidwoord"],
-  "groups": [
-    {
-      "name": "Huisdieren",
-      "cards": [["kat", "de kat"], ["hond", "de hond"]]
-    },
-    {
-      "name": "Op de boerderij",
-      "cards": [["koe", "de koe"], ["schaap", "het schaap"]]
-    }
-  ],
-  "cards": [["vis", "de vis"]]
-}`;
-
-function jsonHelp() {
-    const text = h("textarea", {
-        id: "lk-json-text",
-        rows: "8",
-        spellcheck: "false",
-        autocapitalize: "off",
-        placeholder: '{ "name": "…", "cards": ["…"] }',
-    });
-    text.value = jsonDraft;
-    const details = h(
-        "details",
-        { class: "lk-json", id: "lk-json" },
-        h("summary", { text: "Een deck maken met JSON, bijvoorbeeld met een AI-assistent" }),
-        h(
-            "div",
-            { class: "lk-json-body" },
-            h("p", {
-                text: "Schrijf een deck als JSON, of laat een AI-assistent dat doen, en importeer het met ⇪ Importeer of plak het hieronder. Daarna hoef je alleen nog de geluiden op te nemen.",
-            }),
-            h(
-                "pre",
-                { class: "lk-json-example", tabindex: "0" },
-                h("code", { id: "lk-json-example", text: JSON_EXAMPLE }),
-            ),
-            h(
-                "ul",
-                { class: "lk-json-rules" },
-                h("li", {}, h("code", { text: "name" }), ": de naam van het deck."),
-                h(
-                    "li",
-                    {},
-                    h("code", { text: "forms" }),
-                    ": de namen van de vormen, zoals klein en hoofdletter. Laat je dit weg, dan heeft elke kaart één tekst.",
-                ),
-                h(
-                    "li",
-                    {},
-                    h("code", { text: "groups" }),
-                    ": groepen met elk een ",
-                    h("code", { text: "name" }),
-                    " en hun ",
-                    h("code", { text: "cards" }),
-                    ".",
-                ),
-                h("li", {}, h("code", { text: "cards" }), " helemaal onderaan: kaarten zonder groep."),
-                h("li", {
-                    text: 'Een kaart is één tekst ("kat") of een lijstje met een tekst per vorm, in de volgorde van de vormen (["kat", "de kat"]).',
-                }),
-            ),
-            h("button", { type: "button", class: "lk-link", id: "lk-json-copy", text: "Kopieer het voorbeeld" }),
-            h("label", { for: "lk-json-text", text: "Plak hier je JSON" }),
-            text,
-            h("button", { type: "button", class: "default-button", id: "lk-json-import", text: "Importeer deze JSON" }),
-        ),
-    );
-    details.open = jsonOpen;
-    details.addEventListener("toggle", () => {
-        jsonOpen = details.open;
-    });
-    text.addEventListener("input", () => {
-        jsonDraft = text.value;
-    });
-    return details;
-}
 
 // A deck from JSON text, pasted or from a file. Says what is wrong with it.
 async function importJson(text) {
@@ -541,30 +460,43 @@ async function importJson(text) {
     );
     deck.createdAt = Date.now();
     if (!(await storeDeck(deck, []))) return false;
-    select(deck.id);
-    jsonDraft = "";
-    renderHome();
-    say(
+    const pasted = $("lk-json-text");
+    if (pasted) pasted.value = "";
+    imported(
+        deck,
         `Deck „${deck.name}" geïmporteerd: ${plural(deck.cards.length, "kaart", "kaarten")}. Neem de geluiden op via ✏️ Bewerk.`,
     );
     return true;
 }
 
-els.home.addEventListener("click", async (e) => {
+// The new deck is chosen for when the parent goes back to the decks.
+function imported(deck, message) {
+    select(deck.id);
+    say(message);
+    const open = $("lk-open-deck");
+    if (open) open.hidden = false;
+}
+
+// The import page: pasting JSON and copying the example.
+root.addEventListener("click", async (e) => {
     const target = e.target.closest("button");
-    if (!target) return;
-    if (target.id === "lk-new") return newDeck();
-    if (target.id === "lk-import") return els.importFile.click();
-    if (target.id === "lk-json-import") return importJson(jsonDraft);
-    if (target.id === "lk-json-copy") {
+    if (!target || VIEW !== "import") return;
+    if (target.id === "lk-json-import") {
+        await importJson($("lk-json-text")?.value ?? "");
+    } else if (target.id === "lk-json-copy") {
         try {
-            await navigator.clipboard.writeText(JSON_EXAMPLE);
+            await navigator.clipboard.writeText($("lk-json-example")?.textContent ?? "");
             say("Het voorbeeld is gekopieerd.");
         } catch {
             say("Kopiëren lukte niet. Selecteer het voorbeeld en kopieer het zelf.", { error: true });
         }
-        return;
     }
+});
+
+els.home.addEventListener("click", async (e) => {
+    const target = e.target.closest("button");
+    if (!target) return;
+    if (target.id === "lk-new") return newDeck();
     const id = target.closest("[data-deck-id]")?.dataset.deckId;
     const deck = deckById(id);
     switch (target.dataset.action) {
@@ -663,7 +595,8 @@ async function exportDeck(deck) {
     say(`„${deck.name}" geëxporteerd, met ${plural(sounds.size, "opname", "opnames")}.`);
 }
 
-els.importFile.addEventListener("change", async () => {
+// The file field lives on the import page only.
+els.importFile?.addEventListener("change", async () => {
     const file = els.importFile.files?.[0];
     els.importFile.value = "";
     if (!file) return;
@@ -692,9 +625,7 @@ els.importFile.addEventListener("change", async () => {
     deck.createdAt = Date.now();
     const records = sounds.map(({ bytes, ...s }) => ({ ...s, blob: new Blob([bytes], { type: s.type }) }));
     if (!(await storeDeck(deck, records))) return;
-    select(deck.id);
-    renderHome();
-    say(`Deck „${deck.name}" geïmporteerd, met ${plural(sounds.length, "opname", "opnames")}.`);
+    imported(deck, `Deck „${deck.name}" geïmporteerd, met ${plural(sounds.length, "opname", "opnames")}.`);
 });
 
 // ---------- practice setup ----------
@@ -2336,9 +2267,12 @@ document.addEventListener("keydown", (e) => {
 
 // ---------- start ----------
 
-applyLetters();
-loadHandwriting();
+if (VIEW !== "import") {
+    applyLetters();
+    loadHandwriting();
+}
 try {
+    // On the import page the decks are loaded only to keep new names unique.
     await load();
     route();
 } catch {

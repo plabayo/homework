@@ -187,26 +187,58 @@
     justify-content: flex-end;
 }
 
-/* ---------- a deck from JSON ---------- */
+/* ---------- import page ---------- */
 
-.lk-json {
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius);
-    padding: 8px 12px;
+.lk-back {
+    align-self: flex-start;
 }
-.lk-json summary {
-    cursor: pointer;
-    font-weight: 600;
-    padding-block: 6px;
-}
-.lk-json-body {
+.lk-import,
+.lk-json-docs {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
 }
+.lk-import {
+    padding: clamp(12px, 3vw, 18px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--paper);
+}
+.lk-import .field,
+.lk-paste,
+.lk-import textarea {
+    align-self: stretch;
+}
+.lk-import input[type="file"] {
+    max-inline-size: 100%;
+}
+.lk-paste summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding-block: 6px;
+}
+.lk-paste[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+.lk-json-docs h2 {
+    font-size: 1.2rem;
+}
+.lk-json-docs h3 {
+    font-size: 1rem;
+    margin-block-start: 6px;
+}
+.lk-json-docs ul {
+    padding-inline-start: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
 .lk-json-example,
-.lk-json textarea {
+.lk-import textarea {
     align-self: stretch;
     padding: 10px;
     border: 1px solid var(--border);
@@ -219,17 +251,21 @@
 }
 .lk-json-example {
     overflow-x: auto;
+    max-inline-size: 100%;
 }
 .lk-json-rules {
-    padding-inline-start: 1.2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
     font-size: 0.92rem;
 }
-.lk-json code {
+.lk-json-docs code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.9em;
+}
+.lk-json-prompt {
+    align-self: stretch;
+    padding: 10px 12px;
+    border-inline-start: 4px solid var(--accent);
+    background: var(--accent-tint);
+    border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 /* ---------- practice setup ---------- */
