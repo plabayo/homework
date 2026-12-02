@@ -2,7 +2,13 @@
 // License: https://github.com/plabayo/homework/blob/main/LICENSE
 // Source-available; non-commercial use only.
 
-import { createScreenWakeLockController, leavePageView, pushPageView, replacePageView } from "@homework";
+import {
+    createScreenWakeLockController,
+    leavePageView,
+    pushPageView,
+    replacePageView,
+    setScreenCrumb,
+} from "@homework";
 import {
     archiveToDeck,
     blankDeck,
@@ -302,9 +308,13 @@ async function storeDeck(deck, sounds) {
 // ---------- views and addresses ----------
 
 const VIEWS = ["home", "editor", "play", "done"];
+// Every screen but the deck list has a crumb of its own; the page crumb
+// leads back to the deck list.
+const SCREEN_CRUMBS = { editor: "bewerken", play: "lezen", done: "klaar" };
 
 function show(view) {
     for (const v of VIEWS) els[v].hidden = v !== view;
+    setScreenCrumb(SCREEN_CRUMBS[view] ?? null, backHome);
     say("");
     // Leaving practice abandons the round; Forward cannot resume it.
     if (view !== "play" && round) {

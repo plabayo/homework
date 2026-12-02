@@ -2216,11 +2216,11 @@
         color: var(--fg);
         font-weight: 600;
     }
-    /* The leaf `<li>` wraps an `<h1>` (kept for SEO/a11y) — strip the
+    /* The page's `<li>` wraps an `<h1>` (kept for SEO/a11y) — strip the
        default browser heading margins and force-inherit its display
        behaviour so the heading sits inline like any other breadcrumb item
        instead of breaking onto its own line. */
-    .breadcrumb [aria-current="page"] h1 {
+    .breadcrumb li > h1 {
         font-size: inherit;
         font-weight: inherit;
         margin: 0;

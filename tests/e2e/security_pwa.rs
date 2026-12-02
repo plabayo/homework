@@ -8,7 +8,9 @@
 // <dialog>-fallback behaviour. See the NOTE further down for why the
 // 64 KiB body limit isn't e2e-tested.
 
-use super::helpers::{click, inject_deck, set_checkbox, set_input_value, wait_for_css};
+use super::helpers::{
+    click, follow_link, inject_deck, set_checkbox, set_input_value, wait_for_css,
+};
 use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver};
 
 /// Run a `fetch(url)` in the page context and return (status, content-type,
@@ -213,7 +215,7 @@ async fn leave_guard_falls_back_to_confirm_when_dialog_unsupported() -> TestResu
 
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='multiplications']").await?;
+    follow_link(driver, "a[data-exercise-id='multiplications']").await?;
     wait_for_css(driver, "#form-setup", Duration::from_secs(10)).await?;
 
     // Stub out showModal and record every window.confirm() invocation.
@@ -269,7 +271,7 @@ async fn leave_guard_dialog_has_aria_labelledby() -> TestResult<()> {
 
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='multiplications']").await?;
+    follow_link(driver, "a[data-exercise-id='multiplications']").await?;
     wait_for_css(driver, "#form-setup", Duration::from_secs(10)).await?;
 
     set_input_value(driver, "#num-exercises", "1").await?;

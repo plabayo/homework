@@ -3,8 +3,8 @@
 // Source-available; non-commercial use only.
 
 use super::helpers::{
-    click, parse_product_answer, poll_until, selector_has_disabled, set_checkbox, set_input_value,
-    text_of, wait_for_css, wait_for_nonempty_text, wait_for_text,
+    click, follow_link, parse_product_answer, poll_until, selector_has_disabled, set_checkbox,
+    set_input_value, text_of, wait_for_css, wait_for_nonempty_text, wait_for_text,
 };
 use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver};
 
@@ -414,7 +414,7 @@ async fn exercise_home_link_warns_before_losing_progress() -> TestResult<()> {
 
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='multiplications']").await?;
+    follow_link(driver, "a[data-exercise-id='multiplications']").await?;
     wait_for_css(driver, "#form-setup", Duration::from_secs(10)).await?;
 
     set_input_value(driver, "#num-exercises", "1").await?;
@@ -461,7 +461,7 @@ async fn exercise_home_link_warns_before_losing_progress() -> TestResult<()> {
     // Regression: choosing "Stop oefening" via the home link must save the
     // partial session, not silently drop it. Re-visit the exercise and confirm
     // the answered question shows up in the history block.
-    click(driver, "a[data-exercise-id='multiplications']").await?;
+    follow_link(driver, "a[data-exercise-id='multiplications']").await?;
     wait_for_css(driver, "#form-setup", Duration::from_secs(10)).await?;
     wait_for_css(driver, ".history-session", Duration::from_secs(10)).await?;
 
@@ -478,7 +478,7 @@ async fn exercise_browser_back_warns_before_losing_progress() -> TestResult<()> 
 
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='multiplications']").await?;
+    follow_link(driver, "a[data-exercise-id='multiplications']").await?;
     wait_for_css(driver, "#form-setup", Duration::from_secs(10)).await?;
 
     set_input_value(driver, "#num-exercises", "1").await?;
@@ -521,7 +521,7 @@ async fn exercise_browser_back_stop_saves_partial_session() -> TestResult<()> {
 
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='multiplications']").await?;
+    follow_link(driver, "a[data-exercise-id='multiplications']").await?;
     wait_for_css(driver, "#form-setup", Duration::from_secs(10)).await?;
 
     set_input_value(driver, "#num-exercises", "1").await?;
@@ -610,7 +610,7 @@ async fn no_leave_guard_before_any_answer_back_button() -> TestResult<()> {
     // Navigate from home so there is a real back-destination in history.
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='multiplications']").await?;
+    follow_link(driver, "a[data-exercise-id='multiplications']").await?;
     wait_for_css(driver, "#form-setup", Duration::from_secs(10)).await?;
 
     set_input_value(driver, "#num-exercises", "1").await?;
@@ -1237,6 +1237,57 @@ async fn clear_chip_resets_and_refocuses_answer_input() -> TestResult<()> {
     assert_eq!(
         focused_id, "answer",
         "expected the answer input to be focused after wis"
+    );
+
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+/// On a screen past setup, the bar's page crumb is a link back and the
+/// screen has a crumb of its own; the link leaves like "terug naar menu",
+/// asking first once a question is answered, and from the result. Back on setup, the page crumb
+/// is where you are again, and no link.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser (Chrome/Edge/Firefox) and its driver; run via `just test-e2e`"]
+async fn breadcrumb_names_each_screen_and_leads_back() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    let timeout = Duration::from_secs(10);
+    let page_crumb = ".exercise-bar a.page-crumb[href='/1/multiplications']";
+    let current = ".exercise-bar .breadcrumb li[aria-current='page']";
+
+    driver.goto(app.url("/1/multiplications")).await?;
+    wait_for_css(driver, "#form-setup", timeout).await?;
+    assert_eq!(text_of(driver, current).await?, "maaltafels");
+    assert!(driver.find_all(By::Css(page_crumb)).await?.is_empty());
+
+    set_input_value(driver, "#num-exercises", "2").await?;
+    set_checkbox(driver, "#table-2", true).await?;
+    click(driver, "#form-setup button[type='submit']").await?;
+    wait_for_text(driver, current, "oefenen", timeout).await?;
+    let prompt = wait_for_nonempty_text(driver, "#exercise-content p", timeout).await?;
+    let answer = parse_product_answer(&prompt)?;
+    set_input_value(driver, "#answer", &answer.to_string()).await?;
+    click(driver, "#button-check").await?;
+    wait_for_text(driver, "#exercise-title", "oefening 2 van 2", timeout).await?;
+
+    click(driver, page_crumb).await?;
+    click(driver, "#stop-stay").await?;
+    assert_eq!(text_of(driver, current).await?, "oefenen");
+    // Stopping keeps the answered question: its result has a crumb too.
+    click(driver, page_crumb).await?;
+    click(driver, "#stop-confirm").await?;
+    wait_for_text(driver, current, "resultaat", timeout).await?;
+    click(driver, page_crumb).await?;
+    wait_for_css(driver, "#page-setup:not([hidden])", timeout).await?;
+    wait_for_text(driver, current, "maaltafels", timeout).await?;
+    assert!(driver.find_all(By::Css(page_crumb)).await?.is_empty());
+    assert!(
+        driver
+            .find_all(By::Css(".exercise-bar .screen-crumb"))
+            .await?
+            .is_empty()
     );
 
     driver.clone().quit().await?;

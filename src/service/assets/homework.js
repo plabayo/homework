@@ -1141,6 +1141,52 @@ export function refreshLeaveGuards() {
     syncLeaveGuardSentinel();
 }
 
+// ---------- the breadcrumb on a page's own screens ----------
+//
+// The bar's last crumb names the page and is no link: it is where you are.
+// A screen the page's script swaps in (a practice round, its result, an
+// editor) is somewhere else, though. There the page crumb becomes a link
+// back to the page's main screen, and the screen gets a crumb of its own:
+// start › Extra › leeskaarten › bewerken. `onLeave` goes back the way the
+// screen's own back button does, asking first where that button would; a
+// modified click (new tab) just follows the link. `null` restores the crumb.
+let leaveScreen = null;
+
+export function setScreenCrumb(label, onLeave = null) {
+    const list = document.querySelector(".exercise-bar .breadcrumb ol");
+    const title = list?.querySelector(":scope > li > h1");
+    if (!title) return;
+    const pageItem = title.parentElement;
+    list.querySelector(":scope > .screen-crumb")?.remove();
+    let link = title.querySelector(":scope > a");
+    leaveScreen = label ? onLeave : null;
+    if (!label) {
+        if (link) title.replaceChildren(...link.childNodes);
+        pageItem.setAttribute("aria-current", "page");
+        return;
+    }
+    if (!link) {
+        link = document.createElement("a");
+        link.className = "page-crumb";
+        link.href = location.pathname;
+        link.append(...title.childNodes);
+        title.append(link);
+    }
+    pageItem.removeAttribute("aria-current");
+    const item = document.createElement("li");
+    item.className = "screen-crumb";
+    item.setAttribute("aria-current", "page");
+    item.textContent = label;
+    list.append(item);
+}
+
+document.addEventListener("click", (e) => {
+    if (!leaveScreen || !e.target.closest?.("a.page-crumb")) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    leaveScreen();
+});
+
 // ---------- in-page views and history ----------
 //
 // Client-side screens — an exercise session, its result, a deck editor — each
@@ -2650,7 +2696,20 @@ export function runExercise(spec) {
         fitPractice({ waitForKeyboard: !keyboardOpen });
     });
 
+    // The breadcrumb names each screen past setup. Its page crumb leaves a
+    // session through the reset button, which asks first like that button.
+    const SCREEN_CRUMBS = { play: "oefenen", result: "resultaat", print: "afdrukken" };
+    function leaveScreen() {
+        if (currentView === "play") play.querySelector(".exercise-meta .button-reset")?.click();
+        else goToSetup();
+    }
+
     function show(which) {
+        // Only moving to or from one of these screens: on setup, the crumb
+        // belongs to the exercise (flashcards names its deck editor there).
+        if (SCREEN_CRUMBS[which] || SCREEN_CRUMBS[currentView]) {
+            setScreenCrumb(SCREEN_CRUMBS[which] ?? null, leaveScreen);
+        }
         currentView = which;
         play.toggleAttribute("data-practising", which === "play");
         setup.hidden = which !== "setup";

@@ -282,6 +282,27 @@ pub(crate) async fn copy_ai_prompt(driver: &WebDriver, id: &str) -> TestResult<S
     Ok(copied)
 }
 
+/// Follows a link to another page and waits until that page has settled:
+/// loaded, and its cross-document view transition over. While the
+/// transition runs its pseudo-elements sit on top, so a click lands on
+/// <html> instead ("element click intercepted").
+pub(crate) async fn follow_link(driver: &WebDriver, selector: &str) -> TestResult<()> {
+    let from = driver.current_url().await?.to_string();
+    click(driver, selector).await?;
+    poll_until("the next page to settle", Duration::from_secs(10), || async {
+        let settled = driver
+            .execute(
+                r#"let moving = false;
+                try { moving = document.documentElement.matches(":active-view-transition"); } catch {}
+                return document.readyState === "complete" && !moving ? location.href : null;"#,
+                vec![],
+            )
+            .await?;
+        Ok(settled.json().as_str().is_some_and(|href| href != from))
+    })
+    .await
+}
+
 pub(crate) async fn set_input_value(
     driver: &WebDriver,
     selector: &str,

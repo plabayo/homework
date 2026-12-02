@@ -139,9 +139,20 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
     let driver = &browser.driver;
     open(driver, &app).await?;
 
-    // A new deck with two forms and one card.
+    // A new deck with two forms and one card. The bar names the editor,
+    // with leeskaarten as the way back.
     click(driver, "#lk-new").await?;
     wait_for_css(driver, "#lk-deck-name", TIMEOUT).await?;
+    assert_eq!(
+        text_of(driver, ".exercise-bar li[aria-current='page']").await?,
+        "bewerken"
+    );
+    wait_for_css(
+        driver,
+        ".exercise-bar a.page-crumb[href='/extra/reading-cards']",
+        TIMEOUT,
+    )
+    .await?;
     fill(driver, "#lk-deck-name", "Woorden met ui").await?;
     fill(driver, ".lk-form-input", "woord").await?;
     click(driver, "#lk-add-form").await?;

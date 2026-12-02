@@ -26,6 +26,7 @@ import {
     runExercise,
     scrollBehavior,
     setLeaveGuard,
+    setScreenCrumb,
     shuffle,
 } from "@homework";
 
@@ -1809,6 +1810,7 @@ function deckListItemHtml(deck) {
 
 function renderList() {
     clearEditorLeaveGuard();
+    if (!document.getElementById("page-setup")?.hidden) setScreenCrumb(null);
     const decks = loadDecks();
     combinedDeckIds = new Set([...combinedDeckIds].filter((id) => decks.some((deck) => deck.id === id)));
     rememberSelection();
@@ -2044,6 +2046,9 @@ function reviewBreadcrumb() {
     reset.hidden = reviewState.active;
     playPage().querySelector(".fc-breadcrumb")?.remove();
     if (!reviewState.active) return;
+    // The page's bar names the screen too; its flitskaarten crumb leaves the
+    // way the "Flitskaarten" crumb here does.
+    setScreenCrumb("kaarten", () => playPage().querySelector(".fc-breadcrumb .home-link")?.click());
     const grid = escapeHtml(reviewState.gridLabel);
     const items = reviewState.grid
         ? `<li aria-current="page">${grid}</li>`
@@ -2794,6 +2799,10 @@ function renderEditor() {
         if (saveDeckFromEditor(editorState.mode === "edit" ? editorState.id : null)) closeEditor();
     });
     managerRoot.querySelector("#fc-cancel-edit").addEventListener("click", closeEditor);
+    // The bar's flitskaarten crumb leaves like the editor's own, asking first.
+    setScreenCrumb(editorState.mode === "new" ? "nieuw deck" : "bewerken", () =>
+        managerRoot.querySelector(".deck-editor .fc-breadcrumb .home-link")?.click(),
+    );
     bindRemoveButtons();
     bindHintCheckboxes();
     managerRoot.querySelectorAll(".card-row").forEach((row) => {

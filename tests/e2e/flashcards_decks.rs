@@ -3,8 +3,8 @@
 // Source-available; non-commercial use only.
 
 use super::helpers::{
-    click, generate_import_param, inject_deck_json, select_deck_and_start, set_input_value,
-    wait_for_css, wait_for_enabled, wait_for_nonempty_text, wait_for_text,
+    click, follow_link, generate_import_param, inject_deck_json, select_deck_and_start,
+    set_input_value, wait_for_css, wait_for_enabled, wait_for_nonempty_text, wait_for_text,
 };
 use super::{BrowserHarness, By, Duration, TestApp, TestResult};
 
@@ -161,7 +161,7 @@ async fn flashcards_unsaved_editor_browser_back_can_stay_on_page() -> TestResult
 
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='flashcards']").await?;
+    follow_link(driver, "a[data-exercise-id='flashcards']").await?;
     wait_for_css(driver, "#deck-manager", Duration::from_secs(10)).await?;
 
     click(driver, "#fc-new-deck").await?;

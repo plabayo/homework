@@ -19,6 +19,7 @@ import {
     preciseTimePhrase,
     readFields,
     runExercise,
+    setScreenCrumb,
     shuffle,
     sizeFlip,
     weightedPlan,
@@ -691,10 +692,12 @@ function mountFreeplay() {
     openBtn?.addEventListener("click", () => {
         pageSetup.hidden = true;
         pageFreeplay.hidden = false;
+        setScreenCrumb("vrij verkennen", () => backBtn.click());
     });
     backBtn?.addEventListener("click", () => {
         pageFreeplay.hidden = true;
         pageSetup.hidden = false;
+        setScreenCrumb(null);
     });
 
     clockDiv.innerHTML = clockSvg(6, 0, { interactive: true, showSeconds: true, s: 0 });

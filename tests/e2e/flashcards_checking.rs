@@ -8,8 +8,8 @@
 //! right away, on the result, and later in the history.
 
 use super::helpers::{
-    click, inject_deck_json, poll_until, select_deck_and_start, set_input_value, wait_for_css,
-    wait_for_text,
+    click, follow_link, inject_deck_json, poll_until, select_deck_and_start, set_input_value,
+    wait_for_css, wait_for_text,
 };
 use super::{BrowserHarness, By, Duration, TestApp, TestResult, WebDriver, check_a11y};
 
@@ -582,7 +582,7 @@ async fn flashcards_screens_follow_browser_back_and_forward() -> TestResult<()> 
     let driver = &browser.driver;
     driver.goto(app.url("/")).await?;
     wait_for_css(driver, ".exercise-list", Duration::from_secs(10)).await?;
-    click(driver, "a[data-exercise-id='flashcards']").await?;
+    follow_link(driver, "a[data-exercise-id='flashcards']").await?;
     wait_for_css(driver, "#deck-manager .deck-item", Duration::from_secs(10)).await?;
 
     // The deck editor: Back returns to the deck list, Forward reopens it.
