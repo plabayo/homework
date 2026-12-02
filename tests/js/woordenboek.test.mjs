@@ -9,6 +9,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
     dedupe,
+    findSaying,
+    relatedSayings,
+    sayingWords,
     editDistance,
     expandSlashes,
     highlightRanges,
@@ -219,4 +222,34 @@ test("offline spelling prefers swapped or missing letters", () => {
     assert.equal(suggestSpellings(doubles, "koie")[0], "koe");
     assert.ok(!suggestSpellings(list, "kat").includes("kut"));
     assert.deepEqual(suggestSpellings(list, "k"), []);
+});
+
+test("a saying's own words leave out the small ones, accents kept", () => {
+    assert.deepEqual(sayingWords("De koe bij de horens vatten"), ["koe", "horens", "vatten"]);
+    assert.deepEqual(sayingWords("wat heb ik nou aan mijn fiets hangen?"), ["heb", "ik", "nou", "mijn", "fiets", "hangen"]);
+    assert.deepEqual(sayingWords("op díe fiets"), ["díe", "fiets"], "small words match as spelled");
+    assert.deepEqual(sayingWords("één café"), ["één", "café"], "accents kept");
+    assert.deepEqual(sayingWords("koek en ei, koek"), ["koek", "ei"], "each word once");
+    assert.deepEqual(sayingWords("'s avonds"), ["avonds"]);
+});
+
+test("a saying is found by its text and related ones share its words", () => {
+    const pool = [
+        { text: "de koe bij de horens vatten", meaning: "met de lastige zaak beginnen" },
+        { text: "een heilige koe", meaning: "iets waar je niet aan mag komen" },
+        { text: "oude koeien uit de sloot halen", meaning: "oude ruzies weer bovenhalen" },
+        { text: "de koe bij de hoorns pakken", meaning: "kordaat optreden" },
+        { text: "een heilige koe", meaning: "dubbel" },
+        { text: "zo plat als een dubbeltje", meaning: "zeer plat" },
+    ];
+    assert.equal(findSaying(pool, "De Koe bij de horens vatten!").meaning, "met de lastige zaak beginnen");
+    assert.equal(findSaying(pool, "een koe"), null);
+    assert.equal(findSaying(null, "x"), null);
+    assert.deepEqual(
+        relatedSayings("de koe bij de horens vatten", pool).map((s) => s.text),
+        ["een heilige koe", "de koe bij de hoorns pakken"],
+        "sharing words, shortest first on a tie; itself, repeats and unrelated ones left out",
+    );
+    assert.deepEqual(relatedSayings("x", []), []);
+    assert.equal(relatedSayings("de koe", pool, 1).length, 1);
 });

@@ -4,6 +4,7 @@
 
 import { pushPageView, replacePageView } from "@homework";
 import {
+    findSaying,
     highlightRanges,
     indexWordlist,
     isFresh,
@@ -18,9 +19,12 @@ import {
     parseWoordenSayings,
     parseWoordenWord,
     rankResults,
+    relatedSayings,
     SOURCES,
+    sayingWords,
     searchCandidates,
     suggestSpellings,
+    tokens,
     WORDLIST_URL,
     wiktionaryPageUrl,
     wiktionaryPrefixUrl,
@@ -416,6 +420,7 @@ function downloadWordlistLater() {
 
 const searchHash = (q) => `#zoek/${encodeURIComponent(q)}`;
 const wordHash = (w) => `#woord/${encodeURIComponent(w)}`;
+const sayingHash = (s) => `#gezegde/${encodeURIComponent(s)}`;
 
 function parseHash() {
     const raw = location.hash.slice(1);
@@ -469,12 +474,15 @@ function chipsFor(entry) {
 
 function resultItem(r, query, key, best) {
     const isSaying = r.kind === "saying";
-    const target = isSaying ? key : r.text;
-    const link = h(
-        "a",
-        { class: "wb-hit-link", href: wordHash(target), "data-word": target },
-        highlighted(r.text, query),
-    );
+    // A saying opens its own page; the key word it was found under rides
+    // along as a hint, so that page reads it from the cache.
+    const link = isSaying
+        ? h(
+              "a",
+              { class: "wb-hit-link", href: sayingHash(r.text), "data-saying": r.text, "data-hint": key },
+              highlighted(r.text, query),
+          )
+        : h("a", { class: "wb-hit-link", href: wordHash(r.text), "data-word": r.text }, highlighted(r.text, query));
     const line = h(
         "span",
         { class: "wb-hit-line" },
@@ -596,12 +604,16 @@ function plainClick(e) {
     return !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }
 
-els.results.addEventListener("click", (e) => {
-    const link = e.target.closest("a[data-word]");
+// Word and saying links on the search results and on word or saying pages.
+function followLink(e) {
+    const link = e.target.closest("a[data-word], a[data-saying]");
     if (!link || !plainClick(e)) return;
     e.preventDefault();
-    openWord(link.dataset.word, { push: true });
-});
+    if (link.dataset.saying) openSaying(link.dataset.saying, { push: true, hint: link.dataset.hint });
+    else openWord(link.dataset.word, { push: true });
+}
+
+els.results.addEventListener("click", followLink);
 
 els.suggest.addEventListener("click", (e) => {
     const link = e.target.closest("a[data-search]");
@@ -653,14 +665,24 @@ function wordChips(list, current) {
 const SAYINGS_SHOWN = 6;
 
 // Shortest sayings first: they tend to be the common ones. A common word has
-// twenty or more, so the rest wait behind a button.
-function sayingList(sayings, word) {
-    const sorted = [...sayings].sort((a, b) => a.text.length - b.text.length);
+// twenty or more, so the rest wait behind a button. Each opens its own page.
+function sayingList(sayings, word, { sort = true } = {}) {
+    const sorted = sort ? [...sayings].sort((a, b) => a.text.length - b.text.length) : sayings;
     const items = sorted.map((s, i) => {
         const li = h(
             "li",
             { class: "wb-hit is-saying" },
-            h("span", { class: "wb-hit-line" }, h("b", { text: s.text })),
+            h(
+                "span",
+                { class: "wb-hit-line" },
+                h("a", {
+                    class: "wb-hit-link",
+                    href: sayingHash(s.text),
+                    "data-saying": s.text,
+                    "data-hint": word,
+                    text: s.text,
+                }),
+            ),
             s.meaning ? h("span", { class: "wb-hit-def", text: s.meaning }) : null,
             sourceMark("wo", word, "saying"),
         );
@@ -677,8 +699,7 @@ function sayingList(sayings, word) {
     });
     more.addEventListener("click", () => {
         for (const li of items) li.hidden = false;
-        items[SAYINGS_SHOWN].querySelector("b").setAttribute("tabindex", "-1");
-        items[SAYINGS_SHOWN].querySelector("b").focus();
+        items[SAYINGS_SHOWN].querySelector("a").focus();
         more.remove();
     });
     return [list, more];
@@ -688,7 +709,9 @@ function block(title, ...content) {
     return h("section", { class: "wb-block" }, h("h3", { text: title }), ...content);
 }
 
-function renderEntry(word, merged, online) {
+// `sayings` are those fetched for the word; they still show when the word has
+// no dictionary entry of its own (a plural like "horens").
+function renderEntry(word, merged, online, sayings = []) {
     const head = h(
         "div",
         { class: "wb-entry-head" },
@@ -704,6 +727,9 @@ function renderEntry(word, merged, online) {
                     : "Je bent offline. Zodra je weer internet hebt, kan je dit woord opzoeken.",
             }),
         );
+        const own = normalize(word);
+        const withWord = sayings.filter((s) => tokens(s.text).includes(own));
+        if (withWord.length > 0) parts.push(block("Gezegden", ...sayingList(withWord, word)));
     } else {
         parts.push(
             block(
@@ -768,18 +794,117 @@ async function openWord(word, { push, focus = push }) {
         word,
         mergeEntry(word, { woorden: wo.value, wiktionary: wk.value, sayings: sayings.value ?? [] }),
         online,
+        sayings.value ?? [],
     );
     setStatus("");
     els.status.hidden = true;
     if (focus) els.entry.focus({ preventScroll: true });
 }
 
-els.entry.addEventListener("click", (e) => {
-    const link = e.target.closest("a[data-word]");
-    if (!link || !plainClick(e)) return;
-    e.preventDefault();
-    openWord(link.dataset.word, { push: true });
-});
+els.entry.addEventListener("click", followLink);
+
+// ---------- saying page ----------
+
+// Where a saying's meaning comes from: the sayings list of one of its words.
+// The word it was found under goes first (usually cached); then its longest
+// words, at most three lookups.
+function sayingLookupOrder(text, hint) {
+    const words = sayingWords(text).sort((a, b) => b.length - a.length);
+    const order = hint ? [hint, ...words.filter((w) => normalize(w) !== normalize(hint))] : words;
+    return order.slice(0, 3);
+}
+
+function renderSaying(text, found, sourceWord, related, online) {
+    const parts = [
+        h(
+            "div",
+            { class: "wb-entry-head" },
+            h(
+                "h2",
+                { id: "wb-entry-word", class: "wb-entry-word wb-saying-title" },
+                found?.text ?? text,
+                h("span", { class: "wb-chip wb-chip-gz", text: "gezegde" }),
+            ),
+        ),
+    ];
+    if (found?.meaning) {
+        parts.push(
+            block(
+                "Betekenis",
+                h(
+                    "ol",
+                    { class: "wb-defs" },
+                    h(
+                        "li",
+                        { class: "wb-hit" },
+                        h("span", { class: "wb-hit-def", text: found.meaning }),
+                        sourceMark("wo", sourceWord, "saying"),
+                    ),
+                ),
+            ),
+        );
+    } else {
+        parts.push(
+            h("p", {
+                text: online
+                    ? "De uitleg van dit gezegde vonden we niet."
+                    : "Je bent offline. Zodra je weer internet hebt, kan je dit gezegde opzoeken.",
+            }),
+        );
+    }
+    const words = sayingWords(found?.text ?? text);
+    if (words.length > 0) {
+        parts.push(
+            block(
+                "Woorden in dit gezegde",
+                h(
+                    "ul",
+                    { class: "wb-words" },
+                    words.map((w) =>
+                        h("li", { class: "wb-word is-plain" }, h("a", { href: wordHash(w), "data-word": w, text: w })),
+                    ),
+                ),
+            ),
+        );
+    }
+    if (related.length > 0) parts.push(block("Verwante gezegden", ...sayingList(related, sourceWord, { sort: false })));
+    els.entry.replaceChildren(...parts);
+}
+
+async function openSaying(text, { push, focus = push, hint = null }) {
+    if (push) pushPageView(sayingHash(text));
+    currentWord = text;
+    showEntryView(text);
+    window.scrollTo(0, 0);
+    const seq = ++entrySeq;
+    els.entry.replaceChildren();
+    els.status.hidden = false;
+    setStatus("");
+    let found = null;
+    let sourceWord = hint ?? sayingWords(text)[0] ?? "";
+    let online = false;
+    const pool = [];
+    await waitFor(
+        (async () => {
+            for (const word of sayingLookupOrder(text, hint)) {
+                const res = await lookups.woordenSayings(word);
+                online ||= res.ok;
+                pool.push(...(res.value ?? []));
+                const match = findSaying(res.value, text);
+                if (match) {
+                    found = match;
+                    sourceWord = word;
+                    break;
+                }
+            }
+        })(),
+    );
+    if (seq !== entrySeq || els.entry.hidden) return;
+    renderSaying(text, found, sourceWord, relatedSayings(found?.text ?? text, pool), online || pool.length > 0);
+    setStatus("");
+    els.status.hidden = true;
+    if (focus) els.entry.focus({ preventScroll: true });
+}
 
 // The leaf "woordenboek" crumb and the "Zoek een ander woord" button both go
 // back to the search the word came from. The query comes back selected, so
@@ -802,6 +927,10 @@ function route() {
     const { view, value } = parseHash();
     if (view === "woord" && value) {
         openWord(value, { push: false });
+        return;
+    }
+    if (view === "gezegde" && value) {
+        openSaying(value, { push: false });
         return;
     }
     showSearchView();

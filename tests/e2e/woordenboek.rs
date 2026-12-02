@@ -94,8 +94,28 @@ async fn woordenboek_search_word_page_and_back() -> TestResult<()> {
         "de koe bij de horens vatten"
     );
 
-    // A result opens the word page at its own address.
+    // A saying opens its own page: its meaning, its words, related sayings.
     click(driver, ".wb-hit.is-best .wb-hit-link").await?;
+    wait_for_text(
+        driver,
+        "#wb-entry-word",
+        "de koe bij de horens vatten",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_text(driver, ".wb-defs", "met de lastige zaak beginnen", TIMEOUT).await?;
+    wait_for_text(driver, ".wb-words", "horens", TIMEOUT).await?;
+    wait_for_text(driver, "#wb-entry .is-saying", "een heilige koe", TIMEOUT).await?;
+    let hash = driver
+        .execute("return location.hash", vec![])
+        .await?
+        .json()
+        .clone();
+    assert_eq!(hash, "#gezegde/de%20koe%20bij%20de%20horens%20vatten");
+    check_a11y(driver).await?;
+
+    // A word of the saying opens that word's page.
+    click(driver, ".wb-words a[data-word='koe']").await?;
     wait_for_text(driver, "#wb-entry-word", "koe", TIMEOUT).await?;
     wait_for_text(driver, ".wb-defs", "groot dier dat melk geeft", TIMEOUT).await?;
     wait_for_text(driver, ".wb-words", "rund", TIMEOUT).await?;
@@ -119,7 +139,15 @@ async fn woordenboek_search_word_page_and_back() -> TestResult<()> {
     driver.back().await?;
     wait_for_text(driver, "#wb-entry-word", "koe", TIMEOUT).await?;
 
-    // Back returns to the search as it was.
+    // Back steps through the saying to the search as it was.
+    driver.back().await?;
+    wait_for_text(
+        driver,
+        "#wb-entry-word",
+        "de koe bij de horens vatten",
+        TIMEOUT,
+    )
+    .await?;
     driver.back().await?;
     wait_for_text(driver, "#wb-status", "1 resultaat", TIMEOUT).await?;
     poll_until("the search box shows the query again", TIMEOUT, || async {

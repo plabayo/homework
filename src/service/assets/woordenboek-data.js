@@ -295,6 +295,51 @@ export function keyWord(query) {
     return pick(settled) || pick(all) || all[0];
 }
 
+// ---------- sayings ----------
+
+// The words worth looking up in a saying, in reading order, once each: the
+// small words (de, een, bij, …) are left out. Accents kept, like keyWord.
+export function sayingWords(text) {
+    const seen = new Set();
+    const words = [];
+    for (const raw of String(text ?? "")
+        .normalize("NFC")
+        .toLowerCase()
+        .replace(/[‘’`´]/g, "'")
+        .replace(/[^\p{L}\p{N}' -]+/gu, " ")
+        .split(/[\s-]+/)) {
+        const word = raw.replace(/^'+|'+$/g, "");
+        const key = normalize(word);
+        // Small words are matched as spelled: "één" (one) is a word, "een" is not.
+        if (word.length < MIN_QUERY_LENGTH || STOPWORDS.has(word) || seen.has(key)) continue;
+        seen.add(key);
+        words.push(word);
+    }
+    return words;
+}
+
+export function findSaying(sayings, text) {
+    const target = normalize(text);
+    return (sayings ?? []).find((s) => normalize(s.text) === target) ?? null;
+}
+
+// Other sayings that share words with this one, most shared words first,
+// then the shortest. The saying itself and repeats are left out.
+export function relatedSayings(text, sayings, limit = 6) {
+    const own = normalize(text);
+    const words = new Set(sayingWords(text).map(normalize));
+    const scored = [];
+    for (const s of dedupe(sayings ?? [], (x) => x.text, 1)) {
+        if (normalize(s.text) === own) continue;
+        const shared = sayingWords(s.text).filter((w) => words.has(normalize(w))).length;
+        if (shared > 0) scored.push({ s, shared });
+    }
+    return scored
+        .sort((a, b) => b.shared - a.shared || a.s.text.length - b.s.text.length)
+        .slice(0, limit)
+        .map((x) => x.s);
+}
+
 // ---------- ranking ----------
 
 // exact 1 · whole word inside a saying 0.9 · word starting with it 0.8 ·

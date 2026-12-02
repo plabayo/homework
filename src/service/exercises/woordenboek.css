@@ -455,6 +455,13 @@ a.wb-src-pill {
 .wb-word > a:hover {
     text-decoration: underline;
 }
+/* A word chip without a source mark (the words of a saying). */
+.wb-word.is-plain {
+    padding-inline-end: 12px;
+}
+.wb-saying-title {
+    font-size: 1.5rem;
+}
 .wb-word .wb-src {
     position: static;
 }
