@@ -15,7 +15,7 @@ Cross-references to the CSS doc are deliberately dense — when a concept is alr
 
 ## Guiding principles
 
-- **Motion serves the user, not the designer.** Every animation should answer a question the user has, mark a state change they caused, or reinforce that a system is responsive. If you can't articulate the reason, cut it.
+- **Motion serves the user, not the designer.** Every animation should answer a question the user has, mark a state change they caused, or reinforce that a system is responsive. If you can't articulate the reason, cut it. The same test applies to every visual choice, not just motion: see [design.md](design.md).
 - **Progressive enhancement.** Motion is decoration. Build the un-animated page first; layer motion on top. Old browsers, reduced-motion users, and motion-skipping return visitors should all reach the destination — they just take a quieter route.
 - **Default to no motion.** `prefers-reduced-motion: no-preference` is the *only* gate we trust. The opposite of "I want motion" is the safe default. (See [Motion accessibility](#motion-accessibility).)
 - **Tokenize.** Durations, easings, and springs are design tokens, not free-form values. Three or four well-tuned curves cover most products.
@@ -35,7 +35,7 @@ Sorting an animation into a category before building it forces you to answer "wh
 1. **Tangible** — make the UI feel like a physical surface. Cards lift on hover, buttons press in, drawers slide. Subtle. Often subconscious. Users notice their absence more than their presence.
 2. **Informative** — show how a system works. Diagrams that animate to explain a flow, progress indicators, expanding/collapsing detail. The animation *is* the content. Must have a static fallback because reduced-motion users still need the information.
 3. **Attention-focusing** — direct the eye to a change. Error shake, badge bounce, "new message" pulse. Powerful and easily abused. Use sparingly; the more often you signal urgency, the less urgent each one feels.
-4. **Joyful** — exist purely for delight. Confetti, mascots, gradient sweeps. The business case is differentiation; the failure mode is feeling try-hard. Match your product's voice.
+4. **Joyful** — exist purely for delight. Confetti, mascots, gradient sweeps. The business case is differentiation; the failure mode is feeling try-hard. Match your product's voice. In this app that voice is calm: joy marks a moment the child caused (finishing a round), never a score, and never grows with it — no confetti, no reward tiers. See [Our stance: calm material](design.md#our-stance-calm-material).
 
 Categories overlap. The point isn't taxonomy — it's that every animation should belong to at least one bucket, on purpose.
 

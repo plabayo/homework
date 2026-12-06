@@ -21,7 +21,13 @@ accessibility; the animations doc covers motion craft — design tricks,
 springs, View Transitions, SVG and Canvas animation, performance, and the
 accessibility rules that govern all of it.
 
-Both documents are **living references**. When you discover a useful pattern,
+What goes *on* the page — icons, words, boxes, colour, feedback — is covered
+by **[guidelines/design.md](./guidelines/design.md)**: every visual choice
+must be motivated, no emoji in the interface, one icon set, no graded
+rewards, plain copy. It also lists the smells AI-written UI tends towards;
+check your own output against its checklist.
+
+These documents are **living references**. When you discover a useful pattern,
 gotcha, or technique while working on this repo, contributions back to them
 are welcome and encouraged.
 

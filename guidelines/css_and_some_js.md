@@ -3082,6 +3082,8 @@ button > svg { display: block; }
 
 For accessibility, either give the SVG `<title>` text *or* hide it with `aria-hidden="true"` and provide a `.visually-hidden` text label nearby.
 
+In this repo, icons come from **one** set drawn for the app, kept as `<symbol>`s in `assets/icons.svg`. `layout.rs` inlines that sprite once per page, hidden, and markup points into it with `<svg class="icon"><use href="#i-trash"></use></svg>`. **Emoji are never used as icons.** Which icon, when, how heavy its line, and why not emoji: see [Iconography](design.md#iconography). Two `<use>` gotchas: selectors don't reach into the referenced symbol (it is cloned into a shadow tree), so set `stroke` / `fill` / `stroke-width` on the outer `<svg>`, where they inherit inward, and draw the symbol's paths without their own `stroke` / `fill` attributes. And keep the sprite out of sight with a class (`position: absolute; inline-size: 0; block-size: 0; overflow: hidden`), not `display: none`, which breaks references to gradients or clip paths in some browsers.
+
 [MDN: `<img>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/img) · [MDN: SVG](https://developer.mozilla.org/en-US/docs/Web/SVG)
 
 ---

@@ -77,9 +77,14 @@ improving an exercise, page, or any frontend code, read and follow:
   sound, scroll-driven and scroll-triggered effects, performance, and the
   accessibility rules that govern all of it.
 
-Lean on both when deciding how a feature should be built.
+- **[guidelines/design.md](./guidelines/design.md)** — what belongs on the
+  page and what to leave out. Calm material for a child, no emoji in the
+  interface, one icon set, status only for exceptions, plain copy, space
+  before boxes, one accent colour, and a short checklist for every screen.
 
-Both documents are **living**. When you encounter a useful pattern, a
+Lean on all three when deciding how a feature should be built.
+
+These documents are **living**. When you encounter a useful pattern, a
 non-obvious gotcha, or a technique worth remembering while working on the
 repo, contributions back to them are very welcome — the goal is to keep
 making the best of the web platform in its beautiful vanilla form.
@@ -143,9 +148,15 @@ invisible exercise). Walk through this checklist:
    over every exercise's setup form skip them, so give each its own e2e test.
    If the new exercise belongs to
    a level that does not yet exist, also add that level value to
-   `EXERCISE_LEVELS` and add a matching row to `LEVEL_LABELS` (both the
-   plain and emoji-suffixed forms — `niveau_label()` and
-   `breadcrumb_level_label()` read from the same table).
+   `EXERCISE_LEVELS` and add a matching row to `LEVEL_LABELS`
+   (`level_label()` reads from that table).
+
+5. **`src/service/assets/icons.svg`** and **`src/service/icons.rs`** — draw
+   the exercise's pictogram (`ex-<name>`): its material in miniature, in the
+   sprite's line grammar, and register it as an `Icon` constant. The
+   `ExerciseInfo` uses it as `icon`; it is the home-page card, the tab icon
+   and the printed sheet's mark. No emoji: see
+   [guidelines/design.md](./guidelines/design.md#iconography).
 
 ### Testing
 

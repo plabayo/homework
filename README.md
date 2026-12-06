@@ -24,7 +24,14 @@ This is a teaching aid, not a teacher.
 - **You sit next to your child.** The tool is meant to be used with a
   parent or teacher present, the same way you'd use pen and paper. It
   doesn't gamify, doesn't reward streaks, doesn't push notifications.
-  Mistakes are just feedback: a panda emoji says _"probeer het nog eens"_.
+  Mistakes are just feedback: a small drawn owl says _"probeer het nog
+  eens"_, the same owl every time, and the end of a round looks the same
+  whatever the score.
+- **Calm material.** Inspired by Montessori classrooms: one difficulty per
+  screen, the material shows the mistake, no rewards, no decoration for its
+  own sake. No emoji in the interface either: icons and pictures come from
+  one set drawn for this app. See
+  [guidelines/design.md](./guidelines/design.md).
 - **Privacy by construction.** All practice history lives in the child's
   browser. The server holds no database, no analytics, no per-user data.
   Wiping the browser data wipes everything.
@@ -143,11 +150,11 @@ recording goes on for a moment after stop so a soft last sound (the "p"
 of "op") stays, the silence around the voice is skipped with room to spare,
 a soft recording plays a little louder, and *alles
 opnemen* walks the cards without a sound. The card then
-gets a 🔊 in its top right corner to listen while practising, away from
+gets a speaker in its top right corner to listen while practising, away from
 *Volgende*. Under *Volgende*, a quiet *‹ vorige* (or ←) steps back a card
 and *stoppen* ends the round. Decks and recordings stay on the device.
 They can be duplicated, and exported or imported as a `.zip`, but never
-shared by link. *⇪ Importeer* opens its own page, `/extra/reading-cards/import`,
+shared by link. *Importeer* opens its own page, `/extra/reading-cards/import`,
 kept off the deck list because most parents never need it: a `.zip` or a JSON
 file, or pasted JSON, on top, and below it what each is for, the JSON format
 with an example, and a sample request for an AI assistant. JSON carries no
