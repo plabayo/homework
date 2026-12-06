@@ -276,9 +276,8 @@ export function formatHHMMSS(h, m, s, { use24h = false } = {}) {
  *   * once per mount, wires `aria-describedby` from each input to `feedbackEl`
  *     so screen-readers hear the validation message when the focus lands on
  *     the input,
- *   * rewrites `feedbackEl.textContent` to a Dutch validation prompt when the
- *     entry is invalid (stashing the previous assignment in `dataset.assignment`
- *     so input listeners can restore it).
+ *   * shows a Dutch validation prompt when the entry is invalid and restores
+ *     the assignment when the child edits the answer.
  *
  * Used by clock.js (lees-uu-mm) and digital_clock.js (fill-in answer mode).
  */
@@ -302,14 +301,11 @@ export function makeFillValidator({
         }
     }
 
+    let previousFeedback = null;
     const showInvalidFeedback = () => {
         if (!feedbackEl) return;
-        // Use a dedicated flag so we don't stomp wrong-attempt feedback (which
-        // also flips `is-bad` + writes `dataset.assignment`).
-        if (feedbackEl.dataset.invalidInput !== "1") {
-            feedbackEl.dataset.assignment = feedbackEl.textContent;
-            feedbackEl.dataset.invalidInput = "1";
-        }
+        // Keep the nodes so a translation or phrase flip retains its state.
+        previousFeedback ??= { nodes: [...feedbackEl.childNodes], bad: feedbackEl.classList.contains("is-bad") };
         const hourRange = use24h ? "0–23" : "1–12";
         const secondRange = secondInput ? ", seconden: 00–59" : "";
         feedbackEl.textContent = `Geef een geldige tijd in (uren: ${hourRange}, minuten: 00–59${secondRange}).`;
@@ -317,11 +313,10 @@ export function makeFillValidator({
     };
 
     const clearInvalidFeedback = () => {
-        if (feedbackEl?.dataset.invalidInput !== "1") return;
-        feedbackEl.dataset.invalidInput = "";
-        const assignment = feedbackEl.dataset.assignment;
-        if (assignment) feedbackEl.textContent = assignment;
-        feedbackEl.classList.remove("is-bad");
+        if (!previousFeedback) return;
+        feedbackEl.replaceChildren(...previousFeedback.nodes);
+        feedbackEl.classList.toggle("is-bad", previousFeedback.bad);
+        previousFeedback = null;
     };
 
     const setInvalid = (el, invalid) => {
@@ -374,6 +369,7 @@ export function makeFillValidator({
             showInvalidFeedback();
             return null;
         }
+        clearInvalidFeedback();
         const value = { h: use24h ? rawH : rawH % 12, m: rawM };
         return secondInput ? { ...value, s: rawS } : value;
     };
@@ -770,6 +766,204 @@ export function normalizePhrase(s) {
         .trim();
 }
 
+// ---------- French clock phrases ----------
+
+const FRENCH_NUMBERS = [
+    "zéro",
+    "un",
+    "deux",
+    "trois",
+    "quatre",
+    "cinq",
+    "six",
+    "sept",
+    "huit",
+    "neuf",
+    "dix",
+    "onze",
+    "douze",
+    "treize",
+    "quatorze",
+    "quinze",
+    "seize",
+];
+const FRENCH_TENS = ["", "dix", "vingt", "trente", "quarante", "cinquante"];
+
+function frenchNumber(n, feminine = false) {
+    if (n === 1) return feminine ? "une" : "un";
+    if (n < FRENCH_NUMBERS.length) return FRENCH_NUMBERS[n];
+    const tens = FRENCH_TENS[Math.floor(n / 10)];
+    const units = n % 10;
+    if (units === 0) return tens;
+    if (units === 1) return `${tens} et ${frenchNumber(units, feminine)}`;
+    return `${tens}-${FRENCH_NUMBERS[units]}`;
+}
+
+function frenchDayPart(h) {
+    if (h < 12) return "du matin";
+    if (h < 18) return "de l’après-midi";
+    return "du soir";
+}
+
+function frenchDuration(n, unit) {
+    return `${frenchNumber(n, true)} ${unit}${n > 1 ? "s" : ""}`;
+}
+
+function frenchNamedHour(h, use24h) {
+    if (use24h && h === 0) return "minuit";
+    if (use24h && h === 12) return "midi";
+    return null;
+}
+
+function frenchSpokenTime(hour, minute, namedHour) {
+    if (minute === 0) return hour;
+    if (minute === 15) return `${hour} et quart`;
+    if (minute === 30) return `${hour} et ${namedHour ? "demi" : "demie"}`;
+    if (minute === 45) return `${hour} moins le quart`;
+    if (minute > 30) return `${hour} moins ${frenchNumber(60 - minute)}`;
+    return `${hour} ${frenchNumber(minute)}`;
+}
+
+function frenchMinutePhrases(h, m, use24h, hour, numericHour) {
+    const minute = m === 0 ? "" : ` ${frenchNumber(m)}`;
+    // For « moins », the qualifier describes the next hour.
+    const reference = m > 30 ? (h + 1) % (use24h ? 24 : 12) : h;
+    const namedReference = frenchNamedHour(reference, use24h);
+    const referenceWords = namedReference || frenchDuration(reference % 12 || 12, "heure");
+    const spoken = frenchSpokenTime(referenceWords, m, namedReference);
+    if (!use24h) return [spoken, hour + minute];
+
+    const phrases = [hour + minute, numericHour + minute];
+    if (namedReference || (h < 12 && reference < 12)) phrases.push(spoken);
+    if (!namedReference) phrases.push(`${spoken} ${frenchDayPart(reference)}`);
+    if (h >= 13) phrases.push(`${frenchDuration(h % 12, "heure")}${minute} ${frenchDayPart(h)}`);
+    return phrases;
+}
+
+function frenchSecondPhrases(m, s, hour, numericHour) {
+    const seconds = frenchDuration(s, "seconde");
+    const tail = `, ${frenchDuration(m, "minute")} et ${seconds}`;
+    const phrases = [hour + tail, numericHour + tail];
+    if (m === 0) phrases.push(`${hour} et ${seconds}`);
+    return phrases;
+}
+
+/** Phrases for one clock reading, with the displayed form first. */
+export function frenchTimePhrases(q, h = q.h, m = q.m, s = q.s ?? 0) {
+    const { use24h = false, includeSeconds = false } = q;
+    const numericHour = frenchDuration(use24h ? h : h % 12 || 12, "heure");
+    const hour = frenchNamedHour(h, use24h) || numericHour;
+    const phrases = includeSeconds
+        ? frenchSecondPhrases(m, s, hour, numericHour)
+        : frenchMinutePhrases(h, m, use24h, hour, numericHour);
+    return [...new Set(phrases)].map((phrase) => `Il est ${phrase}`);
+}
+
+function normalizeFrenchTime(phrase) {
+    return normalizePhrase(phrase)
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim()
+        .replace(/^il est(?: |$)/, "");
+}
+
+// Number words, direction and day-part words carry the clock reading. A
+// valid word from this set cannot be a typo for a different one (six/dix).
+const FRENCH_TIME_WORDS = new Set(
+    [
+        ...FRENCH_NUMBERS,
+        ...FRENCH_TENS.slice(2),
+        "une",
+        "et",
+        "moins",
+        "quart",
+        "midi",
+        "minuit",
+        "matin",
+        "après",
+        "soir",
+    ].map(normalizeFrenchTime),
+);
+
+// Edit distance with adjacent transpositions, for both typo detection and
+// ordering the written alternatives after an attempt.
+function frenchTimeDistance(a, b) {
+    let beforePrevious;
+    let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        const row = [i];
+        for (let j = 1; j <= b.length; j++) {
+            row[j] = Math.min(row[j - 1] + 1, previous[j] + 1, previous[j - 1] + Number(a[i - 1] !== b[j - 1]));
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                row[j] = Math.min(row[j], beforePrevious[j - 2] + 1);
+            }
+        }
+        beforePrevious = previous;
+        previous = row;
+    }
+    return previous[b.length];
+}
+
+function isFrenchTimeTypo(given, expected) {
+    const words = given.split(" ");
+    const target = expected.split(" ");
+    if (words.length !== target.length) return false;
+    const changed = words.filter((word, i) => word !== target[i]);
+    if (changed.length !== 1 || !/^[a-z]+$/.test(changed[0]) || FRENCH_TIME_WORDS.has(changed[0])) return false;
+    const word = changed[0];
+    const correct = target[words.findIndex((part, i) => part !== target[i])];
+    if (frenchTimeDistance(word, correct) !== 1) return false;
+    // A misspelling equally close to another time word is ambiguous.
+    return ![...FRENCH_TIME_WORDS].some((other) => other !== correct && frenchTimeDistance(word, other) <= 1);
+}
+
+export function frenchTimeMatch(q, given, allowTypo = false) {
+    const answer = normalizeFrenchTime(given);
+    if (!answer || answer.length > 160) return null;
+    const expected = frenchTimePhrases(q).map(normalizeFrenchTime);
+    if (expected.includes(answer)) return "exact";
+    return allowTypo && expected.some((phrase) => isFrenchTimeTypo(answer, phrase)) ? "typo" : null;
+}
+
+export function evaluateFrenchTime(q, given) {
+    // Compare the original writing after grading, so an accepted missing
+    // accent or hyphen can still be shown in its standard form.
+    if (frenchTimeMatch(q, given, true) === null) return false;
+    const written = (phrase) =>
+        phrase
+            .toLowerCase()
+            .trim()
+            .replace(/[.!?]+$/, "")
+            .trim()
+            .replace(/^il est\s+/, "");
+    if (frenchTimePhrases(q).some((phrase) => written(phrase) === written(given))) return true;
+    return { correct: true, showReview: true, feedback: "Goed! Bekijk de schrijfwijze." };
+}
+
+export function frenchTimeInputHtml() {
+    return '<input id="answer-words" class="clock-words-input" type="text" lang="fr-BE" aria-label="L’heure en toutes lettres" maxlength="160" required>';
+}
+
+export function frenchClockInstructionHtml(french, dutch) {
+    return `<button type="button" class="clock-instruction" aria-description="Wissel tussen Frans en Nederlands"><span lang="fr-BE">${escapeHtml(french)}</span><span lang="nl-BE" hidden>${escapeHtml(dutch)}</span></button>`;
+}
+
+document.addEventListener("click", (event) => {
+    const instruction = event.target.closest?.(".clock-instruction");
+    if (!instruction) return;
+    const french = instruction.querySelector('[lang="fr-BE"]');
+    const dutch = instruction.querySelector('[lang="nl-BE"]');
+    french.hidden = !french.hidden;
+    dutch.hidden = !french.hidden;
+});
+
+export function frenchTimeCorrectionHtml(q, given) {
+    const answer = normalizeFrenchTime(given).slice(0, 160);
+    const ranked = frenchTimePhrases(q)
+        .map((phrase) => ({ phrase, distance: answer ? frenchTimeDistance(answer, normalizeFrenchTime(phrase)) : 0 }))
+        .sort((a, b) => a.distance - b.distance);
+    return `<ul class="clock-word-correction" lang="fr-BE">${ranked.map(({ phrase }) => `<li>${escapeHtml(phrase)}</li>`).join("")}</ul>`;
+}
+
 // Dutch minute-count names 0–30. We only ever need up to 30 because every
 // "voor half" / "over half" / "over" / "voor" phrase counts off at most
 // 30 minutes from a reference point (the previous hour, the upcoming hour,
@@ -939,13 +1133,14 @@ export function optionListHtml(options, labelFn, valueFn = String) {
  * `optionListHtml`. The peek toggle (`.word-variant-peek`) is wired up
  * globally on the document below.
  */
-export function wordOptionListHtml(options) {
+export function wordOptionListHtml(options, language) {
+    const lang = language ? ` lang="${escapeHtml(language)}"` : "";
     const items = options.map((o) => {
         const val = encodeURIComponent(o.value);
         const label = escapeHtml(String(o.label));
         const alt = o.altLabel ? escapeHtml(String(o.altLabel)) : null;
         if (!alt) {
-            return `<button type="button" class="default-button option" role="radio" aria-checked="false" data-value="${val}">${label}</button>`;
+            return `<button type="button" class="default-button option" role="radio" aria-checked="false" data-value="${val}"${lang}>${label}</button>`;
         }
         // A visibility-hidden spacer stacks both labels in the same grid
         // cell so the button's intrinsic width fits whichever variant is
@@ -953,7 +1148,7 @@ export function wordOptionListHtml(options) {
         // when `.flipped` toggles.
         return (
             `<div class="word-option-wrap">` +
-            `<button type="button" class="default-button option word-option-btn" role="radio" aria-checked="false" data-value="${val}">` +
+            `<button type="button" class="default-button option word-option-btn" role="radio" aria-checked="false" data-value="${val}"${lang}>` +
             `<span class="word-option-spacer" aria-hidden="true">` +
             `<span>${label}</span><span>${alt}</span>` +
             `</span>` +
@@ -975,12 +1170,13 @@ export function wordOptionListHtml(options) {
  *   - given (and wrong) → red `.review-wrong` highlight
  *   - otherwise → dimmed `.review-dim`
  */
-export function buildReviewOptionList(options, isCorrectFn, isGivenFn) {
+export function buildReviewOptionList(options, isCorrectFn, isGivenFn, language) {
+    const lang = language ? ` lang="${escapeHtml(language)}"` : "";
     const btns = options.map((o) => {
         const correct = isCorrectFn(o);
         const given = !correct && isGivenFn(o);
         const cls = correct ? "review-correct" : given ? "review-wrong" : "review-dim";
-        return `<button type="button" class="default-button option ${cls}" disabled>${escapeHtml(o.label)}</button>`;
+        return `<button type="button" class="default-button option ${cls}"${lang} disabled>${escapeHtml(o.label)}</button>`;
     });
     return `<div class="option-list">${btns.join("")}</div>`;
 }
@@ -2315,7 +2511,7 @@ export function createScreenWakeLockController({
  *   isCorrect: (q, given) => boolean
  *   describe?: (q) => string                  — short label for history
  *   onBeforeReset?: () => void               — called before returning to setup (e.g. to clean up exercise-specific state)
- *   renderPrint?: (q, root, { index, deck, mode }) => void | false | { prompt? }
+ *   renderPrint?: (q, root, { index, deck, mode }) => void | false | { prompt?, lang? }
  *      Fill `root` with a paper version of the question; enables the
  *      "🖨️ afdrukken" button. Answer inputs and option buttons may be left
  *      in: the framework turns them into boxes to write in and options to
@@ -3185,32 +3381,14 @@ export function runExercise(spec) {
             return;
         }
 
-        // Snapshot the assignment (the prompt that lives in the feedback
-        // line) once per question, then re-show it above the "probeer het
-        // nog eens" hint on every wrong attempt. Capture *innerHTML*, not
-        // textContent: the analog/digital clock word-mode prompt embeds a
-        // `.phrase-flip` widget (two stacked phrasings, only one visible,
-        // tap to swap). Flattening it to text collapses both faces into a
-        // single run — e.g. "tien voor half tien" + "twintig over negen" →
-        // "tien voor half tientwintig over negen". The widget's click
-        // handler is delegated on `document` and its sized faces live in
-        // the markup, so restoring the HTML keeps it working with one
-        // visible face (whichever was showing when the answer was given).
-        if (!feedbackEl.classList.contains("is-bad")) {
-            feedbackEl.dataset.assignmentHtml = feedbackEl.innerHTML;
-        }
-        const assignmentHtml = (feedbackEl.dataset.assignmentHtml || "").trim();
-        const retryHint = `${randomAnimal()} ${feedback || "probeer het nog eens."}`;
-        if (assignmentHtml) {
-            feedbackEl.innerHTML = assignmentHtml;
-            const hint = document.createElement("small");
-            hint.textContent = retryHint;
-            if (feedbackHtml) hint.insertAdjacentHTML("beforeend", feedbackHtml);
-            feedbackEl.append(document.createElement("br"), hint);
-        } else {
-            feedbackEl.textContent = retryHint;
-            if (feedbackHtml) feedbackEl.insertAdjacentHTML("beforeend", feedbackHtml);
-        }
+        // Keep the assignment live so whichever phrasing or translation the
+        // child opened stays visible across attempts.
+        feedbackEl.querySelector(":scope > .exercise-retry-hint")?.remove();
+        const hint = document.createElement(feedbackEl.textContent.trim() ? "small" : "span");
+        hint.className = "exercise-retry-hint";
+        hint.textContent = `${randomAnimal()} ${feedback || "probeer het nog eens."}`;
+        if (feedbackHtml) hint.insertAdjacentHTML("beforeend", feedbackHtml);
+        feedbackEl.append(hint);
         // Remove then re-add so the animation re-fires on repeated wrong answers.
         feedbackEl.classList.remove("is-bad");
         contentEl.classList.remove("is-wrong");
@@ -3589,6 +3767,7 @@ export function runExercise(spec) {
                 const prompt = document.createElement("p");
                 prompt.className = "print-prompt";
                 prompt.textContent = printed.prompt;
+                if (printed.lang) prompt.lang = printed.lang;
                 head.append(prompt);
             }
             makePrintable(body);

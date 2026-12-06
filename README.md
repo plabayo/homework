@@ -39,9 +39,9 @@ This is a teaching aid, not a teacher.
 - **Offline by default.** A service worker pre-caches the shell and
   uses a network-first-with-timeout strategy for HTML so the child can
   keep practicing even when the connection drops.
-- **Dutch (NL-BE) only, for now.** The exercises follow the Flemish
-  primary-school curriculum. Localisation is on the roadmap but not a
-  near-term goal — better one good language than five mediocre ones.
+- **Dutch (NL-BE).** The exercises follow the Flemish primary-school
+  curriculum. The clock exercises also offer French time expressions for
+  children in the fifth and sixth years of primary school.
 
 We are not trying to be exhaustive. New exercises are added when there
 is a real didactic need, not because the framework can support them.

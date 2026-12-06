@@ -6,7 +6,9 @@ use rama::http::Request;
 use rama::http::protocols::html::{div, fieldset, input, label, legend, p};
 use rama::http::service::web::response::IntoResponse;
 
-use crate::service::exercises::{ExerciseInfo, exercise_breadcrumb, exercise_scaffold};
+use crate::service::exercises::{
+    ExerciseInfo, clock_language_fields, exercise_breadcrumb, exercise_scaffold,
+};
 use crate::service::json_ld;
 use crate::service::language_banner::lang_banner;
 use crate::service::layout::{PageInlines, PageMeta, page};
@@ -20,7 +22,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     level: 2,
     kind: super::PageKind::Exercise,
 };
-const DESCRIPTION: &str = "Oefen Nederlandse tijduitdrukkingen: kwart over, half, kwart voor.";
+const DESCRIPTION: &str = "Oefen de digitale tijd in cijfers en in Nederlandse of Franse woorden.";
 
 crate::inline_style!(
     STYLE,
@@ -39,7 +41,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
         exercise_breadcrumb(INFO),
         exercise_scaffold(
             INFO,
-            "Oefen de Nederlandse uitdrukkingen voor tijd: \"kwart over\", \"half\", \"kwart voor\", en het volle uur — vertaal tussen digitale tijd en woorden.",
+            "Oefen de uitdrukkingen voor tijd: \"kwart over\", \"half\", \"kwart voor\", en het volle uur — vertaal tussen digitale tijd en woorden.",
             config_fields(),
             (),
         ),
@@ -183,10 +185,31 @@ fn config_fields() -> impl rama::http::protocols::html::IntoHtml {
                 " typ de tijd zelf in op de klok",
             ),
             p!(
+                id = "dutch-word-hint",
                 class = "field-hint",
                 "Bij \"digitale tijd → in woorden\" wordt altijd uit meerdere keuzes geantwoord — typen ",
                 "van zinnen zoals \"half drie\" zou anders te vaak een typo geven.",
             ),
         ),
+        clock_language_fields(fieldset!(
+            id = "french-word-options",
+            class = "nested-options",
+            hidden? = true,
+            disabled? = true,
+            legend!("Bij \"digitale tijd → in Franse woorden\""),
+            label!(
+                input!(
+                    r#type = "radio",
+                    name = "french-answer",
+                    value = "multiple",
+                    checked? = true
+                ),
+                " kies uit meerdere antwoorden",
+            ),
+            label!(
+                input!(r#type = "radio", name = "french-answer", value = "fill"),
+                " typ de tijd zelf in woorden",
+            ),
+        )),
     )
 }

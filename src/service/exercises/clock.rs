@@ -6,7 +6,9 @@ use rama::http::Request;
 use rama::http::protocols::html::{button, div, fieldset, input, label, legend, p, section, span};
 use rama::http::service::web::response::IntoResponse;
 
-use crate::service::exercises::{ExerciseInfo, exercise_breadcrumb, exercise_scaffold};
+use crate::service::exercises::{
+    ExerciseInfo, clock_language_fields, exercise_breadcrumb, exercise_scaffold,
+};
 use crate::service::json_ld;
 use crate::service::language_banner::lang_banner;
 use crate::service::layout::{PageInlines, PageMeta, page};
@@ -181,6 +183,7 @@ fn config_fields() -> impl rama::http::protocols::html::IntoHtml {
                 ),
             ),
         ),
+        clock_language_fields(()),
     )
 }
 

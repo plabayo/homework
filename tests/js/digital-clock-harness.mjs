@@ -7,6 +7,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createContext, runInContext } from "node:vm";
 
+import { evaluateFrenchTime, frenchTimeMatch, frenchTimePhrases } from "./history-harness.mjs";
+
 const dir = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(dir, "../../src/service/exercises/digital_clock.js"), "utf8");
 const patched = src.replace(
@@ -39,9 +41,12 @@ const ctx = createContext({
     },
     dutchTimePhrase: (h, m) => `${h}:${m}`,
     dutchTimePhraseVariants: (h, m) => [`${h}:${m}`],
+    evaluateFrenchTime,
     escapeHtml: String,
     formatHHMM: (h, m) => `${h}:${m}`,
     formatHHMMSS: (h, m, s) => `${h}:${m}:${s}`,
+    frenchTimeMatch,
+    frenchTimePhrases,
     loadFields: () => {},
     makeFillValidator: () => () => null,
     minutesForStep,

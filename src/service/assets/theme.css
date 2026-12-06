@@ -573,6 +573,9 @@
     #exercise-feedback.is-bad {
         color: var(--bad);
     }
+    small.exercise-retry-hint {
+        display: block;
+    }
     #exercise-content {
         display: flex;
         flex-direction: column;
@@ -606,6 +609,22 @@
     }
     #exercise-content .split-part {
         flex: 0 0 auto;
+    }
+    #exercise-content .clock-words-input {
+        width: 100%;
+        max-width: 24rem;
+        font-size: 1.1rem;
+    }
+    .clock-word-correction {
+        display: grid;
+        gap: 0.35em;
+        margin: 0;
+        padding-inline-start: 1.4em;
+        font-size: 1.1rem;
+    }
+    #exercise-content.locked:has(.clock-word-correction) {
+        opacity: 1;
+        filter: none;
     }
     .exercise-actions {
         display: flex;
@@ -1827,6 +1846,20 @@
     .phrase-flip-front {
         display: inline-block;
         white-space: nowrap;
+    }
+    .clock-instruction {
+        max-inline-size: 100%;
+        min-block-size: 44px;
+        padding: 0 0.25em;
+        border: 0;
+        border-radius: 2px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+    .phrase-flip-front,
+    .clock-instruction {
         text-decoration-line: underline;
         text-decoration-style: dotted;
         text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
@@ -1853,7 +1886,8 @@
         opacity: 1;
     }
     .phrase-flip:hover .phrase-flip-front,
-    .phrase-flip:focus-visible .phrase-flip-front {
+    .phrase-flip:focus-visible .phrase-flip-front,
+    .clock-instruction:is(:hover, :focus-visible) {
         text-decoration-color: color-mix(in srgb, currentColor 75%, transparent);
     }
     .phrase-flip:focus-visible {

@@ -99,12 +99,6 @@
 .dclock-colon {
     padding: 0 4px;
 }
-.dclock-words-input {
-    width: 100%;
-    max-width: 320px;
-    text-align: center;
-    font-size: 1.1rem;
-}
 @media (min-width: 600px) {
     .option-list {
         grid-template-columns: 1fr 1fr;

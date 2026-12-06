@@ -19,7 +19,7 @@ import { createContext, runInContext } from "node:vm";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { weightedPlan } from "./history-harness.mjs";
+import { evaluateFrenchTime, frenchTimeMatch, frenchTimePhrases, weightedPlan } from "./history-harness.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(dir, "../../src/service/exercises/clock.js"), "utf8");
@@ -149,6 +149,9 @@ const ctx = createContext({
     // @homework stubs:
     dutchTimePhrase,
     dutchTimePhraseVariants,
+    evaluateFrenchTime,
+    frenchTimeMatch,
+    frenchTimePhrases,
     minutesForStep,
     pickRandom: (arr) => arr[Math.floor(Math.random() * arr.length)],
     weightedPlan,
@@ -194,7 +197,7 @@ runInContext(patched, ctx);
 
 export { exerciseSpec };
 
-export const { buildClockOptions, buildDeck, handAngles, nearestAngle, turnsCrossed } = ctx;
+export const { buildClockOptions, buildDeck, buildWordOptions, handAngles, nearestAngle, turnsCrossed } = ctx;
 // Re-export helpers too — tests can use these directly without
 // re-implementing them.
 export { dutchTimePhrase, dutchTimePhraseVariants };

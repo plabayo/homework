@@ -16,6 +16,7 @@ mod a11y;
 mod advanced_mathbox;
 mod app_shell;
 mod clock_freeplay;
+mod clock_french;
 mod clock_play;
 mod clock_seconds;
 mod decimals;

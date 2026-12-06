@@ -24,6 +24,26 @@ pub mod thermometer;
 pub mod woordenboek;
 pub mod written_arithmetic;
 
+fn clock_language_fields(extra: impl IntoHtml) -> impl IntoHtml {
+    fieldset!(
+        legend!("Taal van de oefening"),
+        label!(
+            input!(
+                r#type = "radio",
+                name = "clock-language",
+                value = "nl",
+                checked? = true
+            ),
+            " Nederlands",
+        ),
+        label!(
+            input!(r#type = "radio", name = "clock-language", value = "fr"),
+            " Frans",
+        ),
+        extra,
+    )
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct ExerciseInfo {
     pub id: &'static str,

@@ -86,7 +86,11 @@ runInContext(patched, ctx);
 export const {
     createScreenWakeLockController,
     dealRounds,
+    evaluateFrenchTime,
     formatScaledNumber,
+    frenchTimeCorrectionHtml,
+    frenchTimeMatch,
+    frenchTimePhrases,
     gcd,
     isoWeekStart,
     kindShares,

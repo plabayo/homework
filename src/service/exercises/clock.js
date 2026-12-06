@@ -4,11 +4,16 @@
 
 import {
     buildReviewOptionList,
-    dutchTimePhrase,
     dutchTimePhraseVariants,
     escapeHtml,
+    evaluateFrenchTime,
     formatHHMM,
     formatHHMMSS,
+    frenchClockInstructionHtml,
+    frenchTimeCorrectionHtml,
+    frenchTimeInputHtml,
+    frenchTimeMatch,
+    frenchTimePhrases,
     isOwnHistoryStep,
     leavePageView,
     loadFields,
@@ -58,7 +63,14 @@ function pickQuestionSecond(cfg) {
     return pickRandom(minutesForStep(Number(cfg.secondStep) || 5).filter((s) => s > 0));
 }
 
+function clockReadStyle(language, answerMode, wordCandidate) {
+    if (language === "fr") return "words";
+    return answerMode === "multiple" && wordCandidate && Math.random() < 0.4 ? "words" : "digits";
+}
+
 function buildDeck(cfg) {
+    const language = cfg.language || "nl";
+    const answerMode = cfg.answerMode || "multiple";
     const minutes = minutesForStep(GRAN_STEP[cfg.granularity] || 5);
     const allowed = [];
     for (let h = 0; h < 12; h++) {
@@ -104,7 +116,8 @@ function buildDeck(cfg) {
             includeSeconds: !!cfg.includeSeconds,
             secondStep: Number(cfg.secondStep) || 5,
             granularity: cfg.granularity,
-            answerMode: cfg.answerMode || "multiple",
+            language,
+            answerMode,
             showNumbers: !cfg.hideNumbers,
             promptStyle:
                 kind === "zet-woorden"
@@ -113,12 +126,7 @@ function buildDeck(cfg) {
                       ? "words"
                       : "digits",
             choiceStyle:
-                kind === "lees" &&
-                (cfg.answerMode || "multiple") === "multiple" &&
-                isWordModeCandidate(entry.m) &&
-                Math.random() < 0.4
-                    ? "words"
-                    : "digits",
+                kind === "lees" ? clockReadStyle(language, answerMode, isWordModeCandidate(entry.m)) : "digits",
         });
     }
     return out;
@@ -174,13 +182,13 @@ function buildWordOptions(q, minStep) {
     const seenLabels = new Set();
     const out = [];
     const push = (h, m, s = 0) => {
-        const canonical = q.includeSeconds ? preciseTimePhrase(h, m, s) : dutchTimePhrase(h, m);
+        const variants = timePhrasesFor(q, h, m, s);
+        const canonical = variants[0];
         if (!canonical) return;
         const key = `${h}:${m}:${s}`;
         if (seenTimes.has(key) || seenLabels.has(canonical)) return;
         seenTimes.add(key);
         seenLabels.add(canonical);
-        const variants = q.includeSeconds ? [canonical] : dutchTimePhraseVariants(h, m);
         // Stick to the canonical pair (variants[0] / variants[1]) so the
         // word-choice options always surface the most established two
         // wordings for the time — for m=20/25 that's the traditional
@@ -548,11 +556,20 @@ function attachInteractive(root, q, opts = {}) {
 // Always render in 12-hour mode here — the analog face has no AM/PM, so the
 // digital twin shown alongside it follows the same convention.
 const timeLabel = (h, m, s = 0, includeSeconds = false) => (includeSeconds ? formatHHMMSS(h, m, s) : formatHHMM(h, m));
-const phraseFor = (q, h = q.h, m = q.m, s = q.s) =>
-    q.includeSeconds ? preciseTimePhrase(h, m, s) : dutchTimePhrase(h, m);
+function timePhrasesFor(q, h = q.h, m = q.m, s = q.s) {
+    if (q.language === "fr") return frenchTimePhrases(q, h, m, s);
+    return q.includeSeconds ? [preciseTimePhrase(h, m, s)] : dutchTimePhraseVariants(h, m);
+}
+const phraseFor = (q) => timePhrasesFor(q)[0];
+const isFrenchWordInput = (q) => q.language === "fr" && q.kind === "lees" && q.answerMode === "fill";
 
 /** Render the exercise-feedback prompt for a "zet" or "zet-woorden" question. */
 function renderZetFeedback(feedbackEl, q) {
+    if (q.language === "fr") {
+        const target = q.promptStyle === "words" ? phraseFor(q) : timeLabel(q.h, q.m, q.s, q.includeSeconds);
+        feedbackEl.innerHTML = `${frenchClockInstructionHtml("Place les aiguilles.", "Zet de wijzers.")} <span lang="fr-BE">${escapeHtml(target)}</span>`;
+        return;
+    }
     if (q.promptStyle !== "words") {
         feedbackEl.textContent = `zet de klok op ${timeLabel(q.h, q.m, q.s, q.includeSeconds)}`;
         return;
@@ -582,10 +599,13 @@ function renderZetFeedback(feedbackEl, q) {
 
 function renderClockReview(q, root, mode) {
     const phrase = phraseFor(q);
+    const french = q.language === "fr";
     if (q.kind === "lees") {
         const wordChoices = q.choiceStyle === "words" && !!phrase;
         let answerHtml;
-        if (q._reviewOpts && q.answerMode === "multiple") {
+        if (isFrenchWordInput(q)) {
+            answerHtml = frenchTimeCorrectionHtml(q, mode.given);
+        } else if (q._reviewOpts && q.answerMode === "multiple") {
             const givenObj = mode.given;
             answerHtml = buildReviewOptionList(
                 q._reviewOpts,
@@ -595,19 +615,25 @@ function renderClockReview(q, root, mode) {
                     o.h === Number(givenObj.h) &&
                     o.m === Number(givenObj.m) &&
                     o.s === Number(givenObj.s || 0),
+                french ? "fr-BE" : undefined,
             );
+        } else if (french) {
+            answerHtml = frenchTimeCorrectionHtml(q, mode.given);
         } else {
             const answer = wordChoices ? phrase : timeLabel(q.h, q.m, q.s, q.includeSeconds);
             answerHtml = `<p class="time-readout bad">${escapeHtml(answer)}</p>`;
         }
         root.innerHTML = `
             ${clockSvg(q.h, q.m, { interactive: false, showNumbers: q.showNumbers, showSeconds: q.includeSeconds, s: q.s })}
-            ${wordChoices && q._reviewOpts ? '<p class="clock-choice-label">welke zin past bij deze klok?</p>' : ""}
+            ${wordChoices && q._reviewOpts && !french ? '<p class="clock-choice-label">welke zin past bij deze klok?</p>' : ""}
             ${answerHtml}
         `;
         initClockHands(root);
     } else {
-        const promptHtml = q.promptStyle === "words" && phrase ? `<p class="clock-choice-label">${phrase}</p>` : "";
+        const promptHtml =
+            q.promptStyle === "words" && phrase
+                ? `<p class="clock-choice-label"${french ? ' lang="fr-BE"' : ""}>${escapeHtml(phrase)}</p>`
+                : "";
         root.innerHTML = `
             ${promptHtml}
             ${clockSvg(q.h, q.m, { interactive: false, showNumbers: q.showNumbers, showSeconds: q.includeSeconds, s: q.s })}
@@ -618,7 +644,19 @@ function renderClockReview(q, root, mode) {
 }
 
 function renderClockLees(q, root, minStep) {
-    document.getElementById("exercise-feedback").textContent = "lees de klok";
+    const french = q.language === "fr";
+    const feedbackEl = document.getElementById("exercise-feedback");
+    if (french) feedbackEl.innerHTML = frenchClockInstructionHtml("Quelle heure est-il ?", "Hoe laat is het?");
+    else feedbackEl.textContent = "lees de klok";
+    if (isFrenchWordInput(q)) {
+        root.innerHTML = `
+            ${clockSvg(q.h, q.m, { interactive: false, showNumbers: q.showNumbers, showSeconds: q.includeSeconds, s: q.s })}
+            ${frenchTimeInputHtml()}
+        `;
+        initClockHands(root);
+        const input = root.querySelector("#answer-words");
+        return () => input.value.trim();
+    }
     if (q.answerMode === "fill") {
         root.innerHTML = `
             ${clockSvg(q.h, q.m, { interactive: false, showNumbers: q.showNumbers, showSeconds: q.includeSeconds, s: q.s })}
@@ -646,7 +684,7 @@ function renderClockLees(q, root, minStep) {
             minuteInput: mm,
             secondInput: ss,
             use24h: false,
-            feedbackEl: document.getElementById("exercise-feedback"),
+            feedbackEl,
         });
     }
     const wordChoices = q.choiceStyle === "words" && !!phraseFor(q);
@@ -659,10 +697,10 @@ function renderClockLees(q, root, minStep) {
     q._reviewOpts = options.map((o) => ({ label: o.label, h: o.h, m: o.m, s: o.s }));
     root.innerHTML = `
         ${clockSvg(q.h, q.m, { interactive: false, showNumbers: q.showNumbers, showSeconds: q.includeSeconds, s: q.s })}
-        ${wordChoices ? '<p class="clock-choice-label">welke zin past bij deze klok?</p>' : ""}
+        ${wordChoices && !french ? '<p class="clock-choice-label">welke zin past bij deze klok?</p>' : ""}
         ${
             wordChoices
-                ? wordOptionListHtml(options)
+                ? wordOptionListHtml(options, french ? "fr-BE" : undefined)
                 : optionListHtml(
                       options,
                       (o) => o.label,
@@ -798,6 +836,7 @@ const FIELDS = [
     { field: "hide-numbers", type: "checkbox", key: "hideNumbers" },
     { field: "include-seconds", type: "checkbox", key: "includeSeconds" },
     { field: "second-step", type: "radio", key: "secondStep", default: "5" },
+    { field: "clock-language", type: "radio", key: "language", default: "nl" },
 ];
 
 const setupForm = document.getElementById("form-setup");
@@ -885,6 +924,11 @@ runExercise({
                 showHands: hands,
             });
         if (q.kind === "lees") {
+            if (q.language === "fr") {
+                root.innerHTML = `${face(true)}<span class="print-write-line"></span>`;
+                initClockHands(root);
+                return { prompt: "Quelle heure est-il ?", lang: "fr-BE" };
+            }
             const blank = '<input aria-label="uur"><span>:</span><input aria-label="minuten">';
             root.innerHTML = `${face(true)}
                 <div class="time-pair">${blank}${q.includeSeconds ? '<span>:</span><input aria-label="seconden">' : ""}</div>`;
@@ -893,14 +937,20 @@ runExercise({
         }
         root.innerHTML = face(false);
         const target = q.promptStyle === "words" ? `"${phraseFor(q)}"` : timeLabel(q.h, q.m, q.s, q.includeSeconds);
+        if (q.language === "fr") return { prompt: `Dessine les aiguilles. ${target}`, lang: "fr-BE" };
         return { prompt: `teken de wijzers: ${target}` };
     },
     // Mistakes saved before seconds existed have no `s`: they mean :00.
     prepareQuestion(q) {
         q.s ??= 0;
+        delete q._reviewOpts;
+    },
+    evaluateAnswer(q, given) {
+        return isFrenchWordInput(q) ? evaluateFrenchTime(q, given) : this.isCorrect(q, given);
     },
     isCorrect(q, given) {
         if (!given) return false;
+        if (isFrenchWordInput(q)) return frenchTimeMatch(q, given, true) !== null;
         if (q.kind === "lees") {
             const h = parseStrictInt(given.h);
             const m = parseStrictInt(given.m);
@@ -910,6 +960,9 @@ runExercise({
         return given.h === q.h && given.m === q.m && given.s === q.s;
     },
     describe(q) {
+        if (q.language === "fr" && q.kind === "lees") {
+            return `${timeLabel(q.h, q.m, q.s, q.includeSeconds)} → ${phraseFor(q)}`;
+        }
         if (q.kind === "zet-woorden" || q.promptStyle === "words") {
             const phrase = phraseFor(q) || timeLabel(q.h, q.m, q.s, q.includeSeconds);
             return `zet "${phrase}"`;

@@ -8,8 +8,14 @@ import {
     dutchTimePhrase,
     dutchTimePhraseVariants,
     escapeHtml,
+    evaluateFrenchTime,
     formatHHMM,
     formatHHMMSS,
+    frenchClockInstructionHtml,
+    frenchTimeCorrectionHtml,
+    frenchTimeInputHtml,
+    frenchTimeMatch,
+    frenchTimePhrases,
     loadFields,
     makeFillValidator,
     minutesForStep,
@@ -36,6 +42,7 @@ import {
  * same affordance as the analog-clock exercise. Otherwise plain text.
  */
 function promptPhraseHtml(q, correctPhrase) {
+    if (q.language === "fr") return escapeHtml(correctPhrase);
     if (q.includeSeconds) return correctPhrase;
     const variants = dutchTimePhraseVariants(q.h, q.m);
     // pickRandom (not .find) so the third variant — typically the Flemish
@@ -67,6 +74,14 @@ function sizeQuestionFlip(root) {
 const digitalLabel = (h, m, s, use24h, includeSeconds) =>
     includeSeconds ? formatHHMMSS(h, m, s, { use24h }) : formatHHMM(h, m, { use24h });
 
+function timePhrasesFor(q, h = q.h, m = q.m, s = q.s) {
+    if (q.language === "fr") return frenchTimePhrases(q, h, m, s);
+    return q.includeSeconds ? [preciseTimePhrase(h, m, s, { use24h: q.use24h })] : dutchTimePhraseVariants(h, m);
+}
+
+const isFrenchWordInput = (q) => q.language === "fr" && q.dir === "digital-to-words" && q.frenchAnswerMode === "fill";
+const isFrenchWordAnswer = (q, given) => frenchTimeMatch(q, given, isFrenchWordInput(q)) !== null;
+
 // Maps granularity config keys to minute step sizes.
 const GRAN_STEP = { uur: 60, half: 30, kwart: 15, vijf: 5 };
 
@@ -88,10 +103,12 @@ function buildDeck(cfg) {
     const times = dealRounds(candidates, cfg.numExercises);
     const directions = weightedPlan(cfg.directions, cfg.kindWeights, times.length);
     return times.map(({ h, m, s }, i) => {
-        return {
+        const q = {
             // direction: 'digital-to-words' or 'words-to-digital'
             dir: directions[i],
             answerMode: cfg.answerMode || "multiple",
+            language: cfg.language || "nl",
+            frenchAnswerMode: cfg.frenchAnswerMode || "multiple",
             use24h: !!cfg.use24h,
             granularity: cfg.granularity,
             h,
@@ -99,10 +116,11 @@ function buildDeck(cfg) {
             s,
             includeSeconds: !!cfg.includeSeconds,
             secondStep: Number(cfg.secondStep) || 5,
-            phraseVariant: cfg.includeSeconds
-                ? preciseTimePhrase(h, m, s, { use24h: !!cfg.use24h })
-                : pickRandom(dutchTimePhraseVariants(h, m)) || dutchTimePhrase(h, m),
         };
+        const phrases = timePhrasesFor(q);
+        const showExactTime = q.includeSeconds || (q.language === "fr" && q.dir === "digital-to-words");
+        q.phraseVariant = showExactTime ? phrases[0] : pickRandom(phrases) || dutchTimePhrase(h, m);
+        return q;
     });
 }
 
@@ -150,32 +168,37 @@ function buildDistractors(q, n) {
 
 function renderDigitalClockReview(q, root, mode) {
     const dt = digitalLabel(q.h, q.m, q.s, q.use24h, q.includeSeconds);
-    const phrase = q.includeSeconds
-        ? preciseTimePhrase(q.h, q.m, q.s, { use24h: q.use24h })
-        : dutchTimePhrase(q.h, q.m) || dt;
+    const french = q.language === "fr";
+    const lang = french ? ' lang="fr-BE"' : "";
+    const phrase = timePhrasesFor(q)[0] || dt;
     if (q.dir === "digital-to-words") {
         let answerHtml;
-        if (q._reviewOpts) {
+        if (isFrenchWordInput(q)) {
+            answerHtml = frenchTimeCorrectionHtml(q, mode.given);
+        } else if (q._reviewOpts) {
             const givenPhrase = mode.given;
             answerHtml = buildReviewOptionList(
                 q._reviewOpts,
-                (o) => normalizePhrase(o.value) === normalizePhrase(phrase),
+                (o) => (french ? isFrenchWordAnswer(q, o.value) : normalizePhrase(o.value) === normalizePhrase(phrase)),
                 (o) => !!givenPhrase && normalizePhrase(o.value) === normalizePhrase(givenPhrase),
+                french ? "fr-BE" : undefined,
             );
+        } else if (french) {
+            answerHtml = frenchTimeCorrectionHtml(q, mode.given);
         } else {
             answerHtml = `<p class="bad box split-part split-part--phrase">${escapeHtml(phrase)}</p>`;
         }
         root.innerHTML = `
             <div class="dclock${q.includeSeconds ? " has-seconds" : ""}">${dt}</div>
-            <p class="dclock-label">welke zin past bij deze tijd?</p>
+            ${french ? "" : '<p class="dclock-label">welke zin past bij deze tijd?</p>'}
             ${answerHtml}
         `;
         return;
     }
-    const correctPhrase = q.phraseVariant || dutchTimePhrase(q.h, q.m);
+    const correctPhrase = q.phraseVariant || phrase;
     if (q.answerMode === "fill") {
         root.innerHTML = `
-            <p class="dclock-label">${correctPhrase}</p>
+            <p class="dclock-label"${lang}>${escapeHtml(correctPhrase)}</p>
             <p class="bad box split-part split-part--phrase">${dt}</p>
         `;
         return;
@@ -200,7 +223,7 @@ function renderDigitalClockReview(q, root, mode) {
         answerHtml = `<p class="bad box split-part split-part--phrase">${dt}</p>`;
     }
     root.innerHTML = `
-        <p class="dclock-label">${correctPhrase}</p>
+        <p class="dclock-label"${lang}>${escapeHtml(correctPhrase)}</p>
         ${answerHtml}
     `;
 }
@@ -229,15 +252,31 @@ const FIELDS = [
     { field: "use-24h", type: "checkbox", key: "use24h" },
     { field: "include-seconds", type: "checkbox", key: "includeSeconds" },
     { field: "second-step", type: "radio", key: "secondStep", default: "5" },
+    { field: "clock-language", type: "radio", key: "language", default: "nl" },
+    { field: "french-answer", type: "radio", key: "frenchAnswerMode", default: "multiple" },
 ];
 
 const setupForm = document.getElementById("form-setup");
 const secondOptions = document.getElementById("second-options");
+const frenchWordOptions = document.getElementById("french-word-options");
+const dutchWordHint = document.getElementById("dutch-word-hint");
 function syncSecondOptions(form = setupForm) {
     if (!form || !secondOptions) return;
     secondOptions.hidden = !form.elements["include-seconds"]?.checked;
 }
 setupForm?.elements["include-seconds"]?.addEventListener("change", () => syncSecondOptions());
+
+function syncLanguageOptions(form = setupForm) {
+    if (!form || !frenchWordOptions || !dutchWordHint) return;
+    const french = form.elements["clock-language"].value === "fr";
+    const toWords = form.querySelector('input[name="dir"][value="digital-to-words"]').checked;
+    frenchWordOptions.hidden = frenchWordOptions.disabled = !(french && toWords);
+    dutchWordHint.hidden = french;
+}
+setupForm?.addEventListener("change", (event) => {
+    if (event.target.name === "clock-language" || event.target.name === "dir") syncLanguageOptions();
+});
+syncLanguageOptions();
 
 runExercise({
     id: "digital-clock",
@@ -245,6 +284,7 @@ runExercise({
     loadConfig(form, saved) {
         loadFields(form, FIELDS, saved);
         syncSecondOptions(form);
+        syncLanguageOptions(form);
     },
     readConfig(form) {
         return readFields(form, FIELDS);
@@ -258,6 +298,7 @@ runExercise({
     // Mistakes saved before seconds existed have no `s`: they mean :00.
     prepareQuestion(q) {
         q.s ??= 0;
+        delete q._reviewOpts;
     },
     renderQuestion(q, root, mode) {
         if (mode.kind === "review") {
@@ -265,43 +306,45 @@ runExercise({
             return;
         }
         const dt = digitalLabel(q.h, q.m, q.s, q.use24h, q.includeSeconds);
-        const correctPhrase =
-            q.phraseVariant ||
-            (q.includeSeconds ? preciseTimePhrase(q.h, q.m, q.s, { use24h: q.use24h }) : dutchTimePhrase(q.h, q.m));
-        // Fill-in is only used for the words → digital direction. Going from
-        // digital to free-typed Dutch phrases is too error-prone (typos,
-        // alternative phrasings) so we always use multiple choice there.
+        const correctPhrase = q.phraseVariant || timePhrasesFor(q)[0];
         const fill = q.answerMode === "fill" && q.dir === "words-to-digital";
+        const french = q.language === "fr";
+        const lang = french ? ' lang="fr-BE"' : "";
+        const feedbackEl = document.getElementById("exercise-feedback");
 
         if (q.dir === "digital-to-words") {
-            document.getElementById("exercise-feedback").textContent = "lees de digitale klok";
+            if (french) feedbackEl.innerHTML = frenchClockInstructionHtml("Quelle heure est-il ?", "Hoe laat is het?");
+            else feedbackEl.textContent = "lees de digitale klok";
+            const face = `<div class="dclock${q.includeSeconds ? " has-seconds" : ""}">${dt}</div>`;
+            if (isFrenchWordInput(q)) {
+                root.innerHTML = `${face}${frenchTimeInputHtml()}`;
+                const input = root.querySelector("#answer-words");
+                return () => input.value.trim();
+            }
             // For each option, pick the "other" Dutch variant (if any) as
             // the peek label so the kid can compare "vijf voor half twaalf"
             // with "vijfentwintig over elf" before committing. The button's
             // submitted value stays the front-face phrase, so peeking is a
             // pure preview — it doesn't change what gets answered.
-            const altOf = (phrase, h, m) => {
-                if (q.includeSeconds) return null;
-                const variants = dutchTimePhraseVariants(h, m);
+            const altOf = (phrase, variants) => {
                 const others = variants.filter((v) => v !== phrase);
                 // pickRandom so the Flemish "na" variant (variants[2] for
                 // m=20/25) is reachable through the peek widget.
-                return others.length > 0 ? pickRandom(others) : null;
+                return french ? (others[0] ?? null) : others.length > 0 ? pickRandom(others) : null;
             };
             const correctOpt = {
                 label: correctPhrase,
-                altLabel: altOf(correctPhrase, q.h, q.m),
+                altLabel: altOf(correctPhrase, timePhrasesFor(q)),
                 value: correctPhrase,
             };
             const distractorOpts = buildDistractors(q, 3)
                 .map((d) => {
-                    const front = q.includeSeconds
-                        ? preciseTimePhrase(d.h, d.m, d.s, { use24h: q.use24h })
-                        : dutchTimePhrase(d.h, d.m);
+                    const variants = timePhrasesFor(q, d.h, d.m, d.s);
+                    const front = variants[0];
                     if (!front || front === correctPhrase) return null;
                     return {
                         label: front,
-                        altLabel: altOf(front, d.h, d.m),
+                        altLabel: altOf(front, variants),
                         value: front,
                     };
                 })
@@ -310,20 +353,22 @@ runExercise({
             const options = shuffle([correctOpt, ...distractorOpts]);
             q._reviewOpts = options.map((o) => ({ label: o.label, value: o.value }));
             root.innerHTML = `
-                <div class="dclock${q.includeSeconds ? " has-seconds" : ""}">${dt}</div>
-                <p class="dclock-label">welke zin past bij deze tijd?</p>
-                ${wordOptionListHtml(options)}
+                ${face}
+                ${french ? "" : '<p class="dclock-label">welke zin past bij deze tijd?</p>'}
+                ${wordOptionListHtml(options, french ? "fr-BE" : undefined)}
             `;
             return wireOptions(root);
         } else {
             // words → digital
-            document.getElementById("exercise-feedback").textContent = fill
-                ? "typ de tijd op de klok"
-                : "kies de juiste tijd";
+            if (french)
+                feedbackEl.innerHTML = fill
+                    ? frenchClockInstructionHtml("Écris l’heure en chiffres.", "Schrijf de tijd in cijfers.")
+                    : frenchClockInstructionHtml("Choisis la bonne heure.", "Kies de juiste tijd.");
+            else feedbackEl.textContent = fill ? "typ de tijd op de klok" : "kies de juiste tijd";
             if (fill) {
                 const maxHourHint = q.use24h ? "0–23" : "1–12";
                 root.innerHTML = `
-                    <p class="dclock-label">${promptPhraseHtml(q, correctPhrase)}</p>
+                    <p class="dclock-label"${lang}>${promptPhraseHtml(q, correctPhrase)}</p>
                     <div class="dclock dclock-input${q.includeSeconds ? " has-seconds" : ""}">
                         <input class="dclock-field" id="answer-h" maxlength="2" inputmode="numeric" pattern="[0-9]+" placeholder="--" autocomplete="off" required aria-label="uur">
                         <span class="dclock-colon">:</span>
@@ -341,7 +386,6 @@ runExercise({
                 const hh = root.querySelector("#answer-h");
                 const mm = root.querySelector("#answer-m");
                 const ss = root.querySelector("#answer-s");
-                const feedbackEl = document.getElementById("exercise-feedback");
                 // `makeFillValidator` (via makeClockFillGetter) takes care of
                 // describedby + the clear-on-input listener + autofocus from
                 // hh→mm, so this branch only has to wire the JSON return shape.
@@ -356,7 +400,7 @@ runExercise({
                 s: o.s,
             }));
             root.innerHTML = `
-                <p class="dclock-label">${promptPhraseHtml(q, correctPhrase)}</p>
+                <p class="dclock-label"${lang}>${promptPhraseHtml(q, correctPhrase)}</p>
                 ${optionListHtml(
                     options,
                     (o) => digitalLabel(o.h, o.m, o.s, q.use24h, q.includeSeconds),
@@ -369,23 +413,32 @@ runExercise({
     },
     renderPrint(q, root) {
         const seconds = q.includeSeconds ? " has-seconds" : "";
+        const french = q.language === "fr";
         if (q.dir === "digital-to-words") {
             const dt = digitalLabel(q.h, q.m, q.s, q.use24h, q.includeSeconds);
             root.innerHTML = `<div class="dclock${seconds}">${dt}</div><span class="print-write-line"></span>`;
-            return { prompt: "schrijf de tijd in woorden" };
+            return french
+                ? { prompt: "Quelle heure est-il ?", lang: "fr-BE" }
+                : { prompt: "schrijf de tijd in woorden" };
         }
         const field = '<input class="dclock-field">';
         const colon = '<span class="dclock-colon">:</span>';
         // A phrase names the hour twice a day: in 24-hour mode say when it is
         // the afternoon, or both 04:30 and 16:30 would fit "half vijf".
-        const dayPart = q.use24h && q.h >= 12 ? " ('s middags)" : "";
-        root.innerHTML = `<p class="dclock-label">${escapeHtml(q.phraseVariant || dutchTimePhrase(q.h, q.m))}${dayPart}</p>
+        const dayPart = !french && q.use24h && q.h >= 12 ? " ('s middags)" : "";
+        root.innerHTML = `<p class="dclock-label"${french ? ' lang="fr-BE"' : ""}>${escapeHtml(q.phraseVariant || timePhrasesFor(q)[0])}${dayPart}</p>
             <div class="dclock dclock-input${seconds}">${field}${colon}${field}${q.includeSeconds ? colon + field : ""}</div>`;
-        return { prompt: "schrijf de digitale tijd" };
+        return french
+            ? { prompt: "Écris l’heure en chiffres.", lang: "fr-BE" }
+            : { prompt: "schrijf de digitale tijd" };
+    },
+    evaluateAnswer(q, given) {
+        return isFrenchWordInput(q) ? evaluateFrenchTime(q, given) : this.isCorrect(q, given);
     },
     isCorrect(q, given) {
         if (!given) return false;
         if (q.dir === "digital-to-words") {
+            if (q.language === "fr") return isFrenchWordAnswer(q, given);
             // Accept ANY valid Dutch wording for this time — including the
             // Flemish "na" alternative — not just the one variant we picked
             // for the prompt. Otherwise a Flemish-speaking kid who picks the
@@ -408,7 +461,7 @@ runExercise({
             // are both fine), since both genuinely describe the same phrase —
             // except the exact 24-hour wording with seconds ("veertien uur,
             // …"), which names one hour only.
-            const exactPhrase = q.includeSeconds && q.use24h;
+            const exactPhrase = q.use24h && (q.includeSeconds || q.language === "fr");
             if (q.answerMode === "fill" && !exactPhrase) {
                 return h % 12 === q.h % 12 && m === q.m && s === q.s;
             }
@@ -419,10 +472,8 @@ runExercise({
     },
     describe(q) {
         const dt = digitalLabel(q.h, q.m, q.s, q.use24h, q.includeSeconds);
-        const phrase =
-            q.phraseVariant ||
-            (q.includeSeconds ? preciseTimePhrase(q.h, q.m, q.s, { use24h: q.use24h }) : dutchTimePhrase(q.h, q.m));
-        const dayPart = q.use24h && q.h >= 12 ? " ('s middags)" : "";
+        const phrase = q.phraseVariant || timePhrasesFor(q)[0];
+        const dayPart = q.language !== "fr" && q.use24h && q.h >= 12 ? " ('s middags)" : "";
         return q.dir === "digital-to-words" ? `${dt} → ${phrase}${dayPart}` : `${phrase}${dayPart} → ${dt}`;
     },
 });
