@@ -2,7 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 //
-// The "⚖️ verdeling" selector under a multi-kind checklist: fair by default,
+// The "verdeling" selector under a multi-kind checklist: fair by default,
 // only there when there is something to share, and the split it shows is
 // the split the deck gets.
 

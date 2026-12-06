@@ -181,11 +181,11 @@ function renderPlay(q) {
 }
 
 const FEEDBACK = {
-    som: "maak de som ➕",
-    verschil: "maak het verschil ➖",
-    vermenigvuldigen: "maak de vermenigvuldiging ✖️",
-    delen: "maak de deling ➗",
-    splitsen: "maak de splitsing 🔼",
+    som: "maak de som",
+    verschil: "maak het verschil",
+    vermenigvuldigen: "maak de vermenigvuldiging",
+    delen: "maak de deling",
+    splitsen: "maak de splitsing",
 };
 
 function renderReview(q) {

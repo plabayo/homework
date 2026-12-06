@@ -238,9 +238,47 @@ async function recentMistakes(exerciseId, limit = 30) {
 
 // ---------- helpers ----------
 
-const ANIMALS = ["🐶", "🦊", "🦄", "🐭", "🐼", "🐣", "🦉", "🐯", "🦁", "🐸"];
-function randomAnimal() {
-    return ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * A decorative icon from the page's sprite (`assets/icons.svg`, inlined by
+ * layout.rs), as markup. Hidden from assistive tech: the text or
+ * `aria-label` beside it carries the meaning. Pass the symbol id
+ * (`"i-trash"`); a Rust test checks every id named this way exists.
+ * Emoji are not icons: see guidelines/design.md.
+ */
+export function icon(id) {
+    return `<svg class="icon" aria-hidden="true" focusable="false"><use href="#${id}"></use></svg>`;
+}
+
+/** {@link icon}, as an element, for code that builds the DOM by hand. */
+export function iconNode(id, className = "icon") {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", className);
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", `#${id}`);
+    svg.append(use);
+    return svg;
+}
+
+/**
+ * The companion: one owl, a pose per meaning (`"try"` after a mistake,
+ * `"done"` at the end of a round). Never random, never graded by score.
+ */
+function companion(pose) {
+    return `<svg class="companion" aria-hidden="true" focusable="false"><use href="#c-owl-${pose}"></use></svg>`;
+}
+
+/** Time taken, as markup: the timer icon, and words for screen readers. */
+function timeTakenHtml(ms) {
+    return `<span class="time-taken">${icon("i-timer")}<span class="visually-hidden">tijd </span>${formatMillis(ms)}</span>`;
+}
+
+/** A time limit per question, as markup: the hourglass and words. */
+function timeLimitHtml(seconds) {
+    return `<span class="time-limit">${icon("i-hourglass")}<span class="visually-hidden">maximumtijd </span>${seconds}s</span>`;
 }
 
 /** Zero-pad a number to 2 digits. */
@@ -1155,7 +1193,7 @@ export function wordOptionListHtml(options, language) {
             `<span class="word-option-face word-option-front">${label}</span>` +
             `<span class="word-option-face word-option-back" aria-hidden="true">${alt}</span>` +
             `</button>` +
-            `<button type="button" class="word-variant-peek" aria-label="andere schrijfwijze">↔</button>` +
+            `<button type="button" class="word-variant-peek" aria-label="andere schrijfwijze">${icon("i-swap")}</button>` +
             `</div>`
         );
     });
@@ -1807,7 +1845,7 @@ function pickMistakes(spec, mistakes) {
                 <ul class="picker-list">${items}</ul>
                 <div class="button-row">
                     <button type="submit" class="default-button" value="cancel">annuleer</button>
-                    <button type="submit" class="default-button primary" value="start" id="picker-start">🟢 start</button>
+                    <button type="submit" class="default-button primary" value="start" id="picker-start">start</button>
                 </div>
             </form>
         `;
@@ -1911,7 +1949,7 @@ export function makePrintable(root) {
 
 /**
  * Enhance every `fieldset[data-weights="<checkbox name>"]` in the setup form
- * with a "⚖️ verdeling" disclosure: one 1–5 slider per checked kind, a
+ * with a "verdeling" disclosure: one 1–5 slider per checked kind, a
  * stacked bar that previews the split, and a reset to an even split. It is
  * only shown while two or more kinds are checked — with one kind there is
  * nothing to share. Returns `{ read, load, sync }` for the config round trip.
@@ -1957,14 +1995,14 @@ function mountKindWeightGroup(fieldset) {
     widget.className = "kind-weights";
     widget.innerHTML = `
         <summary>
-            <span class="kind-weights-title">⚖️ verdeling</span>
+            <span class="kind-weights-title">verdeling</span>
             <span class="kind-weights-bar" aria-hidden="true">${boxes.map(() => '<span class="kind-weights-segment"></span>').join("")}</span>
             <span class="kind-weights-state"></span>
         </summary>
         <div class="kind-weights-panel">
             <p class="field-hint">Schuif naar rechts om een soort vaker te krijgen, naar links voor minder.</p>
             ${rows.join("")}
-            <button type="button" class="kind-weights-reset">↺ gelijk verdelen</button>
+            <button type="button" class="kind-weights-reset">gelijk verdelen</button>
         </div>`;
     fieldset.append(widget);
 
@@ -2036,10 +2074,10 @@ function cycleSummaryLine(session, n) {
     const detail = [];
     if (wrong > 0) detail.push(`<span class="badge bad">${wrong} fout</span>`);
     if (tricky > 0) detail.push(`<span class="badge tricky">${tricky} moeilijk</span>`);
-    if (detail.length === 0) detail.push('<span class="cycle-perfect">✨ vlekkeloos</span>');
+    if (detail.length === 0) detail.push('<span class="cycle-perfect">alles juist</span>');
     const time =
         session.timeMode && session.durationMs
-            ? `<span class="cycle-time">⏱️ ${formatMillis(session.durationMs)}</span>`
+            ? `<span class="cycle-time">${timeTakenHtml(session.durationMs)}</span>`
             : "";
     return `
         <summary class="cycle-row">
@@ -2255,7 +2293,7 @@ document.addEventListener("click", async (e) => {
     const status = document.getElementById(button.dataset.copyStatus ?? "");
     try {
         await navigator.clipboard.writeText(source.textContent);
-        if (status) status.textContent = button.dataset.copied ?? "✓ Gekopieerd.";
+        if (status) status.textContent = button.dataset.copied ?? "Gekopieerd.";
     } catch {
         const fold = source.closest("details");
         if (fold) fold.open = true;
@@ -2277,7 +2315,7 @@ function renderOutcomeItem(q, kind, detail) {
     if (kind === "wrong") {
         const metaParts = [];
         if (q.attempts > 0) metaParts.push(`${q.attempts}×`);
-        if (q.timedOut) metaParts.push("⏰ te traag");
+        if (q.timedOut) metaParts.push("te traag");
         else if (q.skipped) metaParts.push("overgeslagen");
         const metaLine = metaParts.length > 0 ? `<span class="item-meta">${metaParts.join(" · ")}</span>` : "";
         return `<li class="item-wrong"><span class="item-desc">${desc}</span>${metaLine}${extra}</li>`;
@@ -2307,11 +2345,11 @@ function outcomeKind(q) {
 }
 
 function outcomeStatus(q) {
-    if (q.timedOut) return "⏰ te traag";
+    if (q.timedOut) return "te traag";
     if (q.skipped) return "overgeslagen";
     if (!q.correct) return "niet goed";
     if (q.practiceAgain) return q.practiceLabel || "bijna goed · opnieuw oefenen";
-    return q.exact === false ? "bijna goed" : "✓ goed";
+    return q.exact === false ? "bijna goed" : "goed";
 }
 
 // One question of a complete outcome list, whatever went right or wrong.
@@ -2319,7 +2357,7 @@ function outcomeStatus(q) {
 // repeat their own count); `elapsed` adds how long the answer took.
 function renderOutcomeLine(q, detail, { number = null, elapsed = false } = {}) {
     const attempts = q.attempts > 0 ? ` · ${q.attempts}× fout vooraf` : "";
-    const time = elapsed && q.elapsedMs > 0 ? ` · ⏱️ ${formatMillis(q.elapsedMs)}` : "";
+    const time = elapsed && q.elapsedMs > 0 ? ` · ${timeTakenHtml(q.elapsedMs)}` : "";
     const desc = q.label || JSON.stringify(q.question);
     const num = number === null ? "" : `<span class="item-num" aria-hidden="true">${number}.</span> `;
     return `<li class="item-${outcomeKind(q)}"><span class="item-desc">${num}${escapeHtml(desc)}</span><span class="item-meta">${escapeHtml(outcomeStatus(q))}${attempts}${time}</span>${detail?.(q) || ""}</li>`;
@@ -2356,7 +2394,7 @@ function resultOutcomesHtml(session, detail) {
     if (showAllOutcomes()) return renderAllOutcomes(session, detail);
     const outcomes = splitQuestionOutcomes(session);
     if (outcomes.wrong.length + outcomes.tricky.length + outcomes.near.length === 0) {
-        return '<p class="history-perfect">✨ alles vlekkeloos</p>';
+        return '<p class="history-perfect">alles juist</p>';
     }
     return `<ul class="result-detail-list">${renderOutcomeItems(outcomes, detail)}</ul>`;
 }
@@ -2513,7 +2551,7 @@ export function createScreenWakeLockController({
  *   onBeforeReset?: () => void               — called before returning to setup (e.g. to clean up exercise-specific state)
  *   renderPrint?: (q, root, { index, deck, mode }) => void | false | { prompt?, lang? }
  *      Fill `root` with a paper version of the question; enables the
- *      "🖨️ afdrukken" button. Answer inputs and option buttons may be left
+ *      "afdrukken" button. Answer inputs and option buttons may be left
  *      in: the framework turns them into boxes to write in and options to
  *      circle. `prompt` is a short instruction above the item. Return false
  *      to leave a question out (e.g. one already printed as part of a group).
@@ -2591,7 +2629,7 @@ export function runExercise(spec) {
         chip.tabIndex = -1; // not reachable via Tab; inputs own focus.
         chip.setAttribute("aria-label", "wis antwoord");
         chip.setAttribute("aria-hidden", "true");
-        chip.textContent = "🧹";
+        chip.append(iconNode("i-eraser"));
         chip.addEventListener("click", (e) => {
             e.preventDefault();
             const inputs = clearableInputs();
@@ -2641,7 +2679,7 @@ export function runExercise(spec) {
     // row never reflows:
     //   quiet — before any attempt: muted, borderless. The first press only
     //           arms it, so a stray tap next to "antwoord" does nothing.
-    //   armed — "👀 toon antwoord?" for a short window; a second press
+    //   armed — "toon antwoord?" for a short window; a second press
     //           reveals the answer. Typing or waiting disarms it again.
     //   full  — after a wrong attempt (or a matched part): the regular
     //           button, one press, exactly as before.
@@ -2652,7 +2690,7 @@ export function runExercise(spec) {
     const skipAnnounceEl = document.getElementById("skip-announce");
     // Captured once so every question starts from the pristine two-label
     // markup, even after an exercise replaced the label (e.g. flashcards'
-    // fill-in mode turns it into "🛑 stop oefening").
+    // fill-in mode turns it into "stop oefening").
     const skipDefaultHtml = skipBtn?.innerHTML ?? "";
     let skipArmTimer = null;
 
@@ -2726,7 +2764,6 @@ export function runExercise(spec) {
         sessionTimerHandle: null,
         deadlineTimerHandle: null,
         // Consecutive first-try correct answers; drives the glow intensity.
-        streak: 0,
         // The session on the result screen, re-listed when the eye toggles.
         resultSession: null,
         // The deck and config on the print sheet: `{ deck, cfg }`.
@@ -2761,24 +2798,25 @@ export function runExercise(spec) {
     function _writeElapsed(elapsedStr) {
         if (!_elapsedTextNode) {
             while (clockEl.firstChild) clockEl.removeChild(clockEl.firstChild);
-            _elapsedTextNode = document.createTextNode(`⏱️ ${elapsedStr}`);
-            clockEl.appendChild(_elapsedTextNode);
+            _elapsedTextNode = document.createTextNode(elapsedStr);
+            clockEl.append(iconNode("i-timer"), " ", _elapsedTextNode);
         } else if (elapsedStr !== _lastElapsed) {
-            _elapsedTextNode.nodeValue = `⏱️ ${elapsedStr}`;
+            _elapsedTextNode.nodeValue = elapsedStr;
         }
         _lastElapsed = elapsedStr;
     }
     function _writeDeadline(deadlineText, danger) {
         if (!_deadlineSpan) {
             _deadlineSpan = document.createElement("span");
-            clockEl.appendChild(document.createTextNode("  "));
+            _deadlineSpan.append(iconNode("i-hourglass"), " ", document.createTextNode(""));
+            clockEl.appendChild(document.createTextNode("\u00a0\u00a0"));
             clockEl.appendChild(_deadlineSpan);
         }
         if (danger !== _lastDeadlineDanger) {
             _deadlineSpan.className = danger ? "deadline danger" : "deadline";
         }
         if (deadlineText !== _lastDeadlineText) {
-            _deadlineSpan.textContent = deadlineText;
+            _deadlineSpan.lastChild.nodeValue = deadlineText;
         }
         _lastDeadlineDanger = danger;
         _lastDeadlineText = deadlineText;
@@ -2787,8 +2825,8 @@ export function runExercise(spec) {
         // Deadline disappeared mid-run — rebuild cleanly so the stale NBSP
         // separator + span don't dangle after the elapsed text.
         while (clockEl.firstChild) clockEl.removeChild(clockEl.firstChild);
-        _elapsedTextNode = document.createTextNode(`⏱️ ${elapsedStr}`);
-        clockEl.appendChild(_elapsedTextNode);
+        _elapsedTextNode = document.createTextNode(elapsedStr);
+        clockEl.append(iconNode("i-timer"), " ", _elapsedTextNode);
         _deadlineSpan = null;
         _lastDeadlineText = "";
         _lastDeadlineDanger = null;
@@ -2798,7 +2836,7 @@ export function runExercise(spec) {
         const elapsedStr = formatDuration(Date.now() - state.startedAt);
         const ds = deadlineSec();
         const remain = ds ? Math.max(0, ds * 1000 - (Date.now() - state.questionStartedAt)) : 0;
-        const deadlineText = ds ? `⏰ ${formatDuration(remain)}` : "";
+        const deadlineText = ds ? formatDuration(remain) : "";
         const danger = ds ? remain < ds * 250 : false;
 
         const unchanged =
@@ -2982,7 +3020,6 @@ export function runExercise(spec) {
         play.hidden = which !== "play";
         result.hidden = which !== "result";
         if (printSection) printSection.hidden = which !== "print";
-        if (which !== "result") stopConfetti();
         if (which === "play") void screenWakeLock.start();
         else void screenWakeLock.stop();
         if (which !== "play") stopSessionTimer();
@@ -3167,7 +3204,6 @@ export function runExercise(spec) {
         state.startedAt = Date.now();
         state.sessionId = uuid();
         state.mode = mode || "normal";
-        state.streak = 0;
         // A "normal" session starts a fresh run; a "mistakes" session is a
         // continuation of the current run, so cycles accumulate.
         if (state.mode !== "mistakes") state.cycles = [];
@@ -3202,7 +3238,7 @@ export function runExercise(spec) {
         });
         // Label the on-screen return key "go" so children see it submits.
         // iPads have no digits-only keypad (`inputmode="numeric"` opens the
-        // full keyboard's 123 layer), so the plain ⏎ key is easy to miss.
+        // full keyboard's 123 layer), so the plain Return key is easy to miss.
         contentEl.querySelectorAll("input:not([enterkeyhint])").forEach((input) => {
             input.setAttribute("enterkeyhint", "go");
         });
@@ -3280,7 +3316,7 @@ export function runExercise(spec) {
         next.type = "button";
         next.className = "default-button primary btn-lift";
         next.id = "button-next";
-        next.textContent = "volgende ➡️";
+        next.innerHTML = `volgende ${icon("i-chevron-right")}`;
         next.addEventListener("click", (e) => {
             e.preventDefault();
             nextQuestion();
@@ -3345,12 +3381,11 @@ export function runExercise(spec) {
                 cleanupCurrentQuestion();
                 // Streak measures answering cleanly within the deadline, so
                 // a timeout — even with the right answer — still resets it.
-                state.streak = 0;
                 recordOutcome(true, pendingGiven, false, { ...evaluation, timedOut: true });
                 showReviewState({
                     given: pendingGiven,
                     correct: true,
-                    feedback: "⏰ tijd op — gelukkig had je het juiste antwoord al ingevuld!",
+                    feedback: "tijd op, maar je had het juiste antwoord al ingevuld.",
                 });
                 return;
             }
@@ -3358,11 +3393,10 @@ export function runExercise(spec) {
 
         recordOutcome(false, state.currentGiven, true, { timedOut: true });
         cleanupCurrentQuestion();
-        state.streak = 0;
         showReviewState({
             given: state.currentGiven,
             correct: false,
-            feedback: "⏰ te traag",
+            feedback: "te traag",
             bad: true,
         });
     }
@@ -3370,7 +3404,6 @@ export function runExercise(spec) {
     function onWrongAttempt(given, feedback, feedbackHtml) {
         state.currentAttempts += 1;
         state.currentGiven = given;
-        state.streak = 0;
 
         // Once the attempt cap is reached, stop accepting guesses and show the
         // correct answer so the child learns rather than keeps guessing blindly.
@@ -3386,7 +3419,10 @@ export function runExercise(spec) {
         feedbackEl.querySelector(":scope > .exercise-retry-hint")?.remove();
         const hint = document.createElement(feedbackEl.textContent.trim() ? "small" : "span");
         hint.className = "exercise-retry-hint";
-        hint.textContent = `${randomAnimal()} ${feedback || "probeer het nog eens."}`;
+        hint.textContent = feedback || "probeer het nog eens.";
+        // The owl's "try again" pose: the same every time, so it reads as a
+        // companion, not a lottery (guidelines/design.md).
+        hint.insertAdjacentHTML("afterbegin", companion("try"));
         if (feedbackHtml) hint.insertAdjacentHTML("beforeend", feedbackHtml);
         feedbackEl.append(hint);
         // Remove then re-add so the animation re-fires on repeated wrong answers.
@@ -3398,24 +3434,23 @@ export function runExercise(spec) {
         showFullSkip();
     }
 
-    // Brief green glow on the exercise card; intensity scales with streak.
-    function flashCorrect(streak) {
+    // Brief green glow on the exercise card: the same for every correct
+    // answer. It confirms, it does not reward, so it never grows with a
+    // streak (guidelines/design.md, "No extrinsic rewards").
+    function flashCorrect() {
         if (!exerciseEl) return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        exerciseEl.classList.remove("is-correct", "is-streak-mid", "is-streak-high");
+        exerciseEl.classList.remove("is-correct");
         void exerciseEl.offsetWidth;
         exerciseEl.classList.add("is-correct");
-        if (streak >= 5) exerciseEl.classList.add("is-streak-high");
-        else if (streak >= 3) exerciseEl.classList.add("is-streak-mid");
         setTimeout(() => {
-            exerciseEl.classList.remove("is-correct", "is-streak-mid", "is-streak-high");
+            exerciseEl.classList.remove("is-correct");
         }, 450);
     }
 
     function onCorrect(given, opts = {}) {
         recordOutcome(true, given, false, opts);
         if (opts.showReview) {
-            state.streak = 0;
             showReviewState({
                 given,
                 correct: true,
@@ -3423,14 +3458,11 @@ export function runExercise(spec) {
             });
             return;
         }
-        if (state.currentAttempts === 0 && opts.exact !== false) state.streak++;
-        else state.streak = 0;
-        flashCorrect(state.streak);
+        flashCorrect();
         nextQuestion();
     }
 
     function onSkip() {
-        state.streak = 0;
         recordOutcome(false, state.currentGiven, true);
         const skipEval = spec.evaluateSkip ? spec.evaluateSkip(state.currentQuestion) : null;
         // Fill-in "stop oefening": batch-record all remaining blanks of this card
@@ -3538,22 +3570,12 @@ export function runExercise(spec) {
         const cycleNum = state.cycles.length;
         const isMultiCycle = cycleNum > 1;
 
-        // Tone the headline emoji to the score — a party popper after a 0/3
-        // run feels off. 100% gets the celebration, partial gets a positive
-        // but more measured cue, and a zero score is neutral (kid still
-        // showed up, no need to rub it in).
-        const ratio = total > 0 ? score / total : 0;
-        let emoji;
-        if (score === total && total > 0) emoji = "🎉";
-        else if (ratio >= 0.8) emoji = "🌟";
-        else if (ratio >= 0.5) emoji = "👍";
-        else if (score > 0) emoji = "💪";
-        else emoji = "";
-        const emojiPrefix = emoji ? `${emoji} ` : "";
-
-        const headline = isMultiCycle
-            ? `<h2>${emojiPrefix}ronde ${cycleNum} afgerond</h2>`
-            : `<h2>${emojiPrefix}klaar</h2>`;
+        // The same calm headline for every score: the round is done, the
+        // list below shows what is worth another try. The companion marks
+        // the moment, not the result (guidelines/design.md).
+        const headline = `<div class="result-headline">${companion("done")}<h2>${
+            isMultiCycle ? `ronde ${cycleNum} afgerond` : "klaar"
+        }</h2></div>`;
 
         const outcomesSection = isMultiCycle
             ? renderResultCycles(state.cycles, spec.renderOutcomeDetail)
@@ -3563,21 +3585,21 @@ export function runExercise(spec) {
 
         const sessionTime =
             session.timeMode && session.durationMs
-                ? ` <small class="muted">in ⏱️ ${formatMillis(session.durationMs)}</small>`
+                ? ` <small class="muted">in ${formatMillis(session.durationMs)}</small>`
                 : "";
         const html = `
             ${headline}
             <h3>${score} / ${total}${isMultiCycle ? ` <small class="muted">deze ronde</small>` : ""}${sessionTime}</h3>
             <div class="result-actions">
-                ${reviewable ? `<button type="button" class="default-button primary btn-lift" id="review-button-repeat">🟢 oefen fouten opnieuw</button>` : ""}
-                <button type="button" class="default-button button-reset btn-lift">🆕 nieuwe oefening</button>
+                ${reviewable ? `<button type="button" class="default-button primary btn-lift" id="review-button-repeat">oefen fouten opnieuw</button>` : ""}
+                <button type="button" class="default-button button-reset btn-lift">nieuwe oefening</button>
             </div>
             ${outcomesSection}
         `;
         resultEl.innerHTML = html;
         state.resultSession = session;
 
-        // hook up the freshly-rendered "🆕 nieuwe oefening" — the global
+        // hook up the freshly-rendered "nieuwe oefening" — the global
         // .button-reset listener was wired before this button existed.
         resultEl.querySelectorAll(".button-reset").forEach((btn) => {
             btn.addEventListener("click", (e) => {
@@ -3585,9 +3607,6 @@ export function runExercise(spec) {
                 goToSetup();
             });
         });
-
-        const confetti = document.getElementById("confetti");
-        if (confetti) setConfettiActive(score === total && total > 0);
 
         if (!reviewable) return;
 
@@ -3778,7 +3797,7 @@ export function runExercise(spec) {
         scalePrintPages();
     }
 
-    // Rows that must stay on one line ("¼ = ☐ %") decide how narrow a cell may
+    // Rows that must stay on one line ("¼ = □ %") decide how narrow a cell may
     // get: measure the widest one and let the grid fall back to fewer columns
     // rather than wrap it. Content width comes from a Range, so a row that
     // stretches to its cell still counts for what it holds.
@@ -3960,7 +3979,7 @@ export function runExercise(spec) {
         }
     });
 
-    // Keep every inline ✕ chip's visibility in sync with its input's value.
+    // Keep every inline clear chip's visibility in sync with its input's value.
     // One delegated listener covers whichever inputs the active question
     // rendered — no per-question wiring required.
     contentEl?.addEventListener("input", syncClearChips);
@@ -4022,10 +4041,10 @@ export function runExercise(spec) {
             const sessions = await listSessions(spec.id, 1);
             if (sessions.length === 0) {
                 setError(
-                    "Nog niets om te herhalen 💪 Maak eerst een oefening. Daarna zie je hier de moeilijke vragen terug.",
+                    "Nog niets om te herhalen. Maak eerst een oefening. Daarna zie je hier de moeilijke vragen terug.",
                 );
             } else {
-                setError("Goed bezig 🎉 alle recente oefeningen zijn juist gemaakt — geen fouten om te herhalen.");
+                setError("Alle recente oefeningen zijn juist gemaakt: er zijn geen fouten om te herhalen.");
             }
             return;
         }
@@ -4129,7 +4148,7 @@ async function setupHistoryView(spec) {
             hiddenRecent > 0
                 ? `<button type="button" class="default-button history-show-more"
                             data-action="show-more">
-                       📂 toon ${Math.min(hiddenRecent, RECENT_STEP)} meer ${hiddenRecent === 1 ? "sessie" : "sessies"}
+                       toon ${Math.min(hiddenRecent, RECENT_STEP)} meer ${hiddenRecent === 1 ? "sessie" : "sessies"}
                    </button>`
                 : "";
 
@@ -4171,8 +4190,8 @@ async function setupHistoryView(spec) {
         const items = renderOutcomeItems(outcomes, spec?.renderOutcomeDetail);
 
         const scoreParts = [`${s.correct} / ${s.total}`];
-        if (s.timeMode && s.durationMs) scoreParts.push(`⏱️ ${formatMillis(s.durationMs)}`);
-        if (s.config?.deadlineSeconds) scoreParts.push(`⏰ ${s.config.deadlineSeconds}s`);
+        if (s.timeMode && s.durationMs) scoreParts.push(timeTakenHtml(s.durationMs));
+        if (s.config?.deadlineSeconds) scoreParts.push(timeLimitHtml(s.config.deadlineSeconds));
         if (s.mode === "mistakes") scoreParts.push("foutenmodus");
 
         const groups = spec?.historyGroups?.(s);
@@ -4180,7 +4199,7 @@ async function setupHistoryView(spec) {
             const count = groups.reduce((total, group) => total + group.questions.length, 0);
             const status = hasMistakes
                 ? `${wrong.length} niet goed · ${tricky.length} opnieuw oefenen${near.length > 0 ? ` · ${near.length} bijna goed` : ""}`
-                : "✨ alles vlekkeloos";
+                : "alles juist";
             return `<details class="history-session history-session-expandable">
                 <summary>
                     <span class="history-session-header"><span>${formatDate(s.finishedAt || s.startedAt)}</span><span>${scoreParts.join(" · ")}</span></span>
@@ -4211,7 +4230,7 @@ async function setupHistoryView(spec) {
             return renderAllOutcomes(s, spec?.renderOutcomeDetail, "result-detail-list history-detail-list");
         }
         if (hasMistakes) return `<ul class="result-detail-list history-detail-list">${items}</ul>`;
-        return `<p class="history-perfect">✨ alles vlekkeloos</p>`;
+        return `<p class="history-perfect">alles juist</p>`;
     }
 
     /** Render a weekly aggregation card. Uses `<details>` so disclosure
@@ -4241,7 +4260,7 @@ async function setupHistoryView(spec) {
                            )
                            .join("")}
                    </ul>`
-                : `<p class="history-week-detail-empty">Geen herhaalde struikelblokken — ✨ goed bezig!</p>`;
+                : `<p class="history-week-detail-empty">Geen herhaalde struikelblokken.</p>`;
         return `
             <details class="history-week">
                 <summary>${summary}</summary>
@@ -4308,119 +4327,6 @@ async function setupHistoryView(spec) {
     });
 }
 
-// ---------- confetti ----------
-
-const confettiState = {
-    canvas: null,
-    ctx: null,
-    parts: [],
-    rafId: 0,
-    resizeHandler: null,
-    running: false,
-    width: 0,
-    height: 0,
-};
-
-function setConfettiActive(active) {
-    const canvas = document.getElementById("confetti");
-    if (!canvas) return;
-    if (!active) {
-        stopConfetti();
-        return;
-    }
-    canvas.dataset.active = "true";
-    startConfetti();
-}
-
-export function startConfetti() {
-    const canvas = document.getElementById("confetti");
-    if (!canvas) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (confettiState.running) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    confettiState.canvas = canvas;
-    confettiState.ctx = ctx;
-    confettiState.running = true;
-    canvas.dataset.active = "true";
-    canvas.style.opacity = "1";
-    const colors = ["#ff7336", "#f9e038", "#02cca4", "#383082", "#fed3f5", "#b1245a", "#f2733f"];
-    // Fewer particles on small screens; still a full celebratory burst.
-    const N = window.innerWidth < 500 ? 40 : 60;
-    const parts = [];
-    const resize = () => {
-        confettiState.width = canvas.width = window.innerWidth;
-        confettiState.height = canvas.height = window.innerHeight;
-    };
-    confettiState.resizeHandler = resize;
-    window.addEventListener("resize", resize);
-    resize();
-    for (let i = 0; i < N; i++) {
-        const r = 8 + Math.random() * 16;
-        const d = Math.random() * N + 11;
-        parts.push({
-            x: Math.random() * confettiState.width,
-            y: Math.random() * confettiState.height - confettiState.height,
-            r,
-            vy: (Math.cos(d) + 3 + r / 2) / 2, // precomputed — no cos() in the draw loop
-            color: colors[Math.floor(Math.random() * colors.length)],
-            tilt: 0,
-            tiltAngleInc: Math.random() * 0.07 + 0.05,
-            tiltAngle: 0,
-        });
-    }
-    confettiState.parts = parts;
-    // Confetti bursts for TOTAL ms then fades out over FADE ms and stops.
-    // No respawning — avoids an indefinite rAF loop draining the battery.
-    const TOTAL = 4000;
-    const FADE = 700;
-    const t0 = Date.now();
-    function draw() {
-        if (!confettiState.running) return;
-        const elapsed = Date.now() - t0;
-        if (elapsed >= TOTAL) {
-            stopConfetti();
-            return;
-        }
-        // Smooth opacity fade-out during the last FADE ms.
-        canvas.style.opacity = elapsed < TOTAL - FADE ? "1" : String(1 - (elapsed - (TOTAL - FADE)) / FADE);
-        confettiState.rafId = requestAnimationFrame(draw);
-        ctx.clearRect(0, 0, confettiState.width, confettiState.height);
-        for (let i = 0; i < N; i++) {
-            const p = parts[i];
-            ctx.beginPath();
-            ctx.lineWidth = p.r / 2;
-            ctx.strokeStyle = p.color;
-            ctx.moveTo(p.x + p.tilt + p.r / 3, p.y);
-            ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 5);
-            ctx.stroke();
-            p.tiltAngle += p.tiltAngleInc;
-            p.y += p.vy;
-            p.tilt = Math.sin(p.tiltAngle - i / 3) * 15;
-        }
-    }
-    draw();
-}
-
-export function stopConfetti() {
-    if (confettiState.rafId) {
-        cancelAnimationFrame(confettiState.rafId);
-        confettiState.rafId = 0;
-    }
-    if (confettiState.resizeHandler) {
-        window.removeEventListener("resize", confettiState.resizeHandler);
-        confettiState.resizeHandler = null;
-    }
-    if (confettiState.ctx && confettiState.canvas) {
-        confettiState.ctx.clearRect(0, 0, confettiState.canvas.width, confettiState.canvas.height);
-    }
-    if (confettiState.canvas) {
-        confettiState.canvas.dataset.active = "false";
-    }
-    confettiState.parts = [];
-    confettiState.running = false;
-}
-
 // ---------- bootstrap ----------
 
 // ---------- home page: hydrate per-exercise stats ----------
@@ -4479,17 +4385,13 @@ async function hydrateHomeStats() {
             let sessions = await listSessions(id, 5);
             // Fallback: exercise may use per-variant IDs (e.g. "flashcards-<deckId>").
             if (sessions.length === 0) sessions = await listRecentWithPrefix(`${id}-`, 5);
-            if (sessions.length === 0) {
-                slot.textContent = "nog niet geoefend";
-                return;
-            }
+            // Never practised is the normal state of a fresh catalogue, so
+            // it shows nothing (guidelines/design.md, "Status and badges").
+            if (sessions.length === 0) return;
             const last = sessions[0];
             const score = `${last.correct}/${last.total}`;
             const when = relativeDate(last.finishedAt || last.startedAt);
-            slot.textContent = `🎯 ${score} · ${when}`;
-            if (last.correct === last.total && last.total > 0) {
-                slot.dataset.best = "true";
-            }
+            slot.textContent = `laatst ${score} · ${when}`;
         }),
     );
 }
@@ -4529,7 +4431,7 @@ function setupThemeToggle() {
         const scheme = dark ? "dark" : "light";
         document.documentElement.style.colorScheme = scheme;
         localStorage.setItem("homework:theme", scheme);
-        icon.textContent = dark ? "🌙" : "☀️";
+        icon.querySelector("use")?.setAttribute("href", dark ? "#i-moon" : "#i-sun");
         btn.setAttribute("aria-label", dark ? "Donker thema — klik voor licht" : "Licht thema — klik voor donker");
     }
 

@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::Icon;
 use rama::http::Request;
 use rama::http::protocols::html::{IntoHtml, div, fieldset, input, label, legend, span};
 use rama::http::service::web::response::IntoResponse;
@@ -18,8 +19,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "fractions",
     path: "/2/fractions",
     label: "breukendoos",
-    icon: "🔣",
-    code_label: "➕➖✖️➗",
+    icon: Icon::EX_FRACTIONS,
     level: 2,
     kind: super::PageKind::Exercise,
 };
@@ -46,7 +46,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "breukendoos — Oefeningen Basisschool",
             description: DESCRIPTION,
             og_path: INFO.path.into(),
-            favicon_emoji: "🔣",
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {
@@ -117,10 +117,10 @@ fn config_fields() -> impl IntoHtml {
             div!(
                 class = "kinds",
                 practice_checkbox("breuk-van-getal", "breuk van getal", Checked::Yes),
-                practice_checkbox("optellen", "optellen ➕", Checked::Yes),
-                practice_checkbox("aftrekken", "aftrekken ➖", Checked::Yes),
-                practice_checkbox("vermenigvuldigen", "vermenigvuldigen ✖️", Checked::No),
-                practice_checkbox("delen", "delen ➗", Checked::No),
+                practice_checkbox("optellen", "optellen (+)", Checked::Yes),
+                practice_checkbox("aftrekken", "aftrekken (−)", Checked::Yes),
+                practice_checkbox("vermenigvuldigen", "vermenigvuldigen (×)", Checked::No),
+                practice_checkbox("delen", "delen (÷)", Checked::No),
             ),
         ),
         fieldset!(

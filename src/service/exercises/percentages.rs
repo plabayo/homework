@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::Icon;
 use rama::http::Request;
 use rama::http::protocols::html::{IntoHtml, div, fieldset, input, label, legend};
 use rama::http::service::web::response::IntoResponse;
@@ -18,8 +19,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "percentages",
     path: "/2/percentages",
     label: "procenten",
-    icon: "💯",
-    code_label: "💯",
+    icon: Icon::EX_PERCENTAGES,
     level: 2,
     kind: super::PageKind::Exercise,
 };
@@ -45,7 +45,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "procenten — Oefeningen Basisschool",
             description: DESCRIPTION,
             og_path: INFO.path.into(),
-            favicon_emoji: "💯",
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {
@@ -105,13 +105,9 @@ fn config_fields() -> impl IntoHtml {
             legend!("Wat wil je oefenen?"),
             div!(
                 class = "kinds",
-                practice_checkbox("breuk-naar-procent", "breuk → procent 📊", Checked::Yes),
-                practice_checkbox("procent-naar-breuk", "procent → breuk 🔣", Checked::Yes),
-                practice_checkbox(
-                    "procent-van-getal",
-                    "procent van een getal 🔢",
-                    Checked::Yes
-                ),
+                practice_checkbox("breuk-naar-procent", "breuk → procent", Checked::Yes),
+                practice_checkbox("procent-naar-breuk", "procent → breuk", Checked::Yes),
+                practice_checkbox("procent-van-getal", "procent van een getal", Checked::Yes),
                 practice_checkbox("wat-procent", "hoeveel procent?", Checked::No),
             ),
         ),

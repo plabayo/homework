@@ -30,6 +30,7 @@ use rama::{
 mod assets;
 pub mod csp;
 mod exercises;
+mod icons;
 mod json_ld;
 mod language_banner;
 mod layout;

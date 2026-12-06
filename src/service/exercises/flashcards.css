@@ -206,8 +206,11 @@
 }
 
 .fc-btn-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
     background: none;
-    border: 2px dashed currentColor;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
     border-radius: 8px;
     padding: 0.4rem 0.9rem;
     cursor: pointer;
@@ -215,10 +218,9 @@
     font-weight: 600;
     line-height: 1.5;
     min-block-size: 44px;
-    opacity: 0.75;
 }
 .fc-btn-new:hover {
-    opacity: 1;
+    border-color: currentColor;
     background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
@@ -832,14 +834,12 @@
 }
 
 .fc-review-face-front {
-    background:
-        linear-gradient(155deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 52%), var(--paper);
+    background: var(--paper);
 }
 
 .fc-review-face-back {
-    background:
-        linear-gradient(155deg, color-mix(in srgb, var(--good) 14%, transparent), transparent 52%),
-        color-mix(in srgb, var(--paper) 92%, var(--fg) 8%);
+    /* Flat: the striped corner marks the back; green stays for "correct". */
+    background: color-mix(in srgb, var(--paper) 92%, var(--fg) 8%);
     rotate: y 180deg;
 }
 

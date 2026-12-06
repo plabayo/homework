@@ -18,7 +18,7 @@ pub const FAVICON_SVG: &str = include_str!("assets/favicon.svg");
 // Geometric (no emoji-font dependency) icon used as the source for the PNG
 // home-screen icons. iOS does not accept SVG for the home-screen icon, and
 // Android's adaptive icons crop the corners — both reasons to ship sized
-// PNGs alongside the inline emoji favicon.
+// PNGs alongside the SVG favicon (the same drawing as this icon).
 pub const ICON_SVG: &str = include_str!("assets/icon.svg");
 pub const APPLE_TOUCH_ICON_PNG: &[u8] = include_bytes!("assets/apple-touch-icon.png");
 pub const ICON_192_PNG: &[u8] = include_bytes!("assets/icon-192.png");

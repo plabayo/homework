@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::Icon;
 use rama::http::Request;
 use rama::http::protocols::html::{div, fieldset, input, label, legend};
 use rama::http::service::web::response::IntoResponse;
@@ -17,8 +18,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "multiplications",
     path: "/1/multiplications",
     label: "maaltafels",
-    icon: "✖️",
-    code_label: "✖️",
+    icon: Icon::EX_MULTIPLICATIONS,
     level: 1,
     kind: super::PageKind::Exercise,
 };
@@ -52,7 +52,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "maaltafels — Oefeningen Basisschool",
             description: DESCRIPTION,
             og_path: INFO.path.into(),
-            favicon_emoji: "✖️",
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {

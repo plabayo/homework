@@ -947,7 +947,7 @@ async fn json_ld_is_present_and_well_formed() -> TestResult<()> {
     Ok(())
 }
 
-/// Visible breadcrumb on every exercise page: 🏠 home › Niveau X ›
+/// Visible breadcrumb on every exercise page: home › Niveau X ›
 /// {exercise label}. Three items, only the last has `aria-current="page"`,
 /// the middle link points at the matching `#niveau-X` anchor on home.
 #[tokio::test(flavor = "multi_thread")]

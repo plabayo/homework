@@ -10,6 +10,7 @@ use rama::http::protocols::html::{
 use rama::http::service::web::response::IntoResponse;
 
 use crate::service::exercises::{flashcards, sub_page_breadcrumb};
+use crate::service::icons::{self, Icon};
 use crate::service::language_banner::lang_banner;
 use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page};
 
@@ -30,7 +31,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "Flitskaarten importeren — Oefeningen Basisschool",
             description: "Importeer flitskaarten uit JSON. Met voorbeelden voor woorden, meerdere antwoorden, afbeeldingen en oefeninstellingen.",
             og_path: "/extra/flashcards/import".into(),
-            favicon_emoji: "🃏",
+            favicon: Some(crate::service::exercises::flashcards::INFO.icon),
             structured_data: None,
         },
         PageInlines {
@@ -42,7 +43,11 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             sub_page_breadcrumb(flashcards::INFO, "importeren"),
             div!(
                 class = "fc-json-page",
-                a!(href = "/extra/flashcards", "← Terug naar je decks"),
+                a!(
+                    href = "/extra/flashcards",
+                    icons::icon(Icon::CHEVRON_LEFT),
+                    " Terug naar je decks",
+                ),
                 p!(
                     class = "page-intro",
                     "Een deck gekregen of zelf een bestand gemaakt? Voeg je kaartjes toe en oefen meteen verder."
@@ -78,7 +83,7 @@ fn import_form() -> impl IntoHtml {
         p!(
             id = "fc-file-note",
             class = "fc-json-note",
-            "🔒 Je bestand blijft op dit toestel. Maximaal 5 MB."
+            "Je bestand blijft op dit toestel. Maximaal 5 MB."
         ),
         details!(
             id = "fc-paste-details",
@@ -146,7 +151,8 @@ fn import_form() -> impl IntoHtml {
             class = "default-button primary fc-json-open",
             href = "/extra/flashcards",
             hidden? = true,
-            "Ga naar je deck →"
+            "Ga naar je deck ",
+            icons::icon(Icon::CHEVRON_RIGHT),
         ),
     )
 }
@@ -193,7 +199,7 @@ fn example(id: &'static str, filename: &'static str, json: &'static str) -> impl
                 r#type = "button",
                 class = "fc-json-use",
                 "data-example" = id,
-                "Voorbeeld gebruiken ↑"
+                "Voorbeeld gebruiken"
             ),
         ),
         pre!(code!(id = id, json)),

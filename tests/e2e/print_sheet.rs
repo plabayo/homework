@@ -2,7 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 //
-// The "🖨️ afdrukken" worksheet: built from the setup form, made of boxes to
+// The "afdrukken" worksheet: built from the setup form, made of boxes to
 // write in (no inputs, no item numbers, no answer key), and reachable with
 // Back and Forward like the other screens.
 

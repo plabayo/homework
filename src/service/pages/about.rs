@@ -17,7 +17,7 @@ pub async fn about(req: Request) -> impl IntoResponse {
             title: "Over ons — Oefeningen Basisschool",
             description: "Over het project: onze missie, didactische aanpak en hoe je de app gebruikt.",
             og_path: "/about".into(),
-            favicon_emoji: "🏫",
+            favicon: None,
             structured_data: None,
         },
         PageInlines::default(),
@@ -120,7 +120,7 @@ fn section_plabayo() -> impl IntoHtml {
             "Plabayo is een kleine technologiestudio. We hebben deze app gemaakt \
              voor onze eigen kinderen en delen hem graag gratis met iedereen. \
              De broncode is beschikbaar op ",
-            a!(href = "https://github.com/plabayo/homework", "GitHub ⛰️",),
+            a!(href = "https://github.com/plabayo/homework", "GitHub",),
             "."
         ),
         p!(
@@ -145,7 +145,7 @@ fn section_bijdragen() -> impl IntoHtml {
         ul!(
             li!(
                 "Stuur een mail naar ",
-                a!(href = "mailto:hello@plabayo.tech", "hello@plabayo.tech ✉️",),
+                a!(href = "mailto:hello@plabayo.tech", "hello@plabayo.tech",),
                 " voor feedback, suggesties of vragen."
             ),
             li!(
@@ -167,14 +167,11 @@ fn section_bijdragen() -> impl IntoHtml {
         ),
         p!(
             "Wil je het project financieel steunen? Trakteer ons op ",
-            a!(
-                href = "https://www.buymeacoffee.com/plabayo",
-                "een koffie ☕",
-            ),
+            a!(href = "https://www.buymeacoffee.com/plabayo", "een koffie",),
             " of word ",
             a!(
                 href = "https://github.com/sponsors/plabayo",
-                "GitHub Sponsor 😻",
+                "GitHub Sponsor",
             ),
             "."
         ),

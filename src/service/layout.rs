@@ -8,14 +8,15 @@ use rama::http::headers::{
     CacheControl, ContentSecurityPolicy, HashAlgorithm, HeaderMapExt, SourceList,
 };
 use rama::http::protocols::html::{
-    IntoHtml, PreEscaped, a, body, button, canvas, code, details, div, h1, head, header, html,
-    link, main, meta, noscript, p, pre, script, span, summary, title,
+    IntoHtml, PreEscaped, a, body, button, code, details, div, h1, head, header, html, link, main,
+    meta, noscript, p, pre, script, span, summary, title,
 };
 use rama::http::protocols::json_ld::JsonLd;
 use rama::http::service::web::response::IntoResponse;
 use rama::net::Protocol;
 
 use crate::service::csp::{self, InlineModuleScript, InlineSpeculationRules, InlineStyle};
+use crate::service::icons::{self, Icon};
 use crate::service::json_ld;
 use crate::utils::info::ASSET_VERSION;
 
@@ -42,7 +43,8 @@ pub struct PageMeta {
     /// Most pages use a `&'static str` path; share links include a query string
     /// and pass an owned `String` via `Cow::Owned`.
     pub og_path: Cow<'static, str>,
-    pub favicon_emoji: &'static str,
+    /// The tab icon: an exercise's pictogram, or `None` for the app icon.
+    pub favicon: Option<Icon>,
     /// Optional page-specific structured data. Rama renders this as a safe
     /// non-executable `application/ld+json` data block.
     pub structured_data: Option<&'static JsonLd>,
@@ -54,7 +56,7 @@ impl Default for PageMeta {
             title: "Oefeningen Basisschool",
             description: "Gratis huiswerk middel voor de basisschool.",
             og_path: Cow::Borrowed("/"),
-            favicon_emoji: "🏫",
+            favicon: None,
             structured_data: None,
         }
     }
@@ -200,10 +202,10 @@ pub fn page(
     body_content: impl IntoHtml,
     banner: impl IntoHtml,
 ) -> impl IntoResponse {
-    let favicon_data = format!(
-        "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2210 0 100 100%22><text y=%22.90em%22 font-size=%2290%22>{}</text></svg>",
-        meta_data.favicon_emoji,
-    );
+    let favicon_href = match meta_data.favicon {
+        Some(icon) => icons::favicon_data_uri(icon),
+        None => versioned_asset_url("/favicon.svg"),
+    };
     let og_url = format!("https://elementary.training{}", meta_data.og_path);
     let theme_css_url = versioned_asset_url("/theme.css");
     let manifest_url = versioned_asset_url("/manifest.webmanifest");
@@ -243,7 +245,7 @@ pub fn page(
             meta!(name = "description", content = meta_data.description),
             title!(meta_data.title),
             link!(rel = "canonical", href = og_url.clone()),
-            link!(rel = "icon", href = favicon_data),
+            link!(rel = "icon", href = favicon_href),
             apple_pwa_metas(&apple_touch_icon_url),
             // Importmap MUST be emitted before the modulepreload link
             // below (and before any `<script type="module">` further down)
@@ -251,12 +253,16 @@ pub fn page(
             // import maps" phase, after which any later importmap is
             // rejected by spec-strict browsers (Firefox refuses, the
             // bare-specifier `@homework` then fails to resolve).
-            csp::IMPORTMAP.render(),
-            preload_links(theme_css_url.clone(), shared_js_url.clone()),
-            link!(rel = "stylesheet", href = theme_css_url),
-            link!(rel = "manifest", href = manifest_url),
-            share_preview_metas(&meta_data, og_url),
-            inlines.style.map(InlineStyle::render),
+            // Grouped in one tuple so the markup stays under the `IntoHtml`
+            // tuple arity (36).
+            (
+                csp::IMPORTMAP.render(),
+                preload_links(theme_css_url.clone(), shared_js_url.clone()),
+                link!(rel = "stylesheet", href = theme_css_url),
+                link!(rel = "manifest", href = manifest_url),
+                share_preview_metas(&meta_data, og_url),
+                inlines.style.map(InlineStyle::render),
+            ),
             // Site-wide schema.org structured data (WebSite +
             // EducationalOrganization). Emitted unconditionally so
             // crawlers see the same publisher identity on every page.
@@ -270,24 +276,11 @@ pub fn page(
             csp::THEME_INIT.render(),
         ),
         body!(
-            canvas!(id = "confetti", "aria-hidden" = "true"),
-            // Skip-link as the very first focusable element so keyboard
-            // users can bypass the header (home link, page title, theme
-            // toggle, language banner, offline banner) and land directly
-            // on the main content. The link itself is visually hidden
-            // until focused — see `.skip-link` in theme.css.
-            a!(
-                class = "skip-link",
-                href = "#main-content",
-                "spring naar inhoud"
-            ),
+            body_start(),
             div!(
                 class = "page",
                 banner,
-                div!(
-                    class = "offline-banner",
-                    "📴 Offline modus — je gebruikt een opgeslagen versie.",
-                ),
+                offline_banner(),
                 main!(id = "main-content", body_content),
             ),
             noscript!(p!(
@@ -312,6 +305,36 @@ pub fn page(
     res
 }
 
+/// The first things in `<body>`. Their own function so `page()`'s markup
+/// tuple stays under the `IntoHtml` arity.
+fn body_start() -> impl IntoHtml {
+    (
+        // The icon sprite, hidden: every `<use href="#…">` on the page,
+        // server- or script-rendered, points into it. See icons.rs.
+        icons::sprite(),
+        // Skip-link as the very first focusable element so keyboard
+        // users can bypass the header (home link, page title, theme
+        // toggle, language banner, offline banner) and land directly
+        // on the main content. The link itself is visually hidden
+        // until focused — see `.skip-link` in theme.css.
+        a!(
+            class = "skip-link",
+            href = "#main-content",
+            "spring naar inhoud"
+        ),
+    )
+}
+
+/// Shown by `homework.js` while the device has no connection. Its own
+/// function so `page()`'s markup tuple stays under the `IntoHtml` arity.
+fn offline_banner() -> impl IntoHtml {
+    div!(
+        class = "offline-banner",
+        icons::icon(Icon::OFFLINE),
+        " Offline: je gebruikt een opgeslagen versie.",
+    )
+}
+
 /// The dark/light theme toggle. Shared between the wide page header (used
 /// on home, about, privacy) and the compact exercise breadcrumb bar (used
 /// on every exercise page). The IDs are load-bearing — `homework.js`
@@ -323,11 +346,11 @@ pub fn theme_toggle_button() -> impl IntoHtml {
         id = "theme-toggle",
         r#type = "button",
         "aria-label" = "Licht thema — klik voor donker",
-        span!(id = "theme-toggle-icon", "aria-hidden" = "true", "☀️"),
+        span!(id = "theme-toggle-icon", icons::icon(Icon::SUN)),
     )
 }
 
-/// Standard page header with a 🏠 home link, centered title, and theme
+/// Standard page header with a home link, centered title, and theme
 /// toggle. Used on the home / about / privacy pages where vertical space
 /// is plentiful and a big title carries weight. Exercise pages skip this
 /// in favour of the compact breadcrumb bar from
@@ -349,7 +372,7 @@ fn page_header_with_class(class: &'static str, title_text: impl IntoHtml) -> imp
             class = "home-link",
             href = "/",
             "aria-label" = "thuispagina",
-            "🏠",
+            icons::icon(Icon::HOME),
         ),
         h1!(title_text),
         theme_toggle_button(),
@@ -371,8 +394,9 @@ pub fn ai_prompt(id: &'static str, prompt: &'static str) -> impl IntoHtml {
                 class = "default-button primary",
                 "data-copy" = id,
                 "data-copy-status" = status.clone(),
-                "data-copied" = "✓ Gekopieerd. Plak het in je AI-assistent en vul aan wat je wilt.",
-                "📋 Kopieer de vraag"
+                "data-copied" = "Gekopieerd. Plak het in je AI-assistent en vul aan wat je wilt.",
+                icons::icon(Icon::COPY),
+                " Kopieer de vraag"
             ),
             p!(id = status, class = "ai-prompt-status", role = "status"),
         ),

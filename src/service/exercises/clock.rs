@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::{self, Icon};
 use rama::http::Request;
 use rama::http::protocols::html::{button, div, fieldset, input, label, legend, p, section, span};
 use rama::http::service::web::response::IntoResponse;
@@ -17,8 +18,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "clock",
     path: "/2/clock",
     label: "analoge klok",
-    icon: "🕐",
-    code_label: "🕐",
+    icon: Icon::EX_CLOCK,
     level: 2,
     kind: super::PageKind::Exercise,
 };
@@ -45,7 +45,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "analoge klok — Oefeningen Basisschool",
             description: DESCRIPTION,
             og_path: INFO.path.into(),
-            favicon_emoji: "🕐",
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {
@@ -112,7 +112,7 @@ fn config_fields() -> impl rama::http::protocols::html::IntoHtml {
                     value = "lees",
                     checked? = true
                 ),
-                " lees de klok 🕐",
+                " lees de klok",
             ),
             label!(
                 input!(
@@ -121,7 +121,7 @@ fn config_fields() -> impl rama::http::protocols::html::IntoHtml {
                     value = "zet",
                     checked? = true
                 ),
-                " zet de klok vanuit een digitale tijd ⏰",
+                " zet de klok vanuit een digitale tijd",
             ),
             label!(
                 input!(
@@ -130,7 +130,7 @@ fn config_fields() -> impl rama::http::protocols::html::IntoHtml {
                     value = "zet-woorden",
                     checked? = true
                 ),
-                " zet de klok vanuit woorden (\"kwart voor vier\") 💬",
+                " zet de klok vanuit woorden (\"kwart voor vier\")",
             ),
         ),
         fieldset!(
@@ -198,7 +198,7 @@ fn freeplay_entry() -> impl rama::http::protocols::html::IntoHtml {
             r#type = "button",
             id = "freeplay-open",
             class = "btn-lift",
-            "🕐 vrij verkennen",
+            "vrij verkennen",
         ),
     )
 }
@@ -215,14 +215,15 @@ fn freeplay_section() -> impl rama::http::protocols::html::IntoHtml {
                 // Not `button-reset`: that class is the exercise framework's
                 // "terug naar menu", which would step back in history again.
                 class = "btn-lift",
-                "terug naar menu ↩️",
+                icons::icon(Icon::CHEVRON_LEFT),
+                " terug naar menu",
             ),
             // Decorative title for the free-play page. Must NOT use the
             // `exercise-title` id — that one belongs to the play-page
             // scaffold (homework.js writes `oefening N van M` into it),
             // and two same-id elements in the DOM means the wrong one
             // wins via getElementById.
-            p!(id = "freeplay-title", "vrij verkennen 🕐"),
+            p!(id = "freeplay-title", "vrij verkennen"),
         ),
         div!(id = "freeplay-clock"),
         div!(
@@ -242,8 +243,18 @@ fn freeplay_section() -> impl rama::http::protocols::html::IntoHtml {
                 span!(class = "label", "uur"),
                 div!(
                     class = "button-pair",
-                    button!(r#type = "button", id = "freeplay-hour-dec", "➖"),
-                    button!(r#type = "button", id = "freeplay-hour-inc", "➕"),
+                    button!(
+                        r#type = "button",
+                        id = "freeplay-hour-dec",
+                        "aria-label" = "uur terug",
+                        icons::icon(Icon::MINUS),
+                    ),
+                    button!(
+                        r#type = "button",
+                        id = "freeplay-hour-inc",
+                        "aria-label" = "uur vooruit",
+                        icons::icon(Icon::PLUS),
+                    ),
                 ),
             ),
             div!(
@@ -251,8 +262,18 @@ fn freeplay_section() -> impl rama::http::protocols::html::IntoHtml {
                 span!(class = "label", "minuut"),
                 div!(
                     class = "button-pair",
-                    button!(r#type = "button", id = "freeplay-min-dec", "➖"),
-                    button!(r#type = "button", id = "freeplay-min-inc", "➕"),
+                    button!(
+                        r#type = "button",
+                        id = "freeplay-min-dec",
+                        "aria-label" = "minuut terug",
+                        icons::icon(Icon::MINUS),
+                    ),
+                    button!(
+                        r#type = "button",
+                        id = "freeplay-min-inc",
+                        "aria-label" = "minuut vooruit",
+                        icons::icon(Icon::PLUS),
+                    ),
                 ),
             ),
             div!(
@@ -262,8 +283,18 @@ fn freeplay_section() -> impl rama::http::protocols::html::IntoHtml {
                 span!(class = "label", "seconde"),
                 div!(
                     class = "button-pair",
-                    button!(r#type = "button", id = "freeplay-sec-dec", "➖"),
-                    button!(r#type = "button", id = "freeplay-sec-inc", "➕"),
+                    button!(
+                        r#type = "button",
+                        id = "freeplay-sec-dec",
+                        "aria-label" = "seconde terug",
+                        icons::icon(Icon::MINUS),
+                    ),
+                    button!(
+                        r#type = "button",
+                        id = "freeplay-sec-inc",
+                        "aria-label" = "seconde vooruit",
+                        icons::icon(Icon::PLUS),
+                    ),
                 ),
             ),
         ),

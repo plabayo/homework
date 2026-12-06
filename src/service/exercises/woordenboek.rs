@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::{self, Icon};
 use std::borrow::Cow;
 
 use rama::http::Request;
@@ -11,7 +12,7 @@ use rama::http::protocols::html::{
 };
 use rama::http::service::web::response::IntoResponse;
 
-use crate::service::exercises::{ExerciseInfo, breadcrumb_level_label};
+use crate::service::exercises::{ExerciseInfo, level_label};
 use crate::service::json_ld;
 use crate::service::language_banner::lang_banner;
 use crate::service::layout::{PageInlines, PageMeta, page, theme_toggle_button};
@@ -20,8 +21,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "woordenboek",
     path: "/extra/dictionary",
     label: "woordenboek",
-    icon: "📖",
-    code_label: "📖",
+    icon: Icon::EX_WOORDENBOEK,
     level: 10,
     kind: super::PageKind::Reference,
 };
@@ -38,7 +38,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "woordenboek — Oefeningen Basisschool",
             description: DESCRIPTION,
             og_path: Cow::Borrowed(INFO.path),
-            favicon_emoji: INFO.icon,
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {
@@ -65,12 +65,12 @@ fn bar() -> impl IntoHtml {
                 li!(a!(
                     class = "home-link",
                     href = "/",
-                    span!(class = "icon", "aria-hidden" = "true", "🏠 "),
+                    icons::icon(Icon::HOME),
                     "start",
                 )),
                 li!(a!(
                     href = format!("/#niveau-{}", INFO.level),
-                    breadcrumb_level_label(INFO.level)
+                    level_label(INFO.level)
                 )),
                 li!("aria-current" = "page", h1!(INFO.label)),
             ),
@@ -119,8 +119,8 @@ fn search() -> impl IntoHtml {
             class = "default-button wb-again",
             href = INFO.path,
             hidden? = true,
-            span!("aria-hidden" = "true", "🔍 "),
-            "Zoek een ander woord",
+            icons::icon(Icon::SEARCH),
+            " Zoek een ander woord",
         ),
         p!(id = "wb-status", class = "wb-status", role = "status"),
         div!(id = "wb-offline", class = "wb-offline", hidden? = true),

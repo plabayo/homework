@@ -4,6 +4,7 @@
 
 import {
     createScreenWakeLockController,
+    iconNode,
     leavePageView,
     pushPageView,
     replacePageView,
@@ -138,22 +139,31 @@ const TOUCH_ONLY = window.matchMedia?.("(hover: none) and (pointer: coarse)").ma
 
 // ---------- DOM helper ----------
 
+// Through the CSSOM: the page's CSP blocks style attributes.
+function setStyle(el, css) {
+    for (const decl of String(css).split(";")) {
+        const at = decl.indexOf(":");
+        if (at > 0) el.style.setProperty(decl.slice(0, at).trim(), decl.slice(at + 1).trim());
+    }
+}
+
+function setProp(el, k, v) {
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "style") setStyle(el, v);
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : String(v));
+}
+
 function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
-        if (v == null || v === false) continue;
-        if (k === "class") el.className = v;
-        else if (k === "text") el.textContent = v;
-        else if (k === "style") {
-            // Through the CSSOM: the page's CSP blocks style attributes.
-            for (const decl of String(v).split(";")) {
-                const at = decl.indexOf(":");
-                if (at > 0) el.style.setProperty(decl.slice(0, at).trim(), decl.slice(at + 1).trim());
-            }
-        } else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
-        else if (k === "value") el.value = v;
-        else el.setAttribute(k, v === true ? "" : String(v));
+        if (v == null || v === false || k === "icon") continue;
+        setProp(el, k, v);
     }
+    // `icon`: a symbol id from the page's sprite, drawn before the text.
+    if (props.icon) el.prepend(iconNode(props.icon), props.text ? " " : "");
     for (const c of children.flat()) if (c != null && c !== false) el.append(c);
     return el;
 }
@@ -364,7 +374,7 @@ function deckItem(deck) {
     const count = deck.cards.length;
     const sounds = soundCount(deck);
     const selected = deck.id === selectedId;
-    const label = `${plural(count, "kaart", "kaarten")}${sounds ? ` · ${sounds} 🔊` : ""}`;
+    const label = `${plural(count, "kaart", "kaarten")}${sounds ? ` · ${sounds} met geluid` : ""}`;
     const item = h(
         "li",
         { class: `deck-item${selected ? " selected" : ""}`, "data-deck-id": deck.id },
@@ -377,10 +387,10 @@ function deckItem(deck) {
         h(
             "div",
             { class: "deck-actions" },
-            actionButton("edit", "✏️", `Bewerk ${deck.name}`, "Bewerk"),
-            actionButton("duplicate", "⧉", `Dupliceer ${deck.name}`, "Dupliceer"),
-            actionButton("export", "⇩", `Exporteer ${deck.name} als zip`, "Exporteer als zip"),
-            actionButton("delete", "🗑️", `Verwijder ${deck.name}`, "Verwijder"),
+            actionButton("edit", "i-pencil", `Bewerk ${deck.name}`, "Bewerk"),
+            actionButton("duplicate", "i-copy", `Dupliceer ${deck.name}`, "Dupliceer"),
+            actionButton("export", "i-download", `Exporteer ${deck.name} als zip`, "Exporteer als zip"),
+            actionButton("delete", "i-trash", `Verwijder ${deck.name}`, "Verwijder"),
         ),
     );
     if (duplicatingId === deck.id) item.append(duplicateForm(deck));
@@ -394,7 +404,7 @@ function actionButton(action, icon, label, title) {
         "data-action": action,
         "aria-label": label,
         title,
-        text: icon,
+        icon,
     });
 }
 
@@ -439,14 +449,14 @@ function renderHome() {
     const list =
         decks.length > 0
             ? h("ul", { class: "deck-list", role: "list" }, decks.map(deckItem))
-            : h("p", { class: "lk-empty", text: "Nog geen decks. Maak er een met ＋ Nieuw deck." });
+            : h("p", { class: "lk-empty", text: "Nog geen decks. Maak er een met Nieuw deck." });
     els.home.replaceChildren(
         h(
             "div",
             { class: "lk-list-header" },
-            h("button", { type: "button", class: "lk-btn-new", id: "lk-new", text: "＋ Nieuw deck" }),
+            h("button", { type: "button", class: "lk-btn-new", id: "lk-new", icon: "i-plus", text: "Nieuw deck" }),
             // Importing has its own page: most parents never need it.
-            h("a", { class: "lk-btn-new", href: "/extra/reading-cards/import", text: "⇪ Importeer" }),
+            h("a", { class: "lk-btn-new", href: "/extra/reading-cards/import", icon: "i-upload", text: "Importeer" }),
         ),
         list,
         setupForm(deckById(selectedId)) ?? "",
@@ -474,7 +484,7 @@ async function importJson(text) {
     if (pasted) pasted.value = "";
     imported(
         deck,
-        `Deck „${deck.name}" geïmporteerd: ${plural(deck.cards.length, "kaart", "kaarten")}. Neem de geluiden op via ✏️ Bewerk.`,
+        `Deck „${deck.name}" geïmporteerd: ${plural(deck.cards.length, "kaart", "kaarten")}. Neem de geluiden op via Bewerk.`,
     );
     return true;
 }
@@ -605,7 +615,7 @@ async function exportDeck(deck) {
     say(`„${deck.name}" geëxporteerd, met ${plural(sounds.size, "opname", "opnames")}.`);
 }
 
-// A .zip from ⇩ Exporteer or a .json file, picked or dropped.
+// A .zip from Exporteer or a .json file, picked or dropped.
 async function importFromFile(file) {
     if (!file) return;
     // Checked before the file is read into memory.
@@ -690,7 +700,7 @@ function setupForm(deck) {
     form.append(h("h2", { id: "lk-setup-title", text: `Oefenen met „${deck.name}"` }));
     if (readable.length === 0) {
         form.append(
-            h("p", { class: "lk-empty", text: "Dit deck heeft nog geen kaarten met tekst. Voeg ze toe via ✏️ Bewerk." }),
+            h("p", { class: "lk-empty", text: "Dit deck heeft nog geen kaarten met tekst. Voeg ze toe via Bewerk." }),
         );
         return form;
     }
@@ -960,7 +970,7 @@ function soundButton(card) {
         "data-record": card.id,
         "aria-label": has ? `Geluid van „${text}" beluisteren of opnieuw opnemen` : `Neem geluid op voor „${text}"`,
         title: has ? "Geluid beluisteren of opnieuw opnemen" : "Geluid opnemen",
-        text: has ? "🔊" : "🎤",
+        icon: has ? "i-volume" : "i-mic",
     });
 }
 
@@ -998,7 +1008,7 @@ function cardRow(card) {
                   "data-grip": card.id,
                   "aria-label": `Verplaats „${textOf(card) || "deze kaart"}": sleep, of gebruik pijl omhoog en omlaag`,
                   title: "Sleep om te verplaatsen",
-                  text: "⋮⋮",
+                  icon: "i-grip",
               }),
         fields,
         soundButton(card),
@@ -1008,7 +1018,7 @@ function cardRow(card) {
             "data-more": card.id,
             "aria-expanded": "false",
             "aria-label": `Meer voor „${textOf(card) || "deze kaart"}"`,
-            text: "⋯",
+            icon: "i-more",
         }),
     );
     return row;
@@ -1030,7 +1040,8 @@ function moreRow(card) {
             type: "button",
             class: "lk-link lk-danger",
             "data-delete-card": card.id,
-            text: "🗑️ kaart verwijderen",
+            icon: "i-trash",
+            text: "kaart verwijderen",
         }),
     );
 }
@@ -1067,12 +1078,18 @@ function renderEditor() {
                               "data-remove-form": f.id,
                               "aria-label": `Vorm „${f.label}" verwijderen`,
                               title: "Vorm verwijderen",
-                              text: "✕",
+                              icon: "i-x",
                           })
                         : null,
                 ),
             ),
-            h("button", { type: "button", class: "lk-link", id: "lk-add-form", text: "＋ vorm toevoegen" }),
+            h("button", {
+                type: "button",
+                class: "lk-link",
+                id: "lk-add-form",
+                icon: "i-plus",
+                text: "vorm toevoegen",
+            }),
         ),
     );
     // The names of the forms above each list of cards, as column headings.
@@ -1110,7 +1127,7 @@ function renderEditor() {
                       "data-remove-group": key,
                       "aria-label": `Groep „${s.group.name}" verwijderen (de kaarten blijven)`,
                       title: "Groep verwijderen; de kaarten blijven",
-                      text: "🗑️",
+                      icon: "i-trash",
                   }),
               )
             : h(
@@ -1146,7 +1163,7 @@ function renderEditor() {
                 : null,
             s.cards.length > 0 ? columns() : null,
             h("ul", { class: "lk-card-list", role: "list" }, s.cards.map(cardRow)),
-            h("button", { type: "button", class: "lk-link", "data-add-card": key, text: "＋ kaart" }),
+            h("button", { type: "button", class: "lk-link", "data-add-card": key, icon: "i-plus", text: "kaart" }),
         );
     });
 
@@ -1170,14 +1187,14 @@ function renderEditor() {
                           class: "lk-hint",
                           text: selecting
                               ? "Vink de kaarten aan en kies onderaan wat ermee moet gebeuren."
-                              : "Sleep een kaart aan ⋮⋮ naar een andere plaats of een andere groep. Met 🎤 neem je een geluid op, onder ⋯ staat meer.",
+                              : "Sleep een kaart aan de greep naar een andere plaats of een andere groep. Met de microfoon neem je een geluid op, onder de drie puntjes staat meer.",
                       }),
                       h("button", {
                           type: "button",
                           class: "default-button",
                           id: "lk-select-toggle",
                           "aria-pressed": String(selecting),
-                          text: selecting ? "Klaar met kiezen" : "☑ Meerdere kaarten kiezen",
+                          text: selecting ? "Klaar met kiezen" : "Meerdere kaarten kiezen",
                       }),
                   )
                 : null,
@@ -1186,13 +1203,20 @@ function renderEditor() {
             h(
                 "div",
                 { class: "button-row lk-editor-actions" },
-                h("button", { type: "button", class: "default-button", id: "lk-add-group", text: "＋ nieuwe groep" }),
+                h("button", {
+                    type: "button",
+                    class: "default-button",
+                    id: "lk-add-group",
+                    icon: "i-plus",
+                    text: "nieuwe groep",
+                }),
                 h("button", {
                     type: "button",
                     class: "default-button",
                     id: "lk-record-all",
                     disabled: missing === 0,
-                    text: missing ? `● alles opnemen (${missing})` : "● alles opgenomen",
+                    icon: "i-mic",
+                    text: missing ? `alles opnemen (${missing})` : "alles opgenomen",
                 }),
                 h("button", { type: "button", class: "default-button primary", id: "lk-editor-done", text: "Klaar" }),
             ),
@@ -1212,7 +1236,7 @@ function bulkBar() {
         h("option", { value: "", text: "Zet in groep…" }),
         editing.groups.map((g) => h("option", { value: `g:${g.id}`, text: g.name })),
         h("option", { value: "loose", text: "Zonder groep" }),
-        h("option", { value: "new", text: "＋ Nieuwe groep" }),
+        h("option", { value: "new", text: "Nieuwe groep…" }),
     );
     move.disabled = picked.size === 0;
     return h(
@@ -1225,7 +1249,8 @@ function bulkBar() {
             class: "default-button lk-danger",
             id: "lk-bulk-delete",
             disabled: picked.size === 0,
-            text: "🗑️ Verwijder",
+            icon: "i-trash",
+            text: "Verwijder",
         }),
     );
 }
@@ -1714,7 +1739,7 @@ function recordIfNew() {
     if (card && els.recorder.open && !hasSound(editing.id, card.id)) startRecording();
 }
 
-// Every way out (✕, Escape, the last card saved) comes through here, so the
+// Every way out (close, Escape, the last card saved) comes through here, so the
 // editor always shows the new sounds; the dialog's own `close` event is not
 // relied on, it does not reach every browser in time.
 function closeRecorder() {
@@ -1754,7 +1779,7 @@ function renderRecorder() {
                 ? `Geluid voor kaart ${recorder.index + 1} van ${recorder.queue.length}`
                 : "Geluid voor deze kaart",
         }),
-        h("button", { type: "button", class: "lk-btn-sm", "data-rec": "close", "aria-label": "Sluiten", text: "✕" }),
+        h("button", { type: "button", class: "lk-btn-sm", "data-rec": "close", "aria-label": "Sluiten", icon: "i-x" }),
     );
     const show = h(
         "div",
@@ -1799,15 +1824,17 @@ function renderRecorder() {
                         type: "button",
                         class: "default-button",
                         "data-rec": "listen-pending",
-                        text: "▶ Luister",
+                        icon: "i-volume",
+                        text: "Luister",
                     }),
-                    h("button", { type: "button", class: "default-button", "data-rec": "record", text: "↺ Opnieuw" }),
+                    h("button", { type: "button", class: "default-button", "data-rec": "record", text: "Opnieuw" }),
                 ),
                 h("button", {
                     type: "button",
                     class: "default-button primary",
                     "data-rec": "save",
-                    text: nextCard ? `✓ Bewaar en volgende: ${textOf(nextCard)}` : "✓ Bewaar",
+                    icon: "i-check",
+                    text: nextCard ? `Bewaar en volgende: ${textOf(nextCard)}` : "Bewaar",
                 }),
             );
             break;
@@ -1841,13 +1868,15 @@ function renderRecorder() {
                             type: "button",
                             class: "default-button",
                             "data-rec": "listen",
-                            text: "▶ Luister",
+                            icon: "i-volume",
+                            text: "Luister",
                         }),
                         h("button", {
                             type: "button",
                             class: "default-button lk-danger",
                             "data-rec": "delete",
-                            text: "🗑️ Geluid wissen",
+                            icon: "i-trash",
+                            text: "Geluid wissen",
                         }),
                     ),
                 );
@@ -2191,7 +2220,7 @@ function renderCard() {
                   class: "lk-listen",
                   id: "lk-listen",
                   "aria-label": `Luister naar „${item.texts[0].text}"`,
-                  text: "🔊",
+                  icon: "i-volume",
               })
             : "",
     );

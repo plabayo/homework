@@ -42,7 +42,7 @@ async fn open_with_clean_history(driver: &WebDriver, app: &TestApp) -> TestResul
 
 /// Insert N synthetic sessions for the given exercise. Each session has the
 /// supplied `daysAgo` offset and a constant 10/10 score with no question
-/// detail (the rendered card just shows "✨ alles vlekkeloos").
+/// detail (the rendered card just shows "alles juist").
 ///
 /// `wait_for_min_recent` is the smallest number of `.history-recent
 /// .history-session` cards we expect to see after the refresh — that's the

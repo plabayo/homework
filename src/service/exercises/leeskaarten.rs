@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::{self, Icon};
 use std::borrow::Cow;
 
 use rama::http::Request;
@@ -24,8 +25,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "leeskaarten",
     path: "/extra/reading-cards",
     label: "leeskaarten",
-    icon: "🔤",
-    code_label: "🔤",
+    icon: Icon::EX_LEESKAARTEN,
     level: 10,
     kind: PageKind::Practice,
 };
@@ -42,7 +42,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "leeskaarten — Oefeningen Basisschool",
             description: DESCRIPTION,
             og_path: Cow::Borrowed(INFO.path),
-            favicon_emoji: INFO.icon,
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {
@@ -114,7 +114,7 @@ pub async fn import_handler(req: Request) -> impl IntoResponse {
             title: "leeskaarten importeren — Oefeningen Basisschool",
             description: IMPORT_DESCRIPTION,
             og_path: Cow::Borrowed(IMPORT_PATH),
-            favicon_emoji: INFO.icon,
+            favicon: Some(INFO.icon),
             structured_data: None,
         },
         PageInlines {
@@ -129,7 +129,12 @@ pub async fn import_handler(req: Request) -> impl IntoResponse {
                 class = "lk",
                 "data-view" = "import",
                 containers(),
-                a!(class = "lk-back", href = INFO.path, "← Terug naar je decks"),
+                a!(
+                    class = "lk-back",
+                    href = INFO.path,
+                    icons::icon(Icon::CHEVRON_LEFT),
+                    " Terug naar je decks",
+                ),
                 p!(
                     class = "page-intro",
                     "Een deck van een ander toestel, van de juf of meester, of zelf geschreven als JSON? Voeg het hier toe."
@@ -182,7 +187,7 @@ fn import_form() -> impl IntoHtml {
             label!(
                 r#for = "lk-import-file",
                 class = "lk-drop-label",
-                span!(class = "lk-drop-icon", "aria-hidden" = "true", "⇪"),
+                span!(class = "lk-drop-icon", icons::icon(Icon::UPLOAD)),
                 span!(
                     class = "lk-drop-title",
                     "Sleep een .zip- of .json-bestand hierheen"
@@ -219,7 +224,7 @@ fn import_form() -> impl IntoHtml {
         p!(
             id = "lk-import-note",
             class = "lk-hint",
-            "Een .zip uit ⇩ Exporteer heeft de opnames erbij. Importeren voegt altijd een nieuw deck toe: er wordt niets overschreven. 🔒 Het bestand blijft op dit toestel."
+            "Een .zip die je met Exporteer maakte, heeft de opnames erbij. Importeren voegt altijd een nieuw deck toe: er wordt niets overschreven. Het bestand blijft op dit toestel."
         ),
         p!(id = "lk-status", class = "lk-status", role = "status"),
         a!(
@@ -227,7 +232,8 @@ fn import_form() -> impl IntoHtml {
             class = "default-button primary",
             href = INFO.path,
             hidden? = true,
-            "Naar je decks →"
+            "Naar je decks ",
+            icons::icon(Icon::CHEVRON_RIGHT),
         ),
     )
 }
@@ -274,7 +280,7 @@ fn json_docs() -> impl IntoHtml {
                 "Een AI-assistent laten helpen: geef de woorden en het voorbeeld hieronder, en plak wat de assistent teruggeeft."
             ),
             li!(
-                "Daarna neem je in ✏️ Bewerk de geluiden op. Een JSON-deck heeft nog geen geluiden; een .zip uit ⇩ Exporteer wel."
+                "Daarna neem je in Bewerk de geluiden op. Een JSON-deck heeft nog geen geluiden; een .zip die je met Exporteer maakte wel."
             ),
         ),
         h3!(id = "formaat", "Zo ziet het eruit"),

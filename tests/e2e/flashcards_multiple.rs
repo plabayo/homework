@@ -272,7 +272,7 @@ async fn flashcards_multiple_complete_browse_and_preserve_settings() -> TestResu
     .await?;
     let summary = driver.find(By::Css(".history-session > summary")).await?;
     let text = summary.text().await?;
-    for name in ["Seizoenen", "Kleuren", "Frans", "alles vlekkeloos"] {
+    for name in ["Seizoenen", "Kleuren", "Frans", "alles juist"] {
         assert!(text.contains(name), "missing history summary: {name}");
     }
     // Native disclosure must work by keyboard even for a perfect session.

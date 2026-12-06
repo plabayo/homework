@@ -214,7 +214,7 @@ async fn result_keeps_exercise_details_from_every_retry_round() -> TestResult<()
     wait_for_text(
         driver,
         &format!("{LATEST} .history-perfect"),
-        "alles vlekkeloos",
+        "alles juist",
         TIMEOUT,
     )
     .await?;

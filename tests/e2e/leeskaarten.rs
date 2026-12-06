@@ -211,10 +211,10 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
     // Importing is on its own page; the deck list only links there.
     let link = js(
         driver,
-        "return document.querySelector('a.lk-btn-new[href=\"/extra/reading-cards/import\"]')?.textContent",
+        "return document.querySelector('a.lk-btn-new[href=\"/extra/reading-cards/import\"]')?.textContent.trim()",
     )
     .await?;
-    assert_eq!(link, "⇪ Importeer");
+    assert_eq!(link, "Importeer");
     let underline = js(
         driver,
         "return getComputedStyle(document.querySelector('a.lk-btn-new')).textDecorationLine",
@@ -349,7 +349,7 @@ async fn leeskaarten_edits_duplicates_imports_and_deletes_decks() -> TestResult<
     wait_for_text(
         driver,
         ".deck-item.selected .deck-meta",
-        "1 kaart · 1 🔊",
+        "1 kaart · 1 met geluid",
         TIMEOUT,
     )
     .await?;
@@ -410,17 +410,18 @@ async fn leeskaarten_records_a_sound_for_a_card() -> TestResult<()> {
     wait_for_css(driver, "[data-rec='save']", TIMEOUT).await?;
     click(driver, "[data-rec='save']").await?;
 
-    // One card in the queue: saving closes the dialog and the card shows 🔊.
+    // One card in the queue: saving closes the dialog and the card shows
+    // that it has a sound.
     poll_until("the recorder closes", TIMEOUT, || async {
         Ok(js(driver, "return document.getElementById('lk-recorder').open").await? == false)
     })
     .await?;
-    wait_for_text(driver, "[data-record]", "🔊", TIMEOUT).await?;
+    wait_for_css(driver, "[data-record].has", TIMEOUT).await?;
     click(driver, "#lk-editor-done").await?;
     wait_for_text(
         driver,
         ".deck-item.selected .deck-meta",
-        "48 kaarten · 1 🔊",
+        "48 kaarten · 1 met geluid",
         TIMEOUT,
     )
     .await?;

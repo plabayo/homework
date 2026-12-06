@@ -82,8 +82,11 @@
     justify-content: flex-end;
 }
 .lk-btn-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
     background: none;
-    border: 2px dashed currentColor;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
     border-radius: 8px;
     padding: 0.4rem 0.9rem;
     font-size: 0.9rem;
@@ -96,7 +99,7 @@
     color: currentColor;
     background: color-mix(in srgb, currentColor 8%, transparent);
 }
-/* Links that look like buttons ("⇪ Importeer", "Naar je decks →") read as
+/* Links that look like buttons ("Importeer", "Naar je decks") read as
    buttons: no link underline. */
 .lk a.lk-btn-new,
 .lk a.default-button {
@@ -181,7 +184,7 @@
     flex-basis: 100%;
     margin: 0 0.6rem 0.6rem;
     padding: 0.7rem;
-    border: 1px dashed var(--accent);
+    border: 1px solid var(--border-soft);
     border-radius: var(--radius);
     background: var(--bg);
     gap: 8px;

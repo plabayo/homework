@@ -2,7 +2,7 @@
 // License: https://github.com/plabayo/homework/blob/main/LICENSE
 // Source-available; non-commercial use only.
 
-import { loadFields, parseStrictInt, readFields, runExercise, uniqueDeck, weightedPlan } from "@homework";
+import { icon, loadFields, parseStrictInt, readFields, runExercise, uniqueDeck, weightedPlan } from "@homework";
 
 // Geometry — works in viewBox (60 x 168). Tube is taller so each value gets
 // more vertical space; bulb is small and subtle.
@@ -205,8 +205,8 @@ runExercise({
                     <div class="thermo-svg-host"></div>
                     <p class="muted">Klik op de thermometer of gebruik de knoppen.</p>
                     <div class="button-pair">
-                        <button type="button" class="default-button" id="thermo-dec" aria-label="omlaag">➖</button>
-                        <button type="button" class="default-button" id="thermo-inc" aria-label="omhoog">➕</button>
+                        <button type="button" class="default-button" id="thermo-dec" aria-label="omlaag">${icon("i-minus")}</button>
+                        <button type="button" class="default-button" id="thermo-inc" aria-label="omhoog">${icon("i-plus")}</button>
                     </div>
                     <p>
                         Doel: <span class="box split-part">${q.value}</span> <span>℃</span>

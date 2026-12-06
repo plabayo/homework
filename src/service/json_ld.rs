@@ -9,7 +9,7 @@ use std::sync::{LazyLock, OnceLock};
 use rama::http::protocols::json_ld::JsonLd;
 use serde::Serialize;
 
-use crate::service::exercises::{ExerciseInfo, PageKind, all_exercises, breadcrumb_level_label};
+use crate::service::exercises::{ExerciseInfo, PageKind, all_exercises, level_label};
 
 const CONTEXT: &str = "https://schema.org";
 const ORIGIN: &str = "https://elementary.training";
@@ -67,7 +67,7 @@ pub fn exercise(info: ExerciseInfo, description: &'static str) -> &'static JsonL
 fn build_exercise_document(info: ExerciseInfo, description: &'static str) -> JsonLd {
     let url = format!("{ORIGIN}{}", info.path);
     let resource_id = format!("{url}#resource");
-    let level_name = breadcrumb_level_label(info.level);
+    let level_name = level_label(info.level);
 
     serialize(&Document {
         context: CONTEXT,

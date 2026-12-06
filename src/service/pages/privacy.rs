@@ -18,7 +18,7 @@ pub async fn privacy(req: Request) -> impl IntoResponse {
             description: "Geen account, geen tracking, geen analytics, geen cookies. \
                           Alle oefendata blijft op het toestel van het kind.",
             og_path: "/privacy".into(),
-            favicon_emoji: "🔒",
+            favicon: None,
             structured_data: None,
         },
         PageInlines::default(),
@@ -190,7 +190,7 @@ fn section_changes_and_contact() -> impl IntoHtml {
         ),
         p!(
             "Vragen over dit beleid? Stuur een mail naar ",
-            a!(href = "mailto:hello@plabayo.tech", "hello@plabayo.tech ✉️"),
+            a!(href = "mailto:hello@plabayo.tech", "hello@plabayo.tech"),
             "."
         ),
     )

@@ -247,7 +247,7 @@ async fn flashcards_editor_breadcrumb_on_a_direct_link_guards_unsaved_changes() 
     wait_for_text(
         driver,
         ".deck-editor nav [aria-current='page']",
-        "Franse woordjes 🇫🇷 bewerken",
+        "Franse woordjes bewerken",
         timeout,
     )
     .await?;

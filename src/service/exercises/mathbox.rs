@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::Icon;
 use rama::http::Request;
 use rama::http::protocols::html::{IntoHtml, div, fieldset, input, label, legend, p, span};
 use rama::http::service::web::response::IntoResponse;
@@ -18,8 +19,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "mathbox",
     path: "/1/mathbox",
     label: "rekendoos",
-    icon: "🔢",
-    code_label: "➕➖✖️➗🟰",
+    icon: Icon::EX_MATHBOX,
     level: 1,
     kind: super::PageKind::Exercise,
 };
@@ -45,7 +45,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title: "rekendoos — Oefeningen Basisschool",
             description: DESCRIPTION,
             og_path: INFO.path.into(),
-            favicon_emoji: "🔢",
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {
@@ -105,11 +105,11 @@ fn config_fields() -> impl IntoHtml {
             legend!("Wat wil je oefenen?"),
             div!(
                 class = "kinds",
-                practice_checkbox("som", "optellen ➕", Checked::Yes),
-                practice_checkbox("verschil", "aftrekken ➖", Checked::Yes),
-                practice_checkbox("splitsen", "splitsen 🔼", Checked::Yes),
-                practice_checkbox("vermenigvuldigen", "vermenigvuldigen ✖️", Checked::No),
-                practice_checkbox("delen", "delen ➗", Checked::No),
+                practice_checkbox("som", "optellen (+)", Checked::Yes),
+                practice_checkbox("verschil", "aftrekken (−)", Checked::Yes),
+                practice_checkbox("splitsen", "splitsen", Checked::Yes),
+                practice_checkbox("vermenigvuldigen", "vermenigvuldigen (×)", Checked::No),
+                practice_checkbox("delen", "delen (÷)", Checked::No),
             ),
         ),
         time_mode_fieldset(),

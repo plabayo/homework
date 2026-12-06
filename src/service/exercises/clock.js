@@ -14,6 +14,7 @@ import {
     frenchTimeInputHtml,
     frenchTimeMatch,
     frenchTimePhrases,
+    icon,
     isOwnHistoryStep,
     leavePageView,
     loadFields,
@@ -880,8 +881,8 @@ runExercise({
                 <div class="clock-control-row">
                     <span class="label">uur</span>
                     <div class="button-pair">
-                        <button type="button" class="default-button" id="hour-dec">➖</button>
-                        <button type="button" class="default-button" id="hour-inc">➕</button>
+                        <button type="button" class="default-button" id="hour-dec" aria-label="uur terug">${icon("i-minus")}</button>
+                        <button type="button" class="default-button" id="hour-inc" aria-label="uur vooruit">${icon("i-plus")}</button>
                     </div>
                 </div>
                 ${
@@ -890,8 +891,8 @@ runExercise({
                     <div class="clock-control-row">
                         <span class="label">minuut</span>
                         <div class="button-pair">
-                            <button type="button" class="default-button" id="min-dec">➖</button>
-                            <button type="button" class="default-button" id="min-inc">➕</button>
+                            <button type="button" class="default-button" id="min-dec" aria-label="minuut terug">${icon("i-minus")}</button>
+                            <button type="button" class="default-button" id="min-inc" aria-label="minuut vooruit">${icon("i-plus")}</button>
                         </div>
                     </div>
                 `
@@ -903,8 +904,8 @@ runExercise({
                     <div class="clock-control-row">
                         <span class="label">seconde</span>
                         <div class="button-pair">
-                            <button type="button" class="default-button" id="sec-dec">➖</button>
-                            <button type="button" class="default-button" id="sec-inc">➕</button>
+                            <button type="button" class="default-button" id="sec-dec" aria-label="seconde terug">${icon("i-minus")}</button>
+                            <button type="button" class="default-button" id="sec-inc" aria-label="seconde vooruit">${icon("i-plus")}</button>
                         </div>
                     </div>
                 `

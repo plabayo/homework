@@ -62,7 +62,7 @@ test("history renders all outcomes with text statuses and escapes deck and quest
         outcome(question, { correct: false, attempts: 3 }),
     ] }]);
     assert.equal((html.match(/<li /g) || []).length, 6);
-    for (const text of ["6 oefenvragen", "✓ goed", "2× fout vooraf", "bijna goed", "overgeslagen", "te traag", "niet goed"]) {
+    for (const text of ["6 oefenvragen", "goed", "2× fout vooraf", "bijna goed", "overgeslagen", "te traag", "niet goed"]) {
         assert.ok(html.includes(text), text);
     }
     assert.ok(!html.includes("<img"));
@@ -72,7 +72,7 @@ test("history renders all outcomes with text statuses and escapes deck and quest
 
 test("image history identifies the card and every expected answer part", () => {
     const q = buildDeckQuestions({ ...words, cards: [{ wikimedia: "Cat.jpg", parts: ["kat", "chat"] }] }, {})[0];
-    assert.equal(exerciseSpec.describe(q), "[🖼️ Cat.jpg] → [kat / chat]");
+    assert.equal(exerciseSpec.describe(q), "[afbeelding Cat.jpg] → [kat / chat]");
     assert.equal(q.historySource.name, "Frans");
 });
 

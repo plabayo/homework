@@ -19,6 +19,7 @@ import { cardGridItem, gridImages, openCardSearch } from "@flashcards-search";
 import {
     clearLeaveGuard,
     escapeHtml,
+    icon,
     isOwnHistoryStep,
     leavePageView,
     pushPageView,
@@ -41,7 +42,7 @@ function normalize(s) {
             .replace(/[̀-ͯ]/g, "")
             .replace(/\p{Extended_Pictographic}/gu, "")
             // Strip variation selectors (U+FE00-FE0F), ZWJ (U+200D) and keycap combiner
-            // (U+20E3) left behind after Extended_Pictographic removal (e.g. U+FE0F after ❄).
+            // (U+20E3) left behind after Extended_Pictographic removal (e.g. U+FE0F after a snowflake).
             .replace(/[\uFE00-\uFE0F\u20E3]|\u200D|\p{Emoji_Modifier}/gu, "")
             .replace(/\s+/g, " ")
             .trim()
@@ -1122,9 +1123,9 @@ function outcomeDetailHtml(outcome) {
         }
     }
     if (outcome.correct && outcome.exact !== false && outcome.attempts > 0) {
-        notes.push(`<span class="fc-outcome-note fc-outcome-fixed">daarna zelf verbeterd ✓</span>`);
+        notes.push(`<span class="fc-outcome-note fc-outcome-fixed">daarna zelf verbeterd</span>`);
     }
-    if (check.hintUsed) notes.push(`<span class="fc-outcome-note">💡 hint gebruikt</span>`);
+    if (check.hintUsed) notes.push(`<span class="fc-outcome-note">hint gebruikt</span>`);
     if (!diffs && notes.length === 0) return "";
     return `<div class="fc-outcome-detail">${diffs}${notes.length > 0 ? `<p class="fc-outcome-notes">${notes.join("")}</p>` : ""}</div>`;
 }
@@ -1462,14 +1463,14 @@ async function decodeDeckParam(param) {
 const EXAMPLE_DECKS = [
     {
         id: "__example_seasons__",
-        name: "De seizoenen 🌸",
+        name: "De seizoenen",
         mode: "one-sided",
-        cards: [{ front: "lente 🌸" }, { front: "zomer ☀️" }, { front: "herfst 🍂" }, { front: "winter ❄️" }],
+        cards: [{ front: "lente" }, { front: "zomer" }, { front: "herfst" }, { front: "winter" }],
         createdAt: 0,
     },
     {
         id: "__example_french__",
-        name: "Franse woordjes 🇫🇷",
+        name: "Franse woordjes",
         mode: "two-sided",
         cards: [
             { front: "chat", back: "kat" },
@@ -1487,8 +1488,34 @@ const EXAMPLE_DECKS = [
 
 const RETIRED_EXAMPLE_IDS = new Set(["__example_animals__", "__example_numbers__"]);
 
+// The example decks first shipped with emoji in their names and cards
+// (written as escapes: the source tree holds no emoji). A stored copy keeps
+// its edits; only these exact old texts are swapped for the plain ones.
+const LEGACY_EXAMPLE_TEXT = new Map([
+    ["De seizoenen \u{1F338}", "De seizoenen"],
+    ["lente \u{1F338}", "lente"],
+    ["zomer \u2600\uFE0F", "zomer"],
+    ["herfst \u{1F342}", "herfst"],
+    ["winter \u2744\uFE0F", "winter"],
+    ["Franse woordjes \u{1F1EB}\u{1F1F7}", "Franse woordjes"],
+]);
+
+function plainExample(deck) {
+    if (!EXAMPLE_DECKS.some((ex) => ex.id === deck.id)) return deck;
+    const plain = (text) => LEGACY_EXAMPLE_TEXT.get(text) ?? text;
+    return {
+        ...deck,
+        name: plain(deck.name),
+        cards: deck.cards.map((card) =>
+            typeof card.front === "string" ? { ...card, front: plain(card.front) } : card,
+        ),
+    };
+}
+
 function ensureExamples() {
-    const decks = loadDecks().filter((d) => !RETIRED_EXAMPLE_IDS.has(d.id));
+    const decks = loadDecks()
+        .filter((d) => !RETIRED_EXAMPLE_IDS.has(d.id))
+        .map(plainExample);
     for (let i = EXAMPLE_DECKS.length - 1; i >= 0; i--) {
         const ex = EXAMPLE_DECKS[i];
         if (!decks.some((d) => d.id === ex.id)) decks.unshift(ex);
@@ -1800,10 +1827,10 @@ function deckListItemHtml(deck) {
     }
 
     <div class="deck-actions">
-        <button type="button" class="fc-btn-sm" data-action="edit" data-deck-id="${escapeHtml(deck.id)}" title="Bewerk" aria-label="Bewerk ${escapeHtml(deck.name)}">✏️</button>
-        <button type="button" class="fc-btn-sm" data-action="share" data-deck-id="${escapeHtml(deck.id)}" title="Deel" aria-label="Deel ${escapeHtml(deck.name)}">🔗</button>
-        <button type="button" class="fc-btn-sm" data-action="export" data-deck-id="${escapeHtml(deck.id)}" title="Exporteer JSON" aria-label="Exporteer ${escapeHtml(deck.name)} als JSON"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg></button>
-        <button type="button" class="fc-btn-sm fc-btn-delete" data-action="delete" data-deck-id="${escapeHtml(deck.id)}" title="Verwijder" aria-label="Verwijder ${escapeHtml(deck.name)}">🗑️</button>
+        <button type="button" class="fc-btn-sm" data-action="edit" data-deck-id="${escapeHtml(deck.id)}" title="Bewerk" aria-label="Bewerk ${escapeHtml(deck.name)}">${icon("i-pencil")}</button>
+        <button type="button" class="fc-btn-sm" data-action="share" data-deck-id="${escapeHtml(deck.id)}" title="Deel" aria-label="Deel ${escapeHtml(deck.name)}">${icon("i-link")}</button>
+        <button type="button" class="fc-btn-sm" data-action="export" data-deck-id="${escapeHtml(deck.id)}" title="Exporteer JSON" aria-label="Exporteer ${escapeHtml(deck.name)} als JSON">${icon("i-download")}</button>
+        <button type="button" class="fc-btn-sm fc-btn-delete" data-action="delete" data-deck-id="${escapeHtml(deck.id)}" title="Verwijder" aria-label="Verwijder ${escapeHtml(deck.name)}">${icon("i-trash")}</button>
     </div>
 </li>`;
 }
@@ -1817,10 +1844,10 @@ function renderList() {
     if (hiddenDeckInput) hiddenDeckInput.value = selectedDeckId || "";
 
     let html = `<div class="deck-list-header">
-        <button type="button" class="fc-btn-new btn-lift" id="fc-search" aria-haspopup="dialog">🔎 Zoek kaarten</button>
-        <a class="fc-btn-new fc-import-link" href="/extra/flashcards/import">📥 Importeer JSON</a>
-        <button type="button" class="fc-btn-new btn-lift" id="fc-new-deck">＋ Nieuw deck</button>
-        <button type="button" class="fc-btn-new btn-lift" id="fc-toggle-multiple" aria-pressed="${multiDeckMode}">${multiDeckMode ? "📖 Eén deck" : "📚 Meerdere decks"}</button>
+        <button type="button" class="fc-btn-new btn-lift" id="fc-search" aria-haspopup="dialog">${icon("i-search")} Zoek kaarten</button>
+        <a class="fc-btn-new fc-import-link" href="/extra/flashcards/import">${icon("i-upload")} Importeer JSON</a>
+        <button type="button" class="fc-btn-new btn-lift" id="fc-new-deck">${icon("i-plus")} Nieuw deck</button>
+        <button type="button" class="fc-btn-new btn-lift" id="fc-toggle-multiple" aria-pressed="${multiDeckMode}">${multiDeckMode ? "Eén deck" : "Meerdere decks"}</button>
     </div>`;
     if (multiDeckMode) {
         html += `<p class="fc-selection-help">Je oefent de gekozen decks door elkaar. Invuloefeningen blijven bij elkaar.
@@ -1901,7 +1928,7 @@ function ensureReviewLaunchButton() {
     btn.type = "button";
     btn.id = "fc-start-review";
     btn.className = "default-button btn-lift";
-    btn.textContent = "👀 bekijk kaarten";
+    btn.textContent = "bekijk kaarten";
     btn.addEventListener("click", () => {
         void startReviewSession();
     });
@@ -1957,7 +1984,7 @@ function reviewImageHtml(filename) {
     if (src) {
         return `<img src="${src}" alt="" class="fc-review-image">`;
     }
-    return `<div class="fc-review-image-loading fc-review-face-image" data-wikimedia="${escapeHtml(filename)}">⏳ afbeelding laden…</div>`;
+    return `<div class="fc-review-image-loading fc-review-face-image" data-wikimedia="${escapeHtml(filename)}">afbeelding laden…</div>`;
 }
 
 function reviewFaceHtml(label, kind, value, wikimedia = "", parts = null, partsRequired = null) {
@@ -2102,9 +2129,9 @@ function renderReviewViewer() {
                 </div>
             </div>
             <div class="fc-review-controls">
-                <button type="button" class="default-button btn-lift" id="fc-review-prev"${current === 0 ? " disabled" : ""}>⬅ vorige</button>
+                <button type="button" class="default-button btn-lift" id="fc-review-prev"${current === 0 ? " disabled" : ""}>${icon("i-chevron-left")} vorige</button>
                 <p class="fc-review-counter">${current + 1} / ${total}</p>
-                <button type="button" class="default-button btn-lift" id="fc-review-next"${current === total - 1 ? " disabled" : ""}>volgende ➡</button>
+                <button type="button" class="default-button btn-lift" id="fc-review-next"${current === total - 1 ? " disabled" : ""}>volgende ${icon("i-chevron-right")}</button>
             </div>
             <p class="fc-reader-tip">Tik om de kaart om te draaien.</p>
         </div>`;
@@ -2552,10 +2579,10 @@ function cardRowHtml(card, i, isTwoSided, isBidirectional) {
         <div class="card-row" data-index="${i}" data-card-type="${isImageCard ? "image" : "text"}">
             <div class="card-type-toggle">
                 <label class="fc-type-label">
-                    <input type="radio" name="card-type-${i}" value="text"${isImageCard ? "" : " checked"}> ✍️ Tekst
+                    <input type="radio" name="card-type-${i}" value="text"${isImageCard ? "" : " checked"}> Tekst
                 </label>
                 <label class="fc-type-label">
-                    <input type="radio" name="card-type-${i}" value="image"${isImageCard ? " checked" : ""}> 🖼️ Wikimedia afbeelding
+                    <input type="radio" name="card-type-${i}" value="image"${isImageCard ? " checked" : ""}> Wikimedia afbeelding
                 </label>
             </div>
             <div class="card-row-main">
@@ -2595,7 +2622,7 @@ function cardRowHtml(card, i, isTwoSided, isBidirectional) {
                     </div>
                 </div>
                 <button type="button" class="fc-btn-sm fc-btn-delete" data-action="remove-card"
-                    data-index="${i}" aria-label="Verwijder kaart ${i + 1}">🗑️</button>
+                    data-index="${i}" aria-label="Verwijder kaart ${i + 1}">${icon("i-trash")}</button>
             </div>
             <div class="card-hints"${isTwoSided || isImageCard ? "" : " hidden"}>
                 <div class="card-hint-row">
@@ -2769,11 +2796,11 @@ function renderEditor() {
             ${editorCheckingHtml(deck)}
             <div id="card-list">${cardsHtml}</div>
             <div class="button-row">
-                <button type="button" id="fc-add-card" class="fc-btn-add btn-lift">＋ Kaart toevoegen</button>
+                <button type="button" id="fc-add-card" class="fc-btn-add btn-lift">${icon("i-plus")} Kaart toevoegen</button>
             </div>
             <div class="button-row editor-actions">
-                <button type="button" id="fc-save-deck" class="default-button primary btn-lift">💾 Opslaan</button>
-                <button type="button" id="fc-cancel-edit" class="default-button btn-lift">✖ Annuleer</button>
+                <button type="button" id="fc-save-deck" class="default-button primary btn-lift">Opslaan</button>
+                <button type="button" id="fc-cancel-edit" class="default-button btn-lift">Annuleer</button>
             </div>
         </div>`;
 
@@ -3123,7 +3150,7 @@ async function shareDeck(id) {
         const url = `${location.origin}/extra/flashcards?import=${encoded}`;
         if (navigator.clipboard) {
             await navigator.clipboard.writeText(url);
-            showToast("Link gekopieerd naar klembord! 📋");
+            showToast("Link gekopieerd.");
         } else {
             prompt("Kopieer deze link om het deck te delen:", url);
         }
@@ -3183,9 +3210,7 @@ function renderImport() {
     const modeLabel = !isTwo ? "uit het hoofd" : isBidir ? "twee richtingen" : "voor-achterkant";
     const imageNote = imageCount > 0 ? ` · ${imageCount} afbeelding${imageCount === 1 ? "" : "en"}` : "";
     const imageNoteParagraph =
-        imageCount > 0
-            ? `<p class="fc-import-image-note">📥 Afbeeldingen worden na import automatisch gedownload.</p>`
-            : "";
+        imageCount > 0 ? `<p class="fc-import-image-note">Afbeeldingen worden na het importeren gedownload.</p>` : "";
     const deckPreview = `
         <div class="deck-preview">
             <strong>${escapeHtml(deck.name)}</strong>
@@ -3206,8 +3231,8 @@ function renderImport() {
                     <input type="text" id="fc-import-name" value="${escapeHtml(deck.name)}" autocomplete="off">
                 </div>
                 <div class="button-row">
-                    <button type="button" id="fc-overwrite-import" class="default-button primary btn-lift">♻️ Overschrijf bestaand</button>
-                    <button type="button" id="fc-saveas-import" class="default-button btn-lift">💾 Opslaan als nieuw</button>
+                    <button type="button" id="fc-overwrite-import" class="default-button primary btn-lift">Overschrijf bestaand</button>
+                    <button type="button" id="fc-saveas-import" class="default-button btn-lift">Opslaan als nieuw</button>
                     <button type="button" id="fc-cancel-import" class="default-button btn-lift">Annuleer</button>
                 </div>
             </div>`;
@@ -3227,7 +3252,7 @@ function renderImport() {
                 ${deckPreview}
                 ${imageNoteParagraph}
                 <div class="button-row">
-                    <button type="button" id="fc-confirm-import" class="default-button primary">📥 Importeer dit deck</button>
+                    <button type="button" id="fc-confirm-import" class="default-button primary">Importeer dit deck</button>
                     <button type="button" id="fc-cancel-import" class="default-button">Annuleer</button>
                 </div>
             </div>`;
@@ -3256,7 +3281,7 @@ async function initManager() {
     setupFaceGuide();
     const menu = playPage().querySelector(".exercise-meta .button-reset");
     menu.classList.remove("btn-lift");
-    menu.innerHTML = '<span aria-hidden="true">←</span> terug naar menu';
+    menu.innerHTML = `${icon("i-chevron-left")} terug naar menu`;
     exerciseTitle().insertAdjacentHTML("beforebegin", '<p id="fc-practice-deck" hidden></p>');
     // While the editor or import UI is open the outer #form-setup submit button
     // is hidden via CSS, but browsers still fire implicit form submission when
@@ -3282,7 +3307,7 @@ async function initManager() {
                 multiDeckMode = false;
                 selectedDeckId = exactMatch.id;
                 if (hiddenDeckInput) hiddenDeckInput.value = exactMatch.id;
-                showToast("Dit deck staat al in je collectie! ✅");
+                showToast("Dit deck staat al in je collectie.");
                 history.replaceState({}, "", location.pathname);
             } else {
                 // Store conflict id on the pending object so renderImport() can offer
@@ -3410,9 +3435,9 @@ function renderFillInQuestion(q, root) {
     const checkBtn = document.getElementById("button-check");
     if (skipBtn) {
         skipBtn.hidden = false;
-        skipBtn.textContent = q.deckName ? "sla invuloefening over" : "🛑 stop oefening";
+        skipBtn.textContent = q.deckName ? "sla invuloefening over" : "stop oefening";
     }
-    if (checkBtn) checkBtn.textContent = "✅ controleer";
+    if (checkBtn) checkBtn.textContent = "controleer";
 
     const input = root.querySelector("#answer");
     input?.focus();
@@ -3461,7 +3486,7 @@ function renderMultiPartQuestion(q, root, mode) {
         const partsHtml = allParts
             .map((p) => {
                 const ok = matched.has(p);
-                return `<div class="mp-part ${ok ? "mp-matched" : "mp-missed"}">${ok ? "✅" : "❌"} ${escapeHtml(p)}</div>`;
+                return `<div class="mp-part ${ok ? "mp-matched" : "mp-missed"}">${icon(ok ? "i-check" : "i-x")}<span class="visually-hidden">${ok ? "gevonden: " : "gemist: "}</span> ${escapeHtml(p)}</div>`;
             })
             .join("");
         const shownLabel = q.direction === "bwd" ? "achterkant" : "voorkant";
@@ -3486,7 +3511,7 @@ function renderMultiPartQuestion(q, root, mode) {
     // plain one-press button after a wrong attempt or a matched part.
     if (checkBtn) {
         checkBtn.hidden = false;
-        checkBtn.textContent = "👉 antwoord";
+        checkBtn.textContent = "antwoord";
     }
 
     // Only the *newly* matched chip gets `is-just-matched` so it can pop in;
@@ -3499,7 +3524,7 @@ function renderMultiPartQuestion(q, root, mode) {
     const matchedHtml = matchedArr
         .map((p, i) => {
             const fresh = isFreshMatch && i === matchedArr.length - 1 ? " is-just-matched" : "";
-            return `<div class="mp-part mp-matched${fresh}">✅ ${escapeHtml(p)}</div>`;
+            return `<div class="mp-part mp-matched${fresh}">${icon("i-check")}<span class="visually-hidden">gevonden: </span> ${escapeHtml(p)}</div>`;
         })
         .join("");
 
@@ -3532,10 +3557,10 @@ function renderMultiPartQuestion(q, root, mode) {
 // left, lines to write the answer on the right. Cut-out cards print each card
 // at a fixed spot, fronts and backs on alternating pages.
 const PRINT_MODES = [
-    { value: "test", label: "📝 toets" },
+    { value: "test", label: "toets" },
     {
         value: "cards",
-        label: "✂️ kaartjes om te knippen",
+        label: "kaartjes om te knippen",
         hint: 'Druk dubbelzijdig af met "omslaan langs de lange zijde", op ware grootte (100 %): elke achterkant valt dan precies achter zijn voorkant. Knip langs de stippellijnen.',
     },
 ];
@@ -3847,7 +3872,7 @@ function renderFlashQuestion(q, root, mode) {
                         ${
                             imgSrc
                                 ? `<img src="${imgSrc}" alt="" class="flash-card-image">`
-                                : `<div class="flash-image-loading">⏳ afbeelding laden…</div>`
+                                : `<div class="flash-image-loading">afbeelding laden…</div>`
                         }
                     </div>
                     ${hintToggleHtml(q.hint)}
@@ -3856,7 +3881,7 @@ function renderFlashQuestion(q, root, mode) {
                 </div>`;
             if (checkBtn) {
                 checkBtn.hidden = false;
-                checkBtn.textContent = "👉 antwoord";
+                checkBtn.textContent = "antwoord";
             }
             wireHintToggle(root, q);
             // If not cached yet, retry once the load completes in the background.
@@ -3897,7 +3922,7 @@ function renderFlashQuestion(q, root, mode) {
                     <input type="text" id="answer" autocomplete="off"
                         placeholder="jouw antwoord…" aria-label="jouw antwoord">
                 </div>`;
-            if (checkBtn) checkBtn.textContent = "👉 antwoord";
+            if (checkBtn) checkBtn.textContent = "antwoord";
             wireHintToggle(root, q);
             const input = root.querySelector("#answer");
             return () => input.value;
@@ -4280,7 +4305,7 @@ runExercise({
             case "two-sided":
                 return `${source}${q.front} → ${q.back}`;
             case "image":
-                return `${source}[🖼️ ${q.wikimedia}] → ${q.parts?.length ? `[${q.parts.join(" / ")}]` : q.back}`;
+                return `${source}[afbeelding ${q.wikimedia}] → ${q.parts?.length ? `[${q.parts.join(" / ")}]` : q.back}`;
             case "fill-in":
                 return source + q.front;
             default:

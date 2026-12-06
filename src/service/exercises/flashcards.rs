@@ -2,6 +2,7 @@
 // See LICENSE in the repository root for details.
 // Source-available; non-commercial use only.
 
+use crate::service::icons::Icon;
 use std::borrow::Cow;
 
 use rama::http::Request;
@@ -19,8 +20,7 @@ pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "flashcards",
     path: "/extra/flashcards",
     label: "flitskaarten",
-    icon: "🃏",
-    code_label: "🃏",
+    icon: Icon::EX_FLASHCARDS,
     level: 10,
     kind: super::PageKind::Exercise,
 };
@@ -79,7 +79,7 @@ pub async fn handler(req: Request) -> impl IntoResponse {
             title,
             description,
             og_path,
-            favicon_emoji: "🃏",
+            favicon: Some(INFO.icon),
             structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
         },
         PageInlines {

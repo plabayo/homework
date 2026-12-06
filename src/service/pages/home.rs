@@ -7,6 +7,7 @@ use rama::http::protocols::html::{IntoHtml, a, footer, h2, li, p, section, small
 use rama::http::service::web::response::IntoResponse;
 
 use crate::service::exercises::{EXERCISE_LEVELS, ExerciseInfo, all_exercises, level_label};
+use crate::service::icons;
 use crate::service::language_banner::lang_banner;
 use crate::service::layout::{PageInlines, PageMeta, page, page_header};
 
@@ -30,7 +31,7 @@ pub async fn home(req: Request) -> impl IntoResponse {
             title: "Oefeningen Basisschool",
             description: "Gratis huiswerk middel voor de basisschool.",
             og_path: "/".into(),
-            favicon_emoji: "🏫",
+            favicon: None,
             structured_data: None,
         },
         PageInlines {
@@ -115,7 +116,7 @@ fn exercise_link(info: &ExerciseInfo) -> impl IntoHtml {
         href = info.path,
         "data-exercise-id"? = exercise_id,
         "data-standalone-id"? = standalone_id,
-        span!(class = "icon", "aria-hidden" = "true", info.icon),
+        span!(class = "exercise-icon", icons::picto(info.icon)),
         span!(
             class = "exercise-meta",
             span!(class = "exercise-label", info.label),

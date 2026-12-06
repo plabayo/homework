@@ -86,10 +86,10 @@ const SYMBOLS = {
 };
 
 const FEEDBACK = {
-    som: "maak de som ➕",
-    verschil: "maak het verschil ➖",
-    vermenigvuldigen: "maak de vermenigvuldiging ✖️",
-    delen: "maak de deling ➗",
+    som: "maak de som",
+    verschil: "maak het verschil",
+    vermenigvuldigen: "maak de vermenigvuldiging",
+    delen: "maak de deling",
 };
 
 function expression(q) {

@@ -62,6 +62,69 @@
     a {
         color: var(--accent);
     }
+
+    /* ---------- icons ----------
+       One sprite (assets/icons.svg, inlined by layout.rs) and one line
+       grammar. The symbols' paths carry no stroke or fill of their own, so
+       these inherited properties draw them in currentColor. The stroke
+       scales with the icon: aim for a line of about 1.5-2px on screen, so
+       larger uses draw a thinner stroke-width (see guidelines/design.md). */
+    .icon-sprite {
+        position: absolute;
+        inline-size: 0;
+        block-size: 0;
+        overflow: hidden;
+    }
+    .icon {
+        display: inline-block;
+        inline-size: 1.2em;
+        block-size: 1.2em;
+        vertical-align: -0.22em;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    /* Exercise pictograms at card size (~36px). */
+    .icon-picto {
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+        stroke-width: 1.5;
+    }
+    /* The companion beside a retry hint: small, so it draws a heavier
+       stroke-width to keep the line at ~1.5px. */
+    .exercise-retry-hint .companion {
+        display: inline-block;
+        inline-size: 1.9em;
+        block-size: 1.9em;
+        vertical-align: -0.55em;
+        margin-inline-end: 0.2em;
+        stroke-width: 2.5;
+        /* Ink, not the hint's red: the owl keeps the child company, it
+           doesn't scold. */
+        color: var(--fg);
+    }
+    /* The result headline: the owl beside "klaar". */
+    .result-headline {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    /* The companion (48 grid) at ~64px. */
+    .companion {
+        display: block;
+        inline-size: 4rem;
+        block-size: 4rem;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        color: var(--fg);
+    }
     a.nowrap,
     .nowrap {
         white-space: nowrap;
@@ -1111,10 +1174,10 @@
         color: inherit;
         background: var(--paper);
     }
-    .exercise-list .icon {
-        font-size: 1.8rem;
-        line-height: 1;
+    .exercise-list .exercise-icon {
+        display: flex;
         flex: 0 0 auto;
+        color: var(--accent);
     }
     .exercise-list .exercise-meta {
         display: flex;
@@ -1132,8 +1195,10 @@
         font-size: 0.85rem;
         min-height: 1.2em;
     }
-    .exercise-list .exercise-stats[data-best="true"] {
-        color: var(--good);
+    /* Not practised yet: no line at all, so the label sits centred beside
+       the pictogram. The grid still keeps every card in a row as tall. */
+    .exercise-list .exercise-stats:empty {
+        display: none;
     }
 
     /* ---------- footer ---------- */
@@ -1405,7 +1470,7 @@
     .history-show-more {
         align-self: center;
         background: transparent;
-        border: 1px dashed color-mix(in srgb, var(--fg) 35%, transparent);
+        border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent);
         color: var(--muted);
         font-size: 0.9rem;
         padding: 6px 14px;
@@ -1509,21 +1574,6 @@
         color: var(--warn-fg);
     }
 
-    /* ---------- confetti ---------- */
-    #confetti {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: -1;
-        width: 100vw;
-        height: 0;
-        margin: 0;
-        overflow: hidden;
-    }
-    #confetti[data-active="true"] {
-        height: 100dvh;
-    }
-
     /* ---------- tablet upgrade ---------- */
     @media (min-width: 600px) {
         body {
@@ -1560,13 +1610,6 @@
         }
         .exercise-list {
             grid-template-columns: repeat(3, 1fr);
-        }
-    }
-
-    /* ---------- reduced motion ---------- */
-    @media (prefers-reduced-motion: reduce) {
-        #confetti {
-            display: none;
         }
     }
 
@@ -1675,12 +1718,6 @@
        Target is #exercise (.box) so the rounded corners shape the glow. */
         #exercise.is-correct {
             animation: correct-flash 280ms ease-out both;
-        }
-        #exercise.is-correct.is-streak-mid {
-            animation: correct-flash-mid 320ms ease-out both;
-        }
-        #exercise.is-correct.is-streak-high {
-            animation: correct-flash-high 380ms ease-out both;
         }
 
         /* Wrong answer: horizontal shake */
@@ -1794,9 +1831,8 @@
                 transform: translateX(-1px);
             }
         }
-        /* Streak glow strength scales with how well the student is doing — same
-       shape, just brighter and wider. Colors derive from --good so dark mode
-       and any future palette tweak track automatically. */
+        /* One soft glow for every correct answer, derived from --good so dark
+       mode tracks automatically. It confirms; it never grows with a streak. */
         @keyframes correct-flash {
             0%,
             100% {
@@ -1804,24 +1840,6 @@
             }
             40% {
                 box-shadow: 0 0 10px 0 color-mix(in srgb, var(--good) 22%, transparent);
-            }
-        }
-        @keyframes correct-flash-mid {
-            0%,
-            100% {
-                box-shadow: 0 0 0 0 transparent;
-            }
-            35% {
-                box-shadow: 0 0 18px 3px color-mix(in srgb, var(--good) 40%, transparent);
-            }
-        }
-        @keyframes correct-flash-high {
-            0%,
-            100% {
-                box-shadow: 0 0 0 0 transparent;
-            }
-            30% {
-                box-shadow: 0 0 26px 5px color-mix(in srgb, var(--good) 55%, transparent);
             }
         }
     }
@@ -2073,7 +2091,7 @@
     }
 
     /* ---------- kind weight selector ----------
-       "⚖️ verdeling" under a multi-kind checklist: a collapsed summary with
+       "verdeling" under a multi-kind checklist: a collapsed summary with
        a stacked bar previewing the split, opening onto one slider per
        checked kind. */
     .kind-weights {
@@ -2170,7 +2188,7 @@
     .kind-weights-reset {
         align-self: flex-start;
         background: transparent;
-        border: 1px dashed var(--border-soft);
+        border: 1px solid var(--border-soft);
         border-radius: 999px;
         color: var(--muted);
         font-size: 0.85rem;
@@ -2268,7 +2286,7 @@
         overflow-wrap: anywhere;
     }
     .breadcrumb .icon {
-        margin-inline-end: -2px;
+        margin-inline-end: 0.3em;
     }
 
     /* ---------- pinned bars on long pages ----------
@@ -2526,7 +2544,7 @@
     .print-body p {
         margin: 0;
     }
-    /* Expression rows ("3 + 4 = ☐") never wrap: a "%" or "= ☐" alone on
+    /* Expression rows ("3 + 4 = □") never wrap: a "%" or "= □" alone on
        the next line reads as a different exercise. The grid makes room. */
     .print-body > p {
         display: flex;
@@ -2625,7 +2643,6 @@
             background: #ffffff;
         }
         .skip-link,
-        #confetti,
         .lang-banner,
         .offline-banner,
         .exercise-bar,

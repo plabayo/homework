@@ -344,6 +344,6 @@ test("renderAllOutcomes: escapes stored labels and shows times in time mode", ()
         questions: [{ label: '<img src=x onerror="alert(1)">', correct: true, attempts: 0, elapsedMs: 4200 }],
     });
     assert.ok(!html.includes("<img"), "label must be escaped");
-    assert.match(html, /⏱️ 4s/);
-    assert.ok(!renderAllOutcomes({ questions: [{ label: "x", correct: true, elapsedMs: 4200 }] }).includes("⏱️"));
+    assert.match(html, /<span class="visually-hidden">tijd <\/span>4s/);
+    assert.ok(!renderAllOutcomes({ questions: [{ label: "x", correct: true, elapsedMs: 4200 }] }).includes("tijd"));
 });

@@ -7,6 +7,7 @@ use rama::http::protocols::html::{
     section, span,
 };
 
+use crate::service::icons::{self, Icon};
 use crate::service::layout::theme_toggle_button;
 
 pub mod advanced_mathbox;
@@ -49,10 +50,9 @@ pub struct ExerciseInfo {
     pub id: &'static str,
     pub path: &'static str,
     pub label: &'static str,
-    pub icon: &'static str,
-    /// Short emoji sequence used as a compact visual code for the exercise,
-    /// e.g. displayed in share links or notifications. May equal `icon`.
-    pub code_label: &'static str,
+    /// The exercise's pictogram: its material in miniature. Shown on the
+    /// home page, as the tab icon and on printed sheets.
+    pub icon: Icon,
     pub level: u8,
     pub kind: PageKind,
 }
@@ -112,55 +112,40 @@ pub fn all_exercises() -> &'static [ExerciseInfo] {
 /// Level values in the order they are displayed on the home page.
 ///
 /// NOTE: when a new level is added, add it here AND add a matching row to
-/// `LEVEL_LABELS` below. The `level_label` / `breadcrumb_level_label`
-/// accessors both source from that single table.
+/// `LEVEL_LABELS` below; `level_label` reads from that table.
 pub const EXERCISE_LEVELS: &[u8] = &[1, 2, 3, 10];
 
-/// Single source of truth for level naming: `(level, plain, with_emoji)`.
-/// Each row pairs the plain form used in `<title>`/breadcrumb/JSON-LD with
-/// the emoji-suffixed form used on the home page sectioning. Add a row here
-/// whenever you add a new level to `EXERCISE_LEVELS`.
-const LEVEL_LABELS: &[(u8, &str, &str)] = &[
-    (1, "Niveau 1", "Niveau 1️⃣"),
-    (2, "Niveau 2", "Niveau 2️⃣"),
-    (3, "Niveau 3", "Niveau 3️⃣"),
-    (10, "Extra", "Extra ✨"),
+/// Single source of truth for level naming: `(level, label)`. The same plain
+/// label serves the home page heading, the breadcrumb and the JSON-LD. Add
+/// a row here whenever you add a new level to `EXERCISE_LEVELS`.
+const LEVEL_LABELS: &[(u8, &str)] = &[
+    (1, "Niveau 1"),
+    (2, "Niveau 2"),
+    (3, "Niveau 3"),
+    (10, "Extra"),
 ];
 
-fn level_entry(level: u8) -> (&'static str, &'static str) {
-    for (k, plain, emoji) in LEVEL_LABELS {
+/// The label of a level ("Niveau 1" / "Extra"), for the home page heading,
+/// the breadcrumb and the BreadcrumbList JSON-LD alike.
+pub fn level_label(level: u8) -> &'static str {
+    for (k, label) in LEVEL_LABELS {
         if *k == level {
-            return (plain, emoji);
+            return label;
         }
     }
     // Every `ExerciseInfo::level` in use should have a `LEVEL_LABELS` row;
     // a miss means a level was added to an exercise but not to the table.
     // Fail loud in debug/tests, degrade gracefully in release.
     debug_assert!(false, "level {level} missing from LEVEL_LABELS");
-    ("Niveau", "Niveau")
-}
-
-/// Home-page level label, with the trailing emoji digit ("Niveau 1️⃣" /
-/// "Extra ✨"). For the plain breadcrumb/JSON-LD form use
-/// [`breadcrumb_level_label`].
-pub fn level_label(level: u8) -> &'static str {
-    level_entry(level).1
-}
-
-/// Plain-text breadcrumb label for the middle item ("Niveau 1" / "Niveau 2"
-/// / "Extra"). Mirrors [`level_label`] minus the trailing emoji digit, so
-/// it can be paired with the per-exercise BreadcrumbList JSON-LD bodies
-/// (which use the same plain wording).
-pub fn breadcrumb_level_label(level: u8) -> &'static str {
-    level_entry(level).0
+    "Niveau"
 }
 
 /// The header bar shown at the top of every exercise page — one row,
 /// breadcrumb on the left and the theme toggle on the right. Replaces
-/// the wider `page_header` (🏠 + centered title + toggle) so the screen
+/// the wider `page_header` (home + centered title + toggle) so the screen
 /// area below stays free for the exercise itself.
 ///
-///   🏠 start › Niveau 2 › **analoge klok**                    🌙
+///   (home) start › Niveau 2 › **analoge klok**             (theme)
 ///
 /// The leaf item wraps the page's `<h1>` (kept for SEO/a11y — a page
 /// without one is a structural smell) and carries `aria-current="page"`
@@ -170,7 +155,7 @@ pub fn breadcrumb_level_label(level: u8) -> &'static str {
 /// both page styles unchanged.
 pub fn exercise_breadcrumb(info: ExerciseInfo) -> impl IntoHtml {
     let niveau_anchor = format!("/#niveau-{}", info.level);
-    let niveau_label = breadcrumb_level_label(info.level);
+    let niveau_label = level_label(info.level);
     header!(
         class = "exercise-bar",
         nav!(
@@ -180,7 +165,7 @@ pub fn exercise_breadcrumb(info: ExerciseInfo) -> impl IntoHtml {
                 li!(a!(
                     class = "home-link",
                     href = "/",
-                    span!(class = "icon", "aria-hidden" = "true", "🏠 "),
+                    icons::icon(Icon::HOME),
                     "start",
                 )),
                 li!(a!(href = niveau_anchor, niveau_label)),
@@ -205,12 +190,12 @@ pub fn sub_page_breadcrumb(info: ExerciseInfo, label: &'static str) -> impl Into
                 li!(a!(
                     class = "home-link",
                     href = "/",
-                    span!(class = "icon", "aria-hidden" = "true", "🏠 "),
+                    icons::icon(Icon::HOME),
                     "start",
                 )),
                 li!(a!(
                     href = format!("/#niveau-{}", info.level),
-                    breadcrumb_level_label(info.level)
+                    level_label(info.level)
                 )),
                 li!(a!(href = info.path, info.label)),
                 li!("aria-current" = "page", h1!(label)),
@@ -282,7 +267,7 @@ pub fn time_mode_fieldset() -> impl IntoHtml {
                     id = "deadline-on",
                     name = "deadline-on",
                 ),
-                " ⏰ ook een maximumtijd per oefening",
+                " ook een maximumtijd per oefening",
             ),
             div!(
                 id = "deadline-field",
@@ -340,7 +325,7 @@ pub fn exercise_scaffold(
                     button!(
                         r#type = "submit",
                         class = "default-button primary btn-lift",
-                        "🟢 start met oefenen"
+                        "start met oefenen"
                     ),
                     // Revealed by homework.js for exercises with a paper
                     // version (`renderPrint`).
@@ -349,8 +334,8 @@ pub fn exercise_scaffold(
                         id = "button-print",
                         class = "default-button btn-lift",
                         hidden? = true,
-                        span!("aria-hidden" = "true", "🖨️ "),
-                        "afdrukken",
+                        icons::icon(Icon::PRINTER),
+                        " afdrukken",
                     ),
                 ),
             ),
@@ -365,7 +350,8 @@ pub fn exercise_scaffold(
                 button!(
                     r#type = "button",
                     class = "default-button button-reset btn-lift",
-                    "terug naar menu ↩️"
+                    icons::icon(Icon::CHEVRON_LEFT),
+                    " terug naar menu"
                 ),
                 p!(id = "exercise-title"),
                 // Filled in by homework.js when the session uses time mode.
@@ -394,7 +380,7 @@ pub fn exercise_scaffold(
                             r#type = "submit",
                             id = "button-check",
                             class = "default-button primary btn-lift",
-                            "👉 antwoord",
+                            "antwoord",
                         ),
                         // Both labels share one grid cell so the button is
                         // always as wide as the longer one: switching between
@@ -406,8 +392,8 @@ pub fn exercise_scaffold(
                             class = "default-button btn-lift",
                             "data-skip-state" = "quiet",
                             hidden? = true,
-                            span!(class = "skip-label skip-label-idle", "🤷 weet het niet"),
-                            span!(class = "skip-label skip-label-armed", "👀 toon antwoord?"),
+                            span!(class = "skip-label skip-label-idle", "weet het niet"),
+                            span!(class = "skip-label skip-label-armed", "toon antwoord?"),
                         ),
                         span!(
                             id = "skip-announce",
@@ -427,7 +413,8 @@ pub fn exercise_scaffold(
                 button!(
                     r#type = "button",
                     class = "default-button button-reset btn-lift",
-                    "terug naar menu ↩️"
+                    icons::icon(Icon::CHEVRON_LEFT),
+                    " terug naar menu"
                 ),
             ),
             div!(id = "result"),
@@ -442,7 +429,7 @@ pub fn exercise_scaffold(
 fn print_section(info: ExerciseInfo) -> impl IntoHtml {
     section!(
         id = "page-print",
-        "data-icon" = info.icon,
+        "data-icon" = info.icon.id(),
         "data-label" = info.label,
         hidden? = true,
         div!(
@@ -450,7 +437,8 @@ fn print_section(info: ExerciseInfo) -> impl IntoHtml {
             button!(
                 r#type = "button",
                 class = "default-button button-reset btn-lift",
-                "terug naar menu ↩️"
+                icons::icon(Icon::CHEVRON_LEFT),
+                " terug naar menu"
             ),
             div!(
                 class = "print-actions",
@@ -458,13 +446,14 @@ fn print_section(info: ExerciseInfo) -> impl IntoHtml {
                     r#type = "button",
                     id = "print-reshuffle",
                     class = "default-button btn-lift",
-                    "🔀 andere oefeningen",
+                    "andere oefeningen",
                 ),
                 button!(
                     r#type = "button",
                     id = "print-now",
                     class = "default-button primary btn-lift",
-                    "🖨️ afdrukken",
+                    icons::icon(Icon::PRINTER),
+                    " afdrukken",
                 ),
             ),
         ),
@@ -505,14 +494,16 @@ fn history_block(info: ExerciseInfo) -> impl IntoHtml {
                     class = "default-button btn-lift",
                     "data-action" = "practice-mistakes",
                     disabled? = true,
-                    "🔁 oefen recente fouten",
+                    icons::icon(Icon::REPEAT),
+                    " oefen recente fouten",
                 ),
                 button!(
                     r#type = "button",
                     class = "default-button btn-lift",
                     "data-action" = "clear-history",
                     disabled? = true,
-                    "🗑️ geschiedenis wissen",
+                    icons::icon(Icon::TRASH),
+                    " geschiedenis wissen",
                 ),
             ),
         ),
