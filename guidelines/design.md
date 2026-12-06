@@ -172,6 +172,9 @@ drawn for this app in `src/service/assets/icons.svg`:
   JavaScript exists in the sprite, and that no emoji is left anywhere under
   `src/`.
 
+The result-list toggle draws its eye inline so CSS can move the pupil and
+slash independently. It uses the same grid, stroke and colour as the sprite.
+
 ### Line weight: keep the drawn line, not the number
 
 A stroke scales with its icon. `stroke-width: 2` on a 24 grid is a 2px line

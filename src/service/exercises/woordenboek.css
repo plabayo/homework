@@ -249,7 +249,7 @@
     color: var(--kind-3);
 }
 .wb-chip-gz {
-    color: var(--info);
+    color: var(--muted);
 }
 
 /* ---------- source mark ----------

@@ -783,7 +783,7 @@ async fn flashcards_one_sided_emoji_card_accepted() -> TestResult<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "requires a browser (Chrome/Edge/Firefox) and its driver; run via `just test-e2e`"]
-async fn flashcards_one_sided_partial_score_no_wave() -> TestResult<()> {
+async fn flashcards_one_sided_partial_score_shows_owl() -> TestResult<()> {
     let app = TestApp::spawn()?;
     let browser = BrowserHarness::spawn().await?;
     let driver = &browser.driver;
@@ -818,9 +818,18 @@ async fn flashcards_one_sided_partial_score_no_wave() -> TestResult<()> {
     click(driver, "#fill-stop-confirm").await?;
 
     wait_for_text(driver, "#result h3", "1 / 2", Duration::from_secs(5)).await?;
-    tokio::time::sleep(Duration::from_secs(1)).await;
-    let wave_count = driver.find_all(By::Css(".fc-wave-overlay")).await?.len();
-    assert_eq!(wave_count, 0, "wave should not appear on partial score");
+    wait_for_css(
+        driver,
+        "#result .result-headline use[href='#c-owl-done']",
+        Duration::from_secs(5),
+    )
+    .await?;
+    assert!(
+        driver
+            .find_all(By::Css(".fc-wave-overlay"))
+            .await?
+            .is_empty()
+    );
 
     driver.clone().quit().await?;
     Ok(())
@@ -828,7 +837,7 @@ async fn flashcards_one_sided_partial_score_no_wave() -> TestResult<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "requires a browser (Chrome/Edge/Firefox) and its driver; run via `just test-e2e`"]
-async fn flashcards_one_sided_perfect_score_shows_wave() -> TestResult<()> {
+async fn flashcards_one_sided_perfect_score_shows_owl() -> TestResult<()> {
     let app = TestApp::spawn()?;
     let browser = BrowserHarness::spawn().await?;
     let driver = &browser.driver;
@@ -854,7 +863,18 @@ async fn flashcards_one_sided_perfect_score_shows_wave() -> TestResult<()> {
     click(driver, "#button-check").await?;
 
     wait_for_text(driver, "#result h3", "2 / 2", Duration::from_secs(5)).await?;
-    wait_for_css(driver, ".fc-wave-overlay", Duration::from_secs(3)).await?;
+    wait_for_css(
+        driver,
+        "#result .result-headline use[href='#c-owl-done']",
+        Duration::from_secs(5),
+    )
+    .await?;
+    assert!(
+        driver
+            .find_all(By::Css(".fc-wave-overlay"))
+            .await?
+            .is_empty()
+    );
 
     driver.clone().quit().await?;
     Ok(())

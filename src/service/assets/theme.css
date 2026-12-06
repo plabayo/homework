@@ -155,7 +155,6 @@
         --border: light-dark(#14181f, #f5f7fb);
         /* Tertiary palette — for non-error highlights (purple/violet ribbons,
        lenient-match cards, etc.) */
-        --info: light-dark(#7c3aed, #a78bfa);
         /* Categorical colours for the kinds in the weight selector — one
        per kind, distinct from each other in both schemes. Decorative
        only: every kind is also named in text. */

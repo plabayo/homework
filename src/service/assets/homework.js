@@ -3549,9 +3549,6 @@ export function runExercise(spec) {
         // returns to setup, not into a session that is over.
         replacePageView(VIEW_HASHES.result);
         show("result");
-        // Broadcast the structured session so exercises can react (e.g.
-        // flashcards' perfect-score wave) without scraping the result DOM
-        // with a MutationObserver.
         document.dispatchEvent(
             new CustomEvent("homework:session-finished", {
                 detail: {

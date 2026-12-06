@@ -4314,61 +4314,6 @@ runExercise({
     },
 });
 
-// ---------- Card wave animation (one-sided decks) ----------
-
-function showCardWave(cards) {
-    if (cards.length === 0) return;
-    // Always insert the overlay — motion preference is a CSS concern.
-    // The keyframes live inside @media (prefers-reduced-motion: no-preference)
-    // so reduced-motion users see the cards statically without animation.
-    const overlay = document.createElement("div");
-    overlay.className = "fc-wave-overlay";
-    const items = cards.map((text) => `<div class="fc-wave-card">${escapeHtml(text)}</div>`).join("");
-    overlay.innerHTML = `<div class="fc-wave-stage">${items}</div>`;
-    document.body.appendChild(overlay);
-    // Stagger each card's animation by setting `--i` via CSSOM rather
-    // than as an inline `style="--i:…"` attribute on the template — the
-    // attribute form would require `'unsafe-inline'` in `style-src-attr`.
-    // `.style.setProperty` is CSSOM-side and not CSP-governed.
-    for (const [i, el] of overlay.querySelectorAll(".fc-wave-card").entries()) {
-        el.style.setProperty("--i", String(i));
-    }
-    let dismissed = false;
-    function dismiss() {
-        if (dismissed) return;
-        dismissed = true;
-        overlay.classList.add("fc-wave-fade");
-        setTimeout(() => overlay.remove(), 400);
-    }
-    overlay.addEventListener("click", dismiss, { once: true });
-    const totalMs = Math.min(cards.length - 1, 19) * 80 + 3000;
-    setTimeout(dismiss, totalMs);
-}
-
-// ---------- Perfect-score hook ----------
-//
-// Listen for the framework's structured session-finished event instead of
-// observing page-result attributes — the previous MutationObserver had to
-// parse "X / Y" out of the result heading textContent, which broke as soon
-// as the result chrome gained extra spans (time, cycles, etc).
-
-const pageResultEl = document.getElementById("page-result");
-document.addEventListener("homework:session-finished", (e) => {
-    const { exerciseId, correct, total } = e.detail || {};
-    // The flashcards spec namespaces its id per deck (`flashcards-<deckId>`),
-    // so check the prefix rather than an exact match.
-    if (!exerciseId?.startsWith("flashcards")) return;
-    const deck = selectedDeckId ? getDeck(selectedDeckId) : null;
-    if (!multiDeckMode && deck && deckMode(deck) === "one-sided" && correct > 0 && correct === total) {
-        // Defer briefly so the result page is fully rendered before the
-        // wave covers it (the event fires before show("result") finishes).
-        setTimeout(() => {
-            if (pageResultEl?.querySelector("#review-button-repeat")) return;
-            showCardWave(deck.cards.map((c) => c.front).filter(Boolean));
-        }, 0);
-    }
-});
-
 // Save changed setup preferences with the deck so export includes choices made
 // before starting a session, and an imported deck can restore them atomically.
 document.getElementById("form-setup")?.addEventListener("change", persistDeckPractice);
