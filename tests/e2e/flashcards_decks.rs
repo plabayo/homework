@@ -15,9 +15,17 @@ async fn flashcards_setup_shows_example_decks() -> TestResult<()> {
     let browser = BrowserHarness::spawn().await?;
     let driver = &browser.driver;
 
-    driver.goto(app.url("/extra/flashcards")).await?;
+    driver
+        .goto(app.url("/extra/flashcards#deck=__example_french__"))
+        .await?;
     wait_for_css(driver, "#deck-manager .deck-list", Duration::from_secs(10)).await?;
 
+    wait_for_css(
+        driver,
+        ".deck-item.selected[data-deck-id='__example_french__']",
+        Duration::from_secs(5),
+    )
+    .await?;
     let items = driver.find_all(By::Css(".deck-item")).await?;
     assert!(
         items.len() >= 2,

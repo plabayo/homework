@@ -94,7 +94,6 @@ func nativeControlsInclude(_ labels: [String]) throws -> Bool {
 }
 
 func startPractice() throws {
-    var selectedDeck = false
     let deadline = Date().addingTimeInterval(5 * 60)
     var lastLabels: [String] = []
     while Date() < deadline {
@@ -111,12 +110,7 @@ func startPractice() throws {
             try run([axe, "tap", "--udid", udid, "--label", "Close"])
             continue
         }
-        if !selectedDeck, let deck = visible.first(where: { $0.text.contains("franse woordjes") && $0.y < screen.height - 100 }) {
-            try tap(deck)
-            selectedDeck = true
-            continue
-        }
-        if selectedDeck, let start = visible.first(where: { $0.text.contains("start met oefenen") && $0.y < screen.height - 100 }) {
+        if let start = visible.first(where: { $0.text.contains("start met oefenen") && $0.y < screen.height - 100 }) {
             try tap(start)
             return
         }
@@ -129,7 +123,7 @@ func startPractice() throws {
 let answers = ["chat":"kat", "chien":"hond", "maison":"huis", "école":"school",
                "livre":"boek", "ami":"vriend", "eau":"water", "rouge":"rood"]
 
-func checkQuestion(_ index: Int) throws -> (String, Label) {
+func checkQuestion(_ index: Int) throws -> String {
     var lastLabels: [String] = []
     // By the clock, not by a number of looks: one look takes a screenshot
     // and reads it, which is slow on a busy machine.
@@ -142,10 +136,10 @@ func checkQuestion(_ index: Int) throws -> (String, Label) {
             try tap(intro)
         } else if visible.contains(where: { $0.text.contains("oefening \(index) van") }),
                   let answer = visible.compactMap({ answers[$0.text] }).first,
-                  let submit = visible.first(where: { $0.text.contains("antwoord") && !$0.text.contains("jouw") }),
+                  visible.contains(where: { $0.text == "antwoord" }),
                   visible.contains(where: { $0.text.contains("jouw antwoord") }),
                   (try? nativeControlsInclude(["q", "p", "delete"])) == true {
-            return (answer, submit)
+            return answer
         }
         Thread.sleep(forTimeInterval: 0.3)
     }
@@ -153,10 +147,10 @@ func checkQuestion(_ index: Int) throws -> (String, Label) {
 }
 
 do {
-    try run(["xcrun", "simctl", "openurl", udid, baseURL + "/extra/flashcards"])
+    try run(["xcrun", "simctl", "openurl", udid, baseURL + "/extra/flashcards#deck=__example_french__"])
     try startPractice()
     for index in 1...2 {
-        let (answer, submit) = try checkQuestion(index)
+        let answer = try checkQuestion(index)
         // AXe's 'type' simulates a hardware keyboard. Tap the native software
         // keys so a collapsed keyboard or a covered submit button fails the test.
         // A key that is not found was not tapped, so asking again types
@@ -165,6 +159,14 @@ do {
             try retrying(10, every: 1) {
                 try run([axe, "tap", "--udid", udid, "--label", String(letter)])
             }
+        }
+        // Safari can scroll the focused field as the keyboard changes during
+        // typing. Locate the button at the moment of the touch.
+        let submit = try retrying(5, every: 0.3) {
+            guard let button = try labels().first(where: { $0.text == "antwoord" }) else {
+                throw Failure("Submit button must remain visible after typing.")
+            }
+            return button
         }
         try tap(submit)
     }

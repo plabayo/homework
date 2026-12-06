@@ -3295,6 +3295,7 @@ async function initManager() {
     });
 
     ensureExamples();
+    restoreLastDeck();
 
     const importParam = new URLSearchParams(location.search).get("import");
     if (importParam) {
@@ -3340,7 +3341,7 @@ async function initManager() {
 
 // Restore the last used deck so spec.id immediately returns the right namespace
 // before runExercise calls loadSavedConfig().
-(function restoreLastDeck() {
+function restoreLastDeck() {
     try {
         const requestedId = location.hash.startsWith("#deck=")
             ? new URLSearchParams(location.hash.slice(1)).get("deck")
@@ -3362,7 +3363,7 @@ async function initManager() {
             if (histEl) histEl.dataset.exerciseId = `flashcards-${lastId}`;
         }
     } catch {}
-})();
+}
 
 initManager();
 
