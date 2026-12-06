@@ -2457,8 +2457,15 @@
         border-block-end: 2px solid var(--fg);
     }
     .print-title {
+        display: flex;
+        align-items: center;
+        gap: 0.4em;
         font-size: 1.4rem;
         margin: 0;
+    }
+    /* ~27px on paper: a lighter stroke keeps the line near 2px. */
+    .print-title .icon {
+        stroke-width: 1.75;
     }
     .print-fields {
         display: flex;

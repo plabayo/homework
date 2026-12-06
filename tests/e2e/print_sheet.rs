@@ -48,6 +48,19 @@ async fn print_sheet_shows_the_configured_exercises_as_boxes_to_write_in() -> Te
     assert_eq!(count(driver, "#print-sheet .print-num").await?, 0);
     assert_eq!(count(driver, "#print-sheet .print-answers").await?, 0);
     wait_for_text(driver, "#print-sheet .print-total", "6", TIMEOUT).await?;
+    // The title reads as the exercise's name alone; its pictogram is
+    // drawn, never spelled out as the sprite id.
+    let title = driver
+        .execute(
+            "const t = document.querySelector('#print-sheet .print-title'); \
+             return [t.textContent.trim(), t.querySelector('use')?.getAttribute('href')];",
+            vec![],
+        )
+        .await?;
+    assert_eq!(
+        title.json(),
+        &serde_json::json!(["rekendoos", "#ex-mathbox"])
+    );
     assert_eq!(
         count(driver, "#print-sheet .print-page").await?,
         count(driver, "#print-sheet .print-page > .print-footer").await?,

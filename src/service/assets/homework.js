@@ -3747,11 +3747,12 @@ export function runExercise(spec) {
         }
 
         const title = printTitle(cfg);
-        const icon = printSection?.dataset.icon || "";
+        // The exercise's pictogram, drawn from the page's sprite.
+        const pictogram = printSection?.dataset.icon ? icon(printSection.dataset.icon) : "";
         const first = printPage();
         first.querySelector(".print-page-body").innerHTML = `
             <header class="print-head">
-                <div class="print-heading"><h2 class="print-title"><span aria-hidden="true">${escapeHtml(icon)}</span> ${escapeHtml(title)}</h2>${spec.printLegend?.(deck) || ""}</div>
+                <div class="print-heading"><h2 class="print-title">${pictogram}${escapeHtml(title)}</h2>${spec.printLegend?.(deck) || ""}</div>
                 <div class="print-fields">
                     <span class="print-field">naam <span class="print-line"></span></span>
                     <span class="print-field">datum <span class="print-line print-line-short"></span></span>
