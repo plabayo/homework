@@ -76,7 +76,9 @@ func labels() throws -> [Label] {
 }
 
 func tap(x: CGFloat, y: CGFloat) throws {
-    try run([axe, "tap", "--udid", udid, "-x", String(Int(x)), "-y", String(Int(y))])
+    // AXe's automatic tap inspects the target through accessibility first.
+    // A screenshot already gives us the point, even when that lookup fails.
+    try run([axe, "touch", "--udid", udid, "-x", String(Int(x)), "-y", String(Int(y)), "--down", "--up"])
 }
 
 func tap(_ label: Label) throws {
