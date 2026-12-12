@@ -75,8 +75,12 @@ func labels() throws -> [Label] {
     }
 }
 
+func tap(x: CGFloat, y: CGFloat) throws {
+    try run([axe, "tap", "--udid", udid, "-x", String(Int(x)), "-y", String(Int(y))])
+}
+
 func tap(_ label: Label) throws {
-    try run([axe, "tap", "--udid", udid, "-x", String(Int(label.x)), "-y", String(Int(label.y))])
+    try tap(x: label.x, y: label.y)
 }
 
 struct Node: Decodable {
@@ -99,15 +103,16 @@ func startPractice() throws {
     while Date() < deadline {
         let visible = try labels()
         lastLabels = visible.map { $0.text }
-        // On a cold simulator openurl returns before Safari has drawn the page
-        // or published its accessibility tree. Wait before sending any gestures.
-        guard lastLabels.contains(where: { $0.contains("kaart") || $0.contains("oefen") || $0.contains("woordjes") }),
-              let hasPopover = try? nativeControlsInclude(["dismiss popup", "Close"]) else {
-            Thread.sleep(forTimeInterval: 1)
+        // Safari's first-run tip can be visible even when AXe cannot tap its
+        // Close control by label. The close button is right of the title.
+        if let tip = visible.first(where: { $0.text.contains("view bookmarks") }) {
+            try tap(x: screen.width * 0.90, y: tip.y)
+            Thread.sleep(forTimeInterval: 0.8)
             continue
         }
-        if hasPopover {
-            try run([axe, "tap", "--udid", udid, "--label", "Close"])
+        // On a cold simulator openurl returns before Safari has drawn the page.
+        guard lastLabels.contains(where: { $0.contains("kaart") || $0.contains("oefen") || $0.contains("woordjes") }) else {
+            Thread.sleep(forTimeInterval: 1)
             continue
         }
         if let start = visible.first(where: { $0.text.contains("start met oefenen") && $0.y < screen.height - 100 }) {
