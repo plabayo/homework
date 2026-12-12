@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 license-file = "LICENSE"
-rust-version = "1.96"
+rust-version = "1.97"
 resolver = "3"
 
 [dependencies]

@@ -90,7 +90,7 @@ checklist of files to touch when adding a new exercise.
 ## Running locally
 
 Requirements:
-- **Rust 1.96+** (the project uses edition 2024).
+- **Rust 1.97+** (the project uses edition 2024).
 - **[just](https://just.systems/)** is the task runner. Without it,
   read `justfile` and run the underlying `cargo` commands directly.
 - **Node.js 22.19+** for the JavaScript tooling and Lighthouse accessibility

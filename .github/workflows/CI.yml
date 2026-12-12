@@ -91,7 +91,7 @@ jobs:
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           bash tests/ios/run.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: ios-practice-screen
@@ -170,7 +170,7 @@ jobs:
         run: |
           ./target/debug/homework --http 127.0.0.1:8080 &
           echo "SERVER_PID=$!" >> "$GITHUB_ENV"
-          for i in $(seq 1 20); do
+          for _ in $(seq 1 20); do
             curl -sf http://127.0.0.1:8080/ > /dev/null && break
             sleep 0.5
           done
