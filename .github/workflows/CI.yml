@@ -81,13 +81,14 @@ jobs:
         with:
           toolchain: ${{env.RUST_TOOLCHAIN}}
       - uses: Swatinem/rust-cache@v2
+      # AXe 2.3.0 refused the touch to dismiss Safari’s first-run tip on macos-26.
       - name: Install simulator touch driver
         working-directory: ${{ runner.temp }}
         run: |
-          curl --retry 3 -fsSLO https://github.com/cameroncooke/AXe/releases/download/v2.3.0/AXe-macOS-v2.3.0-universal.tar.gz
-          echo "30ce35792b98bf65374383ff68c764a55241402b4948f8bf660b156ddcb0357a  AXe-macOS-v2.3.0-universal.tar.gz" | shasum -a 256 -c -
+          curl --retry 3 -fsSLO https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-v2.2.0-universal.tar.gz
+          echo "456772eeec29cc3a4bcdf7f8fa46dfea39aa5e21350feea027e7e7c2f1c76922  AXe-macOS-v2.2.0-universal.tar.gz" | shasum -a 256 -c -
           mkdir axe-driver
-          tar -xzf AXe-macOS-v2.3.0-universal.tar.gz -C axe-driver
+          tar -xzf AXe-macOS-v2.2.0-universal.tar.gz -C axe-driver
           echo "$RUNNER_TEMP/axe-driver" >> "$GITHUB_PATH"
       - name: Submit answers with the iPhone software keyboard in Safari
         run: |

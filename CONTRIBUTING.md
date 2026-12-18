@@ -194,6 +194,6 @@ description so a maintainer can verify the e2e tests.
 
 CI also checks two consecutive touch submissions in iPhone Safari with the
 software keyboard open. To reproduce on macOS, install an iOS 26 simulator
-runtime and AXe 2.3.0, then run `bash tests/ios/run.sh`. Set `AXE` to the
+runtime and AXe 2.2.0, then run `bash tests/ios/run.sh`. Set `AXE` to the
 driver's executable path if it is outside your PATH. The test creates and
 removes its own simulator.
