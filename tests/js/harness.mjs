@@ -31,7 +31,7 @@ const patched = src.replace(
 // bottom of flashcards.js that wires MutationObservers) do not throw.
 // Matching functions never touch DOM; deck generation can read practice settings.
 // Imported ESM helpers run outside the VM and cannot see its browser globals.
-// Always inject storage: Node 22 has none, while newer Node may expose a real one.
+// Always inject storage: Node may expose its own browser globals.
 export const storage = {
     values: new Map(),
     getItem(key) {

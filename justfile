@@ -4,6 +4,11 @@ export RUSTFLAGS := "-D warnings"
 export RUSTDOCFLAGS := "-D rustdoc::broken-intra-doc-links"
 export RUST_LOG := "info,homework=debug,rama_http=debug,rama_http_core=info"
 
+# Keep these in sync with CI and the schema in biome.json.
+node_major := "26"
+biome_version := "2.6.11"
+lighthouse_version := "13.9.0"
+
 fmt *ARGS:
 	cargo fmt --all {{ARGS}}
 	just fmt-web
@@ -18,18 +23,18 @@ sort-check:
 
 # Auto-format JS and CSS (writes in place)
 fmt-web:
-	npx --yes @biomejs/biome format --write src/service
+	npx --yes @biomejs/biome@{{biome_version}} format --write src/service
 
 fmt-check:
 	cargo fmt --all --check
 
 # Lint JS and CSS (report only, no writes)
 lint-web:
-	npx --yes @biomejs/biome lint src/service
+	npx --yes @biomejs/biome@{{biome_version}} lint src/service
 
 # CI-style check: lint + format, no writes, warnings → errors
 check-web:
-	npx --yes @biomejs/biome ci --error-on-warnings src/service
+	npx --yes @biomejs/biome@{{biome_version}} ci --error-on-warnings src/service
 
 # Verify every .rs/.css/.js source file starts with the copyright header
 [unix]
@@ -76,12 +81,12 @@ test:
 # Run pure-logic JavaScript unit tests with CI's Node major (no browser required).
 # Newer Node versions expose browser globals that can hide missing test stubs.
 test-js:
-	npx --yes --package=node@22 node --test tests/js/*.test.mjs
+	npx --yes --package=node@{{node_major}} node --test tests/js/*.test.mjs
 
 # Check the woordenboek parsers against woorden.org and Wiktionary themselves.
 # Needs network access, so it is kept out of `qa` and runs in `qa-full`/CI.
 test-live:
-	npx --yes --package=node@22 node --test tests/js/*.live.mjs
+	npx --yes --package=node@{{node_major}} node --test tests/js/*.live.mjs
 
 # Local run uses 4 threads for speed. CI uses 1 (see CI.yml) to avoid port
 # conflicts when multiple browser tests start servers concurrently.
@@ -98,7 +103,7 @@ test-e2e-ci *ARGS:
 # Lighthouse accessibility audit — requires the server to be running (`just run` in another terminal)
 [unix]
 lighthouse URL="http://localhost:8080":
-	npx --yes lighthouse@13 {{URL}} \
+	npx --yes lighthouse@{{lighthouse_version}} {{URL}} \
 		--only-categories=accessibility \
 		--output=json \
 		--chrome-flags="--headless=new" \
@@ -113,7 +118,7 @@ lighthouse URL="http://localhost:8080":
 	    "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" \
 	) | Where-Object { Test-Path $_ } | Select-Object -First 1; \
 	if (-not $b) { Write-Error 'No Chrome or Edge found'; exit 1 }; \
-	$r = npx --yes lighthouse@13 {{URL}} --only-categories=accessibility --output=json "--chrome-path=$b" "--chrome-flags=--headless=new" --quiet 2>$null | Out-String | ConvertFrom-Json; \
+	$r = npx --yes lighthouse@{{lighthouse_version}} {{URL}} --only-categories=accessibility --output=json "--chrome-path=$b" "--chrome-flags=--headless=new" --quiet 2>$null | Out-String | ConvertFrom-Json; \
 	Write-Host "score: $($r.categories.accessibility.score) ($($r.categories.accessibility.title))"
 
 # build, boot the server, and assert the
@@ -139,7 +144,7 @@ lighthouse-ci:
 	    sleep 0.5
 	done
 	for path in / /1/multiplications; do
-	    score=$(npx --yes lighthouse@13 "http://${audit_addr}${path}" \
+	    score=$(npx --yes lighthouse@{{lighthouse_version}} "http://${audit_addr}${path}" \
 	        --only-categories=accessibility --output=json \
 	        --chrome-flags="--headless=new" --quiet 2>/dev/null \
 	        | python3 -c "import json,sys; print(json.load(sys.stdin)['categories']['accessibility']['score'])")
@@ -188,7 +193,7 @@ docker *ARGS:
 
 update-deps:
     @cargo install cargo-edit --locked
-    cargo upgrade && cargo update
+    cargo upgrade --incompatible && cargo update && cargo generate-lockfile
 
 detect-unused-deps:
 	@cargo install cargo-machete

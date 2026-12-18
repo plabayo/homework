@@ -3,6 +3,8 @@ name: CI
 env:
   CARGO_TERM_COLOR: always
   RUST_TOOLCHAIN: stable
+  NODE_VERSION: "26"
+  LIGHTHOUSE_VERSION: "13.9.0"
 
 on:
   push:
@@ -82,10 +84,10 @@ jobs:
       - name: Install simulator touch driver
         working-directory: ${{ runner.temp }}
         run: |
-          curl --retry 3 -fsSLO https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-v2.2.0-universal.tar.gz
-          echo "456772eeec29cc3a4bcdf7f8fa46dfea39aa5e21350feea027e7e7c2f1c76922  AXe-macOS-v2.2.0-universal.tar.gz" | shasum -a 256 -c -
+          curl --retry 3 -fsSLO https://github.com/cameroncooke/AXe/releases/download/v2.3.0/AXe-macOS-v2.3.0-universal.tar.gz
+          echo "30ce35792b98bf65374383ff68c764a55241402b4948f8bf660b156ddcb0357a  AXe-macOS-v2.3.0-universal.tar.gz" | shasum -a 256 -c -
           mkdir axe-driver
-          tar -xzf AXe-macOS-v2.2.0-universal.tar.gz -C axe-driver
+          tar -xzf AXe-macOS-v2.3.0-universal.tar.gz -C axe-driver
           echo "$RUNNER_TEMP/axe-driver" >> "$GITHUB_PATH"
       - name: Submit answers with the iPhone software keyboard in Safari
         run: |
@@ -104,7 +106,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
       - name: Run JS unit tests
         run: node --test tests/js/*.test.mjs
 
@@ -114,7 +116,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
       - name: Check woordenboek parsers against woorden.org and Wiktionary
         run: node --test tests/js/*.live.mjs
 
@@ -124,7 +126,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2
         with:
-          version: latest
+          version: "2.6.11"
       - name: Biome CI
         run: biome ci --error-on-warnings src/service
 
@@ -154,7 +156,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{env.RUST_TOOLCHAIN}}
@@ -176,14 +178,14 @@ jobs:
           done
       - name: Run Lighthouse accessibility audit
         run: |
-          npx --yes lighthouse@13 http://127.0.0.1:8080/ \
+          npx --yes lighthouse@"$LIGHTHOUSE_VERSION" http://127.0.0.1:8080/ \
             --only-categories=accessibility \
             --output=json \
             --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
             --quiet \
             2>/dev/null \
             | jq -e '.categories.accessibility.score >= 0.9'
-          npx --yes lighthouse@13 http://127.0.0.1:8080/1/multiplications \
+          npx --yes lighthouse@"$LIGHTHOUSE_VERSION" http://127.0.0.1:8080/1/multiplications \
             --only-categories=accessibility \
             --output=json \
             --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \

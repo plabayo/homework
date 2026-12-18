@@ -47,6 +47,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "android_system_properties"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "204ddd8b860c1ff4b89d3cef1d23180caa4d0c34d34c9c2b009bc441ffb94d0f"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "anstream"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -202,9 +211,9 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "aws-lc-rs"
@@ -278,18 +287,18 @@ dependencies = [
 
 [[package]]
 name = "bon"
-version = "3.10.3"
+version = "3.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a05442cd7005532d0cfedec676b5b9333d2b4c7c3afabe2b1a9ce2742fbe2ee6"
+checksum = "7ed3b5bb051fa6dea4d3c76a53381fc77e0db320d30da832cdd1d5c1257b2206"
 dependencies = [
  "bon-macros",
 ]
 
 [[package]]
 name = "bon-macros"
-version = "3.10.3"
+version = "3.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93833e97ac7c46ba97045afcf247238c27057538fcf2f06344662ddd5f567be6"
+checksum = "7b8a07831e6b0d9038b116b052b6534bfb96d7a2363c77dcb3a141368bec7b42"
 dependencies = [
  "darling",
  "ident_case",
@@ -311,9 +320,9 @@ dependencies = [
 
 [[package]]
 name = "brotli"
-version = "9.1.5"
+version = "9.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8aa80dae1bf2461007e6b64308edc7c59b1aca84e5b0fc59dc0a22606d897a86"
+checksum = "3f0a0059e8bade81e72d4f7f1c4a13f23b8463f325e2c847b0eb144fd795d8d2"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
@@ -353,9 +362,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.14.0"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -466,16 +475,6 @@ name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
-
-[[package]]
-name = "combine"
-version = "4.6.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22"
-dependencies = [
- "bytes",
- "memchr",
-]
 
 [[package]]
 name = "compression-codecs"
@@ -1198,9 +1197,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-rustls"
-version = "0.27.10"
+version = "0.27.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53"
+checksum = "9c0534eaceb2efbacd90cfc1e9263d6b58a94340cafa4f0c3f093181ff5826a1"
 dependencies = [
  "http",
  "hyper",
@@ -1462,32 +1461,31 @@ dependencies = [
 
 [[package]]
 name = "jni"
-version = "0.22.4"
+version = "0.22.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5efd9a482cf3a427f00d6b35f14332adc7902ce91efb778580e180ff90fa3498"
+checksum = "4248e6ad2d64f22d2571c2797765524dd5b54edb4fa77179bdee2130d85baf34"
 dependencies = [
+ "android_system_properties",
  "cfg-if",
- "combine",
  "jni-macros",
  "jni-sys",
  "log",
  "simd_cesu8",
  "thiserror",
- "walkdir",
- "windows-link 0.2.1",
+ "windows-link 0.100.0",
 ]
 
 [[package]]
 name = "jni-macros"
-version = "0.22.4"
+version = "0.22.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a00109accc170f0bdb141fed3e393c565b6f5e072365c3bd58f5b062591560a3"
+checksum = "672258ce91341391d5c8d2cea722d54890592df5f63c388d8316d01814fb38f9"
 dependencies = [
  "proc-macro2",
  "quote",
  "rustc_version",
  "simd_cesu8",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -1511,9 +1509,9 @@ dependencies = [
 
 [[package]]
 name = "jobserver"
-version = "0.1.35"
+version = "0.1.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -1864,13 +1862,13 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "openssl-macros"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c"
+checksum = "69b95b14a57dba1226deefbd9a1199f14bd1e8fbe47f87166ce2af627c8f7842"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2193,9 +2191,9 @@ checksum = "263a3f48f01e7309e857138bd47f785585b4a005e8e56c6d2824ce91195999c3"
 
 [[package]]
 name = "psl"
-version = "2.1.276"
+version = "2.1.281"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ba9e896b2b7fc423fa1a62cd6445ff72757bb8aae68aaa27f5ae93624a175a1"
+checksum = "5bcf1e3d8eb325ab08fe8d234ee08fd869b5bee493cc7b8dee8b23554d7fa5db"
 dependencies = [
  "psl-types",
 ]
@@ -2306,8 +2304,8 @@ dependencies = [
 
 [[package]]
 name = "rama"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "base64",
@@ -2383,8 +2381,8 @@ dependencies = [
 
 [[package]]
 name = "rama-core"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "asynk-strim",
@@ -2414,8 +2412,8 @@ dependencies = [
 
 [[package]]
 name = "rama-crypto"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "base64",
@@ -2447,8 +2445,8 @@ dependencies = [
 
 [[package]]
 name = "rama-dns"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2471,16 +2469,16 @@ dependencies = [
 
 [[package]]
 name = "rama-error"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "rama-fastcgi"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "memchr",
  "rama-core",
@@ -2493,8 +2491,8 @@ dependencies = [
 
 [[package]]
 name = "rama-grpc"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "arc-swap",
  "base64",
@@ -2520,8 +2518,8 @@ dependencies = [
 
 [[package]]
 name = "rama-grpc-build"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "prettyplease",
  "proc-macro-crate",
@@ -2536,8 +2534,8 @@ dependencies = [
 
 [[package]]
 name = "rama-grpc-macros"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2547,8 +2545,8 @@ dependencies = [
 
 [[package]]
 name = "rama-haproxy"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "rama-core",
  "rama-net",
@@ -2558,8 +2556,8 @@ dependencies = [
 
 [[package]]
 name = "rama-http"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "async-compression",
@@ -2599,8 +2597,8 @@ dependencies = [
 
 [[package]]
 name = "rama-http-backend"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "parking_lot 0.13.0",
@@ -2623,8 +2621,8 @@ dependencies = [
 
 [[package]]
 name = "rama-http-core"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "atomic-waker",
@@ -2650,8 +2648,8 @@ dependencies = [
 
 [[package]]
 name = "rama-http-headers"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "base64",
@@ -2669,8 +2667,8 @@ dependencies = [
 
 [[package]]
 name = "rama-http-hyperium"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "http",
  "http-body",
@@ -2682,8 +2680,8 @@ dependencies = [
 
 [[package]]
 name = "rama-http-macros"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -2693,8 +2691,8 @@ dependencies = [
 
 [[package]]
 name = "rama-http-types"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "bytes",
  "fnv",
@@ -2724,8 +2722,8 @@ dependencies = [
 
 [[package]]
 name = "rama-icap"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "itoa",
  "memchr",
@@ -2740,8 +2738,8 @@ dependencies = [
 
 [[package]]
 name = "rama-json"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "fearless_simd",
  "itoa",
@@ -2755,8 +2753,8 @@ dependencies = [
 
 [[package]]
 name = "rama-macros"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -2766,8 +2764,8 @@ dependencies = [
 
 [[package]]
 name = "rama-masque"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2786,8 +2784,8 @@ dependencies = [
 
 [[package]]
 name = "rama-net"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2827,8 +2825,8 @@ dependencies = [
 
 [[package]]
 name = "rama-quic"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "fastbloom",
@@ -2856,8 +2854,8 @@ dependencies = [
 
 [[package]]
 name = "rama-quic-proto"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "rama-core",
  "rama-tls",
@@ -2868,8 +2866,8 @@ dependencies = [
 
 [[package]]
 name = "rama-socks5"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "byteorder",
  "rama-core",
@@ -2883,24 +2881,27 @@ dependencies = [
 
 [[package]]
 name = "rama-tcp"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
+ "bitflags",
  "libc",
  "parking_lot 0.13.0",
  "pin-project-lite",
  "rama-core",
+ "rama-crypto",
  "rama-net",
  "rama-utils",
  "rand 0.10.5",
+ "slab",
  "tokio",
  "windows-sys 0.101.0",
 ]
 
 [[package]]
 name = "rama-tls"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2925,8 +2926,8 @@ dependencies = [
 
 [[package]]
 name = "rama-tls-boring"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2952,8 +2953,8 @@ dependencies = [
 
 [[package]]
 name = "rama-tls-rustls"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "moka",
  "pin-project-lite",
@@ -2971,8 +2972,8 @@ dependencies = [
 
 [[package]]
 name = "rama-tower"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "http",
  "http-body",
@@ -2986,8 +2987,8 @@ dependencies = [
 
 [[package]]
 name = "rama-ua"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "chacha20",
@@ -3005,8 +3006,8 @@ dependencies = [
 
 [[package]]
 name = "rama-udp"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "ahash",
  "libc",
@@ -3021,8 +3022,8 @@ dependencies = [
 
 [[package]]
 name = "rama-unix"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "libc",
  "pin-project-lite",
@@ -3034,8 +3035,8 @@ dependencies = [
 
 [[package]]
 name = "rama-utils"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "atomic-waker",
  "base64",
@@ -3056,8 +3057,8 @@ dependencies = [
 
 [[package]]
 name = "rama-ws"
-version = "0.5.0"
-source = "git+https://github.com/plabayo/rama.git?branch=main#b05ef2709bc41c346bf443ece729382c1745b094"
+version = "0.6.0"
+source = "git+https://github.com/plabayo/rama.git?branch=main#6486c985fc69b0cb270152e4853e7aae11751795"
 dependencies = [
  "flate2",
  "rama-core",
@@ -3244,9 +3245,9 @@ dependencies = [
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.4"
+version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
 
 [[package]]
 name = "rustc_version"
@@ -3366,15 +3367,6 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
-
-[[package]]
-name = "same-file"
-version = "1.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
-dependencies = [
- "winapi-util",
-]
 
 [[package]]
 name = "schannel"
@@ -3704,9 +3696,9 @@ checksum = "7b2093cf4c8eb1e67749a6762251bc9cd836b6fc171623bd0a9d324d37af2417"
 
 [[package]]
 name = "tar"
-version = "0.4.46"
+version = "0.4.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f6221d9a6003c78398e3b239969f352578258df48c8eb051caadae0015bc840"
+checksum = "371538b942cd836601a670383ddda29bd103594ebfeec5b0aa66e3de8365287c"
 dependencies = [
  "filetime",
  "libc",
@@ -3921,9 +3913,9 @@ dependencies = [
 
 [[package]]
 name = "toml_edit"
-version = "0.25.21+spec-1.1.0"
+version = "0.25.22+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88497dab46de5bf343ec66b05c251e48c6213f3e9170c70a70a823f7abe886a4"
+checksum = "6b9e2f174230a9e221833335599d494f42b5888d57ba05bad4ea1eea52708a79"
 dependencies = [
  "indexmap",
  "toml_datetime",
@@ -3987,9 +3979,9 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tracing"
-version = "0.1.44"
+version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
  "pin-project-lite",
  "tracing-attributes",
@@ -3998,9 +3990,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-appender"
-version = "0.2.5"
+version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "050686193eb999b4bb3bc2acfa891a13da00f79734704c4b8b4ef1a10b368a3c"
+checksum = "56e3fe0775abb70cbc66b077673efaa6dcaaf562728ff553d61e82537737a554"
 dependencies = [
  "crossbeam-channel",
  "parking_lot 0.12.5",
@@ -4059,9 +4051,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-serde"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "704b1aeb7be0d0a84fc9828cae51dab5970fee5088f83d1dd7ee6f6246fc6ff1"
+checksum = "9ce3ac3b993e76bff41d19cde2460435c03546dccdbf77255452bacf9e768bba"
 dependencies = [
  "serde",
  "tracing-core",
@@ -4069,9 +4061,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-subscriber"
-version = "0.3.23"
+version = "0.3.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+checksum = "9e98ad6ef3fc67ef03a0d0907ced80cb96de58862a9bcca4cb7b97405178c213"
 dependencies = [
  "matchers",
  "nu-ansi-term",
@@ -4237,16 +4229,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
-name = "walkdir"
-version = "2.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
-dependencies = [
- "same-file",
- "winapi-util",
-]
-
-[[package]]
 name = "want"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4402,15 +4384,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac3b87c63620426dd9b991e5ce0329eff545bccbbb34f3be09ff6fb6ab51b7b6"
 
 [[package]]
-name = "winapi-util"
-version = "0.1.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "winapi-x86_64-pc-windows-gnu"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4421,6 +4394,12 @@ name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "windows-link"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
 
 [[package]]
 name = "windows-link"
@@ -4697,9 +4676,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.9.0"
+version = "9.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
+checksum = "9fffaf455379727f22cc7e9c3cbb53957829e61d7d92d8462d626e7f9114d304"
 dependencies = [
  "constant_time_eq",
  "crc32fast",
@@ -4710,16 +4689,16 @@ dependencies = [
  "memchr",
  "nix",
  "typed-path",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "zeroize",
  "zopfli",
 ]
 
 [[package]]
 name = "zlib-rs"
-version = "0.6.9"
+version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
+checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
 
 [[package]]
 name = "zmij"

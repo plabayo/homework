@@ -93,7 +93,7 @@ Requirements:
 - **Rust 1.97+** (the project uses edition 2024).
 - **[just](https://just.systems/)** is the task runner. Without it,
   read `justfile` and run the underlying `cargo` commands directly.
-- **Node.js 22.19+** for the JavaScript tooling and Lighthouse accessibility
+- **Node.js 26+** for the JavaScript tooling and Lighthouse accessibility
   checks in `just qa-full`.
 
 ```bash
@@ -113,8 +113,8 @@ just qa-full
 just test-e2e
 ```
 
-JavaScript unit tests (`just test-js`, also included in QA) use Node 22
-through `npx`, matching CI even when your default Node version is newer.
+JavaScript unit tests (`just test-js`, also included in QA) use Node 26
+through `npx`, matching CI regardless of your default Node version.
 The first run may download that runtime.
 
 The browser smoke tests auto-download a compatible WebDriver when Chrome
