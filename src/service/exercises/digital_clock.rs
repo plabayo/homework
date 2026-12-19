@@ -17,6 +17,11 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "digital-clock",
     path: "/2/digital-clock",
+    preview: &[
+        ("Zeg de tijd", "15:15 → kwart over drie"),
+        ("Schrijf in cijfers", "half acht → 07:30"),
+        ("Ook in het Frans", "huit heures → 08:00"),
+    ],
     label: "digitale klok",
     icon: Icon::EX_DIGITAL_CLOCK,
     level: 2,

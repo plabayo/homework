@@ -7,7 +7,9 @@ use rama::http::Request;
 use rama::http::protocols::html::{IntoHtml, div, fieldset, input, label, legend, p};
 use rama::http::service::web::response::IntoResponse;
 
-use crate::service::exercises::{ExerciseInfo, exercise_breadcrumb, exercise_scaffold};
+use crate::service::exercises::{
+    Checked, ExerciseInfo, exercise_breadcrumb, exercise_scaffold, practice_checkbox,
+};
 use crate::service::json_ld;
 use crate::service::language_banner::lang_banner;
 use crate::service::layout::{PageInlines, PageMeta, page};
@@ -15,6 +17,12 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "decimals",
     path: "/3/decimals",
+    preview: &[
+        ("Plaatswaarde", "4 in 0,04 → 0,04"),
+        ("Vergelijken en ordenen", "0,5  ?  0,45"),
+        ("Getallenas", "0,2 — ? — 0,4"),
+        ("Afronden", "3,78 → 3,8"),
+    ],
     label: "kommatrainer",
     icon: Icon::EX_DECIMALS,
     level: 3,
@@ -58,6 +66,17 @@ pub async fn handler(req: Request) -> impl IntoResponse {
 
 fn config_fields() -> impl IntoHtml {
     (
+        fieldset!(
+            legend!("Wat wil je oefenen?"),
+            div!(
+                class = "kinds",
+                practice_checkbox("place-value", "plaatswaarde", Checked::Yes),
+                practice_checkbox("compare", "vergelijken (<, =, >)", Checked::Yes),
+                practice_checkbox("order", "van klein naar groot", Checked::Yes),
+                practice_checkbox("number-line", "getallenas", Checked::Yes),
+                practice_checkbox("round", "afronden", Checked::Yes),
+            ),
+        ),
         fieldset!(
             legend!("Tot hoeveel cijfers na de komma?"),
             div!(

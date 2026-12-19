@@ -18,6 +18,11 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "fractions",
     path: "/2/fractions",
+    preview: &[
+        ("Deel van een getal", "¾ van 20 = ?"),
+        ("Optellen en aftrekken", "½ + ¼ = ?"),
+        ("Maal en delen", "⅔ × ½ = ?"),
+    ],
     label: "breukendoos",
     icon: Icon::EX_FRACTIONS,
     level: 2,

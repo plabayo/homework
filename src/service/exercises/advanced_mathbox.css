@@ -2,13 +2,44 @@
    License: https://github.com/plabayo/homework/blob/main/LICENSE
    Source-available; non-commercial use only. */
 
+.number-topics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 12px;
+}
+.number-group {
+    display: grid;
+}
+.number-group p {
+    font-weight: 600;
+}
+.number-limits {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
+}
+.number-limits label,
+.number-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+}
+.advanced-comparison .option-list {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 20rem;
+    margin-inline: auto;
+}
 .advanced-expression {
+    text-align: center;
+    text-wrap: balance;
     font-variant-numeric: tabular-nums;
 }
 
 #exercise-content .advanced-expression input,
 #exercise-content .remainder-field input {
-    width: 5.5em;
+    width: min(7em, 70vw);
+    max-width: none;
 }
 
 .remainder-answer {
@@ -40,7 +71,7 @@
 /* ---------- print sheet ----------
    Handwritten five- and six-digit answers need a wider box. */
 .print-item .print-blank {
-    inline-size: 6em;
+    inline-size: 7em;
 }
 .print-item .remainder-field .print-blank {
     inline-size: 4em;

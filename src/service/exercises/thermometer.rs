@@ -15,6 +15,10 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "thermometer",
     path: "/1/thermometer",
+    preview: &[
+        ("Lees af", "Hoeveel graden is het?"),
+        ("Kleur de thermometer", "Tot 3 °C onder nul"),
+    ],
     label: "thermometer",
     icon: Icon::EX_THERMOMETER,
     level: 1,

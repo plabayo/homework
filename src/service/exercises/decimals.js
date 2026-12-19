@@ -228,11 +228,13 @@ function questionKey(question) {
 function buildDeck(cfg) {
     if (!MAX_PRECISIONS.includes(cfg.precision) || !cfg.numExercises || cfg.numExercises < 1) return [];
     // The kinds take turns, from a random one.
-    const offset = randomInt(0, QUESTION_KINDS.length - 1);
+    const kinds = cfg.kinds ?? QUESTION_KINDS;
+    if (kinds.length === 0) return [];
+    const offset = randomInt(0, kinds.length - 1);
     return uniqueDeck({
         count: cfg.numExercises,
-        plan: Array.from({ length: cfg.numExercises }, (_, i) => QUESTION_KINDS[(offset + i) % QUESTION_KINDS.length]),
-        kinds: QUESTION_KINDS,
+        plan: Array.from({ length: cfg.numExercises }, (_, i) => kinds[(offset + i) % kinds.length]),
+        kinds,
         draw(kind) {
             const question = generateQuestion(kind, cfg.precision);
             return { question, key: questionKey(question) };
@@ -350,6 +352,7 @@ const PRINT_PROMPTS = {
 };
 
 const FIELDS = [
+    { field: "practice", type: "checkboxes", key: "kinds" },
     { field: "precision", type: "radio", key: "precision" },
     { field: "num-exercises", type: "number", key: "numExercises" },
 ];
@@ -365,6 +368,7 @@ runExercise({
         return { ...cfg, precision: Number(cfg.precision) };
     },
     validateConfig(cfg) {
+        if (cfg.kinds.length === 0) return "Kies minstens één soort oefening.";
         if (!MAX_PRECISIONS.includes(cfg.precision)) return "Kies een geldige nauwkeurigheid.";
         if (!cfg.numExercises || cfg.numExercises < 1) return "Geef een geldig aantal oefeningen op.";
         return null;

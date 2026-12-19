@@ -1159,6 +1159,60 @@
         gap: 12px;
         margin-block: var(--space) 0;
     }
+    .exercise-list li {
+        position: relative;
+    }
+    .preview-toggle {
+        position: absolute;
+        inset-inline-end: 2px;
+        inset-block-start: calc(50% - 22px);
+        width: 44px;
+        height: 44px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .exercise-preview {
+        margin: auto;
+        width: min(25rem, 92vw);
+        max-height: 85dvh;
+        padding: 0 18px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--paper);
+        color: var(--fg);
+    }
+    .preview-heading,
+    .preview-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        padding-block: 10px;
+        font-weight: 600;
+    }
+    .preview-close {
+        color: var(--accent);
+        background: transparent;
+        font: inherit;
+        font-size: 0.9rem;
+        border: none;
+        min-height: 44px;
+        cursor: pointer;
+    }
+    .preview-row {
+        border-top: 1px solid var(--border);
+        font-variant-numeric: tabular-nums;
+    }
+    .preview-row small {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 0.9rem;
+    }
     .exercise-list a {
         display: flex;
         align-items: center;
@@ -1166,7 +1220,7 @@
         /* Fills its grid cell, so every card in a row is as tall as the
            tallest one, also when a line of text wraps. */
         block-size: 100%;
-        padding: 12px;
+        padding: 12px 46px 12px 12px;
         border: 1px solid var(--border);
         border-radius: var(--radius);
         text-decoration: none;
@@ -1234,6 +1288,7 @@
         max-height: 85vh;
         overflow: hidden;
     }
+    .exercise-preview::backdrop,
     dialog.mistake-picker::backdrop,
     dialog.leave-guard-dialog::backdrop {
         background: rgba(0, 0, 0, 0.45);

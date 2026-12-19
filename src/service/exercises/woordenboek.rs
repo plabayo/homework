@@ -20,6 +20,10 @@ use crate::service::layout::{PageInlines, PageMeta, page, theme_toggle_button};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "woordenboek",
     path: "/extra/dictionary",
+    preview: &[
+        ("Zoek een woord", "het huis → huizen"),
+        ("Zoek een gezegde", "met de deur in huis vallen"),
+    ],
     label: "woordenboek",
     icon: Icon::EX_WOORDENBOEK,
     level: 10,

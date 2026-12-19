@@ -49,6 +49,8 @@ fn clock_language_fields(extra: impl IntoHtml) -> impl IntoHtml {
 pub struct ExerciseInfo {
     pub id: &'static str,
     pub path: &'static str,
+    /// Short tasks and examples for the home card.
+    pub preview: &'static [(&'static str, &'static str)],
     pub label: &'static str,
     /// The exercise's pictogram: its material in miniature. Shown on the
     /// home page, as the tab icon and on printed sheets.

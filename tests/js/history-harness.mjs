@@ -96,6 +96,7 @@ export const {
     kindShares,
     kindWeight,
     lcm,
+    parseStrictInt,
     partitionForHistoryView,
     pickWeighted,
     randomInt,

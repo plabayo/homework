@@ -7,7 +7,7 @@ import { createContext, runInContext } from "node:vm";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { uniqueDeck } from "./history-harness.mjs";
+import { formatScaledNumber, parseStrictInt, uniqueDeck } from "./history-harness.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(dir, "../../src/service/exercises/advanced_mathbox.js"), "utf8");
@@ -31,7 +31,7 @@ const ctx = createContext({
     JSON,
     parseInt,
     isNaN,
-    formatScaledNumber: (units) => String(units).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"),
+    formatScaledNumber,
     pickRandom: (values) => values[Math.floor(testMath.random() * values.length)],
     // One draw per question, like the pickRandom it replaces, so scripted
     // random sequences keep lining up with the values they were written for.
@@ -39,7 +39,7 @@ const ctx = createContext({
     weightedPlan: (kinds, _weights, count) =>
         Array.from({ length: count }, () => kinds[Math.floor(testMath.random() * kinds.length)]),
     randomInt: (min, max) => min + Math.floor(testMath.random() * (max - min + 1)),
-    parseStrictInt: () => null,
+    parseStrictInt,
     loadFields: () => {},
     readFields: () => ({}),
     runExercise: () => {},
@@ -48,7 +48,7 @@ const ctx = createContext({
 
 runInContext(patched, ctx);
 
-export const { buildDeck, formatNatural } = ctx;
+export const { buildDeck, formatNatural, placeQuestion, composeQuestion, generateQuestion, isCorrect, expression } = ctx;
 
 export function withRandom(values, callback) {
     randomValues = [...values];

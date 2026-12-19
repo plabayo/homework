@@ -18,6 +18,11 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "fraction-sense",
     path: "/2/fraction-sense",
+    preview: &[
+        ("Vergelijken", "½  ?  ⅓"),
+        ("Gelijk maken", "½ = ?/8"),
+        ("Vereenvoudigen", "6/8 = ?"),
+    ],
     label: "breukenwijzer",
     icon: Icon::EX_FRACTION_SENSE,
     level: 2,

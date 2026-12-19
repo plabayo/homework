@@ -18,6 +18,11 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "mathbox",
     path: "/1/mathbox",
+    preview: &[
+        ("Splitsen", "12 = 7 + ?"),
+        ("Optellen en aftrekken", "17 − 9 = ?"),
+        ("Maal en delen", "24 ÷ 6 = ?"),
+    ],
     label: "rekendoos",
     icon: Icon::EX_MATHBOX,
     level: 1,

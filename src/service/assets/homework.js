@@ -4374,6 +4374,26 @@ async function listRecentWithPrefix(prefix, limit = 5) {
     }
 }
 
+function setupExercisePreviews() {
+    for (const button of document.querySelectorAll(".preview-toggle")) {
+        const dialog = button.nextElementSibling;
+        button.hidden = false;
+        button.addEventListener("click", () => dialog.showModal());
+        dialog.querySelector(".preview-close").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", (event) => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            if (
+                event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom
+            )
+                dialog.close();
+        });
+    }
+}
+
 async function hydrateHomeStats() {
     const slots = document.querySelectorAll("[data-stats-for]");
     if (slots.length === 0) return;
@@ -4469,5 +4489,6 @@ registerServiceWorker();
 setupLangBanner();
 setupThemeToggle();
 window.addEventListener("DOMContentLoaded", () => {
+    setupExercisePreviews();
     hydrateHomeStats();
 });

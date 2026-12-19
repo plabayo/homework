@@ -18,6 +18,11 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "percentages",
     path: "/2/percentages",
+    preview: &[
+        ("Van breuk naar procent", "¼ = ? %"),
+        ("Deel berekenen", "25 % van 80 = ?"),
+        ("Hoeveel procent?", "12 van de 60"),
+    ],
     label: "procenten",
     icon: Icon::EX_PERCENTAGES,
     level: 2,

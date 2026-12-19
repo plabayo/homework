@@ -3,7 +3,9 @@
 // Source-available; non-commercial use only.
 
 use rama::http::Request;
-use rama::http::protocols::html::{IntoHtml, a, footer, h2, li, p, section, small, span, ul};
+use rama::http::protocols::html::{
+    IntoHtml, a, button, dialog, footer, h2, li, p, section, small, span, ul,
+};
 use rama::http::service::web::response::IntoResponse;
 
 use crate::service::exercises::{EXERCISE_LEVELS, ExerciseInfo, all_exercises, level_label};
@@ -86,7 +88,7 @@ fn levels() -> impl IntoHtml {
                         class = "exercise-list",
                         items
                             .iter()
-                            .map(|e| li!(exercise_link(e)))
+                            .map(|e| li!(exercise_link(e), exercise_preview(e)))
                             .collect::<Vec<_>>(),
                     ),
                 )
@@ -97,7 +99,7 @@ fn levels() -> impl IntoHtml {
 
 fn standalone_subtitle(info: &ExerciseInfo) -> &'static str {
     match (info.is_standalone(), info.id) {
-        (true, "woordenboek") => "zoek een woord of gezegde",
+        (true, "woordenboek") => "woorden en gezegden",
         (true, "leeskaarten") => "samen lezen, met geluid",
         _ => " ",
     }
@@ -127,6 +129,33 @@ fn exercise_link(info: &ExerciseInfo) -> impl IntoHtml {
                 "data-stats-for"? = (!info.is_standalone()).then_some(info.id),
                 standalone_subtitle(info),
             ),
+        ),
+    )
+}
+
+fn exercise_preview(info: &ExerciseInfo) -> impl IntoHtml {
+    (
+        button!(
+            r#type = "button",
+            class = "preview-toggle",
+            "aria-label" = format!("Voorbeelden van {}", info.label),
+            "aria-haspopup" = "dialog",
+            hidden? = true,
+            "?",
+        ),
+        dialog!(
+            class = "exercise-preview",
+            id = format!("preview-{}", info.id),
+            "aria-label" = format!("Voorbeelden van {}", info.label),
+            span!(
+                class = "preview-heading",
+                info.label,
+                button!(r#type = "button", class = "preview-close", "Sluiten"),
+            ),
+            info.preview
+                .iter()
+                .map(|&(task, example)| span!(class = "preview-row", small!(task), span!(example),))
+                .collect::<Vec<_>>(),
         ),
     )
 }

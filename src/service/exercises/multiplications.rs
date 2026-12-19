@@ -17,6 +17,10 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "multiplications",
     path: "/1/multiplications",
+    preview: &[
+        ("Kies tafels van 1 tot 10", "7 × 8 = ?"),
+        ("Oefen ze door elkaar", "4 × 6 = ?"),
+    ],
     label: "maaltafels",
     icon: Icon::EX_MULTIPLICATIONS,
     level: 1,

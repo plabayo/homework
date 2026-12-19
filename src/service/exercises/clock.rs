@@ -17,6 +17,11 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "clock",
     path: "/2/clock",
+    preview: &[
+        ("Lees de wijzers", "kwart over drie"),
+        ("Zet de klok", "half acht"),
+        ("Ook in het Frans", "trois heures et quart"),
+    ],
     label: "analoge klok",
     icon: Icon::EX_CLOCK,
     level: 2,

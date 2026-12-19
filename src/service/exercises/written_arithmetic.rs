@@ -17,6 +17,11 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "written-arithmetic",
     path: "/3/written-arithmetic",
+    preview: &[
+        ("Onder elkaar optellen", "248 + 175"),
+        ("Aftrekken met lenen", "342 − 168"),
+        ("Ook met komma", "8,4 + 0,75"),
+    ],
     label: "cijfertrainer",
     icon: Icon::EX_WRITTEN_ARITHMETIC,
     level: 3,

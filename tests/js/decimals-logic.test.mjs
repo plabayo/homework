@@ -78,3 +78,9 @@ test("roundQuestion: rounds scaled integers without floating-point drift", () =>
     assert.equal(question.answer.precision, question.value.precision - 1);
     assert.equal(question.answer.units, Math.floor((question.value.units + 5) / 10));
 });
+
+test("a focused decimal round uses only the chosen concepts", () => {
+    const deck = buildDeck({ kinds: ["round", "compare"], precision: 2, numExercises: 10 });
+    assert.equal(deck.filter(q => q.kind === "round").length, 5);
+    assert.equal(deck.filter(q => q.kind === "compare").length, 5);
+});

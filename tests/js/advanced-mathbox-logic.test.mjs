@@ -5,7 +5,7 @@
 import assert from "node:assert";
 import { test } from "node:test";
 
-import { buildDeck, formatNatural, withRandom } from "./advanced-mathbox-harness.mjs";
+import { buildDeck, composeQuestion, expression, formatNatural, generateQuestion, isCorrect, placeQuestion, withRandom } from "./advanced-mathbox-harness.mjs";
 
 function cfg(overrides = {}) {
     return {
@@ -54,4 +54,46 @@ test("buildDeck: remainder mode can emit a non-zero remainder", () => {
 
 test("formatNatural: groups thousands without changing the digits", () => {
     assert.equal(formatNatural(100_000), "100\u202f000");
+});
+
+test("place notation distinguishes a digit, its value and regrouping", () => {
+    const digit = placeQuestion("digit", 123450, 3, -1);
+    assert.ok(expression(digit).includes("t in 123,450"));
+    assert.ok(isCorrect(digit, "4"));
+    assert.ok(!isCorrect(digit, "0,4"));
+    const value = placeQuestion("value", 123450, 3, -1);
+    assert.ok(isCorrect(value, "0,4"));
+    assert.ok(isCorrect(value, "0.400"));
+    assert.ok(!isCorrect(value, "4"));
+    assert.ok(isCorrect(placeQuestion("value", 12030, 0, 3), "2000"));
+    const sum = composeQuestion({ count: 100, power: -1 }, { count: 5, power: 0 });
+    assert.equal(expression(sum), "100t + 5E");
+    assert.ok(isCorrect(sum, "15"));
+});
+
+test("decimal arithmetic stays exact across all ranges, including division", () => {
+    for (const maximum of [100, 1000, 10000, 100000, 1000000]) {
+        for (const kind of ["som", "verschil", "vermenigvuldigen", "delen", "compose", "value"]) {
+            for (const r of [0, 0.4, 0.9999999999]) {
+                const q = withRandom(Array(8).fill(r), () =>
+                    generateQuestion(kind, cfg({ maximum, includeDecimals: true, decimalPlaces: 3 })),
+                );
+                const scale = 10 ** q.precision;
+                assert.ok(q.answer >= 0 && q.answer <= maximum * scale);
+                if (kind === "delen") assert.equal(q.a, q.answer * q.b);
+                if (kind === "som") assert.equal(q.answer, q.a + q.b);
+                if (kind === "verschil") assert.equal(q.answer, q.a - q.b);
+                if (kind === "vermenigvuldigen") assert.equal(q.answer, q.a * q.b);
+                assert.ok(isCorrect(q, String(q.answer / scale)));
+            }
+        }
+    }
+});
+
+test("comparison accepts only the matching sign", () => {
+    for (const [r, sign] of [[0, "="], [0.2, "<"], [0.8, ">"]]) {
+        const q = withRandom([r, r ? 0.9 : 0, 0.5], () => generateQuestion("compare", cfg()));
+        assert.ok(isCorrect(q, sign));
+        assert.ok(!isCorrect(q, sign === "=" ? "<" : "="));
+    }
 });

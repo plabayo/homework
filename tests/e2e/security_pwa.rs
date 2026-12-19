@@ -966,7 +966,7 @@ async fn exercise_pages_render_visible_breadcrumb() -> TestResult<()> {
         ("/2/fraction-sense", "/#niveau-2", "breukenwijzer"),
         ("/3/written-arithmetic", "/#niveau-3", "cijfertrainer"),
         ("/3/decimals", "/#niveau-3", "kommatrainer"),
-        ("/3/advanced-mathbox", "/#niveau-3", "grote rekendoos"),
+        ("/3/advanced-mathbox", "/#niveau-3", "getallenbegrip"),
         ("/extra/flashcards", "/#niveau-10", "flitskaarten"),
     ] {
         driver.goto(app.url(path)).await?;

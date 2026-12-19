@@ -19,6 +19,10 @@ use crate::service::layout::{PageInlines, PageMeta, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "flashcards",
     path: "/extra/flashcards",
+    preview: &[
+        ("Maak zelf kaartjes", "Hoofdstad van België?"),
+        ("Oefen het antwoord", "Brussel"),
+    ],
     label: "flitskaarten",
     icon: Icon::EX_FLASHCARDS,
     level: 10,

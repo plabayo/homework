@@ -24,6 +24,10 @@ use crate::service::layout::{PageInlines, PageMeta, ai_prompt, page};
 pub const INFO: ExerciseInfo = ExerciseInfo {
     id: "leeskaarten",
     path: "/extra/reading-cards",
+    preview: &[
+        ("Lees samen", "oe → boek"),
+        ("Neem je stem op", "Luister en lees na."),
+    ],
     label: "leeskaarten",
     icon: Icon::EX_LEESKAARTEN,
     level: 10,
