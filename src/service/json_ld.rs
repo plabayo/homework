@@ -9,10 +9,11 @@ use std::sync::{LazyLock, OnceLock};
 use rama::http::protocols::json_ld::JsonLd;
 use serde::Serialize;
 
+use super::{assets::CANONICAL_ORIGIN as ORIGIN, layout::SITE_DESCRIPTION, social};
 use crate::service::exercises::{ExerciseInfo, PageKind, all_exercises, level_label};
 
 const CONTEXT: &str = "https://schema.org";
-const ORIGIN: &str = "https://elementary.training";
+
 const SITE_ID: &str = "https://elementary.training/#site";
 const PUBLISHER_ID: &str = "https://elementary.training/#publisher";
 const LICENSE: &str = "https://github.com/plabayo/homework/blob/main/LICENSE";
@@ -26,7 +27,8 @@ static SITE: LazyLock<JsonLd> = LazyLock::new(|| {
                 id: SITE_ID,
                 url: "https://elementary.training/",
                 name: "Oefeningen Basisschool",
-                description: "Gratis huiswerk middel voor de basisschool. Geen account, geen tracking, volledig offline na het eerste bezoek.",
+                description: SITE_DESCRIPTION,
+                image: social::for_page("/").url(),
                 in_language: "nl-BE",
                 publisher: IdReference { id: PUBLISHER_ID },
             },
@@ -78,6 +80,7 @@ fn build_exercise_document(info: ExerciseInfo, description: &'static str) -> Jso
                 url,
                 name: info.label,
                 description,
+                image: social::for_page(info.path).url(),
                 in_language: "nl-BE",
                 is_accessible_for_free: true,
                 learning_resource_type: match info.kind {
@@ -172,6 +175,7 @@ struct WebSite {
     url: &'static str,
     name: &'static str,
     description: &'static str,
+    image: String,
     in_language: &'static str,
     publisher: IdReference<&'static str>,
 }
@@ -198,6 +202,7 @@ struct LearningResource {
     url: String,
     name: &'static str,
     description: &'static str,
+    image: String,
     in_language: &'static str,
     is_accessible_for_free: bool,
     learning_resource_type: LearningResourceType,

@@ -29,7 +29,7 @@ pub const SECURITY_TXT: &str = include_str!("assets/security.txt");
 // Canonical absolute origin used in the sitemap. Hardcoded rather than
 // derived from the request because crawlers index by this exact URL and
 // `Host` headers in development would otherwise pollute it.
-const CANONICAL_ORIGIN: &str = "https://elementary.training";
+pub(super) const CANONICAL_ORIGIN: &str = "https://elementary.training";
 
 // Inject the asset-version query string into every icon URL the manifest
 // references, in one compile-time pass. The escape dance (replace twice,
@@ -54,7 +54,7 @@ const MANIFEST_VERSIONED: &str = const_format::str_replace!(
 // this, browsers fall back to heuristic freshness; Firefox is much more
 // aggressive there than Safari and can hold on to the old HTML (with its
 // old `?v=` references) for hours, so the cache-bust never gets a chance.
-fn cache_immutable() -> CacheControl {
+pub(super) fn cache_immutable() -> CacheControl {
     CacheControl::immutable_one_year()
 }
 

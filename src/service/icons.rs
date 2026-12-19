@@ -158,7 +158,7 @@ pub fn favicon_data_uri(icon: Icon) -> String {
 }
 
 /// The `viewBox` and inner markup of one `<symbol>` in the sprite.
-fn symbol(id: &str) -> Option<(&'static str, &'static str)> {
+pub(super) fn symbol(id: &str) -> Option<(&'static str, &'static str)> {
     let open = format!(r#"<symbol id="{id}" viewBox=""#);
     let start = SPRITE.find(&open)? + open.len();
     let rest = &SPRITE[start..];

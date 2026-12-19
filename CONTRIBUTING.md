@@ -109,6 +109,7 @@ invisible exercise). Walk through this checklist:
    crate::inline_module_script!(SCRIPT, "name.js", EXERCISES_NAME_JS_HASH_B64);
 
    let meta_data = PageMeta {
+       og_path: INFO.path.into(),
        description: DESCRIPTION,
        structured_data: Some(json_ld::exercise(INFO, DESCRIPTION)),
        // ...
@@ -157,6 +158,11 @@ invisible exercise). Walk through this checklist:
    `ExerciseInfo` uses it as `icon`; it is the home-page card, the tab icon
    and the printed sheet's mark. No emoji: see
    [guidelines/design.md](./guidelines/design.md#iconography).
+
+6. **[Link previews](./guidelines/design.md#link-previews)** — the server
+   automatically gives each catalogue entry a social image. Pick a clear first
+   `preview` pair and check `/social/<id>.png` at thumbnail size. Open Graph,
+   Twitter and JSON-LD share this image.
 
 ### Testing
 

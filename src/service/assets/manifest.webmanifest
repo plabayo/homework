@@ -2,7 +2,7 @@
     "id": "/",
     "name": "Oefeningen Basisschool",
     "short_name": "Oefeningen",
-    "description": "Gratis huiswerk middel voor de basisschool.",
+    "description": "Gratis oefenen voor de basisschool met rekenen, kloklezen en taal. Ook offline en zonder account.",
     "categories": ["education", "kids"],
     "lang": "nl-BE",
     "dir": "ltr",

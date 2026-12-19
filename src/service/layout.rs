@@ -17,7 +17,7 @@ use rama::net::Protocol;
 
 use crate::service::csp::{self, InlineModuleScript, InlineSpeculationRules, InlineStyle};
 use crate::service::icons::{self, Icon};
-use crate::service::json_ld;
+use crate::service::{assets::CANONICAL_ORIGIN, json_ld, social};
 use crate::utils::info::ASSET_VERSION;
 
 /// All the optional inline-asset slots a page can fill. Bundled into one
@@ -50,11 +50,13 @@ pub struct PageMeta {
     pub structured_data: Option<&'static JsonLd>,
 }
 
+pub(super) const SITE_DESCRIPTION: &str = "Gratis oefenen voor de basisschool met rekenen, kloklezen en taal. Ook offline en zonder account.";
+
 impl Default for PageMeta {
     fn default() -> Self {
         Self {
             title: "Oefeningen Basisschool",
-            description: "Gratis huiswerk middel voor de basisschool.",
+            description: SITE_DESCRIPTION,
             og_path: Cow::Borrowed("/"),
             favicon: None,
             structured_data: None,
@@ -91,9 +93,9 @@ fn apple_pwa_metas(apple_touch_icon_url: &str) -> impl IntoHtml {
 /// `twitter:card` declaration. Grouped for the same arity reason as
 /// `apple_pwa_metas`; takes ownership of `og_url` because the html macros
 /// move per-page strings into the rendered output.
-const SOCIAL_PREVIEW_IMAGE: &str = "https://elementary.training/img/social_preview.jpeg";
-
 fn share_preview_metas(meta_data: &PageMeta, og_url: String) -> impl IntoHtml {
+    let card = social::for_page(&meta_data.og_path);
+    let image = card.url();
     (
         // Open Graph
         meta!("property" = "og:title", content = meta_data.title),
@@ -108,7 +110,11 @@ fn share_preview_metas(meta_data: &PageMeta, og_url: String) -> impl IntoHtml {
             content = "Oefeningen Basisschool"
         ),
         meta!("property" = "og:url", content = og_url),
-        meta!("property" = "og:image", content = SOCIAL_PREVIEW_IMAGE),
+        meta!("property" = "og:image", content = image.clone()),
+        meta!("property" = "og:image:type", content = "image/png"),
+        meta!("property" = "og:image:width", content = "1200"),
+        meta!("property" = "og:image:height", content = "630"),
+        meta!("property" = "og:image:alt", content = card.alt.as_str()),
         // Twitter Card
         meta!(name = "twitter:card", content = "summary_large_image"),
         meta!(name = "twitter:title", content = meta_data.title),
@@ -116,7 +122,8 @@ fn share_preview_metas(meta_data: &PageMeta, og_url: String) -> impl IntoHtml {
             name = "twitter:description",
             content = meta_data.description
         ),
-        meta!(name = "twitter:image", content = SOCIAL_PREVIEW_IMAGE),
+        meta!(name = "twitter:image", content = image),
+        meta!(name = "twitter:image:alt", content = card.alt.as_str()),
     )
 }
 
@@ -206,7 +213,7 @@ pub fn page(
         Some(icon) => icons::favicon_data_uri(icon),
         None => versioned_asset_url("/favicon.svg"),
     };
-    let og_url = format!("https://elementary.training{}", meta_data.og_path);
+    let og_url = format!("{CANONICAL_ORIGIN}{}", meta_data.og_path);
     let theme_css_url = versioned_asset_url("/theme.css");
     let manifest_url = versioned_asset_url("/manifest.webmanifest");
     let apple_touch_icon_url = versioned_asset_url("/apple-touch-icon.png");

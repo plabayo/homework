@@ -21,6 +21,7 @@ rama = { git = "https://github.com/plabayo/rama.git", branch = "main", features 
     "grpc",
     "opentelemetry",
 ] }
+resvg = { version = "0.51.0", default-features = false, features = ["text"] }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros"] }
 

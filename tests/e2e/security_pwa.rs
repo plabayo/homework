@@ -1111,3 +1111,55 @@ fn collect_types(v: serde_json::Value) -> Vec<String> {
     }
     out
 }
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and driver"]
+async fn social_images_and_metadata_match_the_sitemap() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    driver.goto(app.url("/")).await?;
+    let result = driver.execute_async(r#"
+        const done = arguments[arguments.length - 1];
+        const parse = async (path, type) => new DOMParser().parseFromString(await (await fetch(path)).text(), type);
+        async function verify() {
+            const site = "https://elementary.training";
+            const sitemap = await parse("/sitemap.xml", "application/xml");
+            const pages = sitemap.querySelectorAll("loc");
+            if (!pages.length) throw Error("Empty sitemap");
+            const images = new Set();
+            for (const loc of pages) {
+                const url = new URL(loc.textContent);
+                const page = await parse(url.pathname, "text/html");
+                const meta = key => page.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.content;
+                const image = new URL(meta("og:image"));
+                const check = (ok, field) => { if (!ok) throw Error(url.pathname + " " + field); };
+                check(url.origin === site && page.querySelector('link[rel="canonical"]').href === url.href && meta("og:url") === url.href, "canonical");
+                check(page.documentElement.lang === "nl-BE" && meta("og:locale") === "nl_BE", "language");
+                for (const [key, value] of [["title",page.title], ["description",meta("description")], ["image",image.href], ["image:alt",meta("og:image:alt")]]) {
+                    check(value && meta("og:"+key) === value && meta("twitter:"+key) === value, key);
+                }
+                check(meta("twitter:card") === "summary_large_image" && image.origin === site, "card");
+                check(meta("og:image:type") === "image/png" && meta("og:image:width") === "1200" && meta("og:image:height") === "630", "dimensions");
+                const graph = [...page.querySelectorAll('script[type="application/ld+json"]')].flatMap(el => JSON.parse(el.textContent)["@graph"]);
+                const resource = graph.find(node => node["@type"] === "LearningResource");
+                const website = graph.find(node => node["@type"] === "WebSite");
+                check(website.image.startsWith(site+"/social/home.png?"), "website");
+                if (resource) {
+                    check(resource.url === url.href && resource.image === image.href && resource.description === meta("description"), "resource");
+                    check(image.href !== website.image && !images.has(image.href), "distinct exercise image");
+                    images.add(image.href);
+                }
+                const res = await fetch(image.pathname + image.search);
+                check(res.ok && res.headers.get("content-type") === "image/png", "PNG response");
+                const bitmap = await createImageBitmap(await res.blob());
+                check(bitmap.width === 1200 && bitmap.height === 630, "PNG dimensions");
+                bitmap.close();
+            }
+        }
+        verify().then(() => done("ok"), err => done(String(err)));
+    "#, vec![]).await?;
+    assert_eq!(result.json(), "ok");
+    driver.clone().quit().await?;
+    Ok(())
+}

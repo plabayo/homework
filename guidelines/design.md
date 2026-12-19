@@ -225,6 +225,29 @@ that merge at 16px (two dots of a `÷` in a box) need to be smaller or go.
 
 ---
 
+## Link previews
+
+A shared exercise should be recognizable before the link opens. Use the
+exercise label and one short Dutch task on the white side, with the material
+a child would actually use on the squared paper. Leave the answer open when
+possible. Check the result at 320 pixels wide as well as at full size.
+
+- Adding an `ExerciseInfo` to `ALL_EXERCISES` automatically creates
+  `/social/<id>.png` from its label, pictogram and first `preview` pair.
+  Keep the first task and example short and meaningful on their own.
+  Use `INFO.path` for the canonical path and the shared JSON-LD builder.
+- A clock face, fraction strip or other diagram can explain a task better
+  than the pictogram. Add the drawing and its Dutch text alternative in
+  [artwork.rs](../src/service/social/artwork.rs). Keep the shared
+  [SVG layout](../src/service/social/card.svg), embedded fonts and blue ink.
+  Use only built-in examples. Keep deck contents, names, URL parameters and
+  other user data out of both the image and its alternative text.
+- The server renders once per card and caches the PNG. No hand-exported
+  image, extra route or service-worker entry is needed. After changing the
+  template, inspect `/social/home.png` (1200 × 630) and the GitHub export
+  `/social/github.png` (1280 × 640). Refresh the repository social preview
+  from that export when the homepage design changes.
+
 ## Status and badges
 
 - **Show the exception, not the default.** Offline, an error, a recording in

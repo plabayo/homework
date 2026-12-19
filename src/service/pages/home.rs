@@ -29,13 +29,7 @@ pub async fn home(req: Request) -> impl IntoResponse {
     let body = page_body();
 
     page(
-        PageMeta {
-            title: "Oefeningen Basisschool",
-            description: "Gratis huiswerk middel voor de basisschool.",
-            og_path: "/".into(),
-            favicon: None,
-            structured_data: None,
-        },
+        PageMeta::default(),
         PageInlines {
             speculation_rules: Some(&SPECULATION),
             ..Default::default()

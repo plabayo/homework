@@ -35,6 +35,7 @@ mod json_ld;
 mod language_banner;
 mod layout;
 mod pages;
+mod social;
 
 fn apply_common_middleware(
     service: impl Service<Request, Output = Response, Error = Infallible>,
@@ -103,7 +104,7 @@ async fn moved_leeskaarten_import() -> Redirect {
 /// `src/service/exercises/mod.rs::all_exercises()` to appear in the catalogue.
 pub async fn load_https_app_service()
 -> Result<impl Service<Request, Output = Response, Error = Infallible> + Clone, OpaqueError> {
-    let app = Router::new()
+    let mut app = Router::new()
         .with_get("/", pages::home::home)
         .with_get("/about", pages::about::about)
         .with_get("/privacy", pages::privacy::privacy)
@@ -161,6 +162,10 @@ pub async fn load_https_app_service()
         .with_get("/extra/leeskaarten", moved_leeskaarten)
         .with_get("/extra/leeskaarten/import", moved_leeskaarten_import)
         .with_not_found(pages::offline::not_found);
+
+    for card in social::cards() {
+        app = app.with_get(&card.path, move || card.response());
+    }
 
     let middlewares = (
         // `with_preload(true)` opts the domain in for HSTS preload-list

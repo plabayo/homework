@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 1200 630" preserveAspectRatio="xMidYMid slice"
+     font-family="Liberation Sans" font-weight="700" fill="#122b49">
+  <title>elementary.training — {subtitle}</title>
+  <defs>
+    <pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse">
+      <path d="M0 38V0H38" stroke="#d7e8fc" fill="none" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="white"/>
+  <path d="M775 0H1200V630H652Z" fill="#eff6ff"/>
+  <path d="M775 0H1200V630H652Z" fill="url(#grid)"/>
+  <g transform="translate(70 68) scale(.115)">{logo}</g>
+  <text x="146" y="109" font-size="34" fill="#245fcc">elementary.training</text>
+  {heading}
+  <text x="71" y="{baseline}" font-size="{subtitle_size}" font-weight="400" fill="#3d5773">{subtitle}</text>
+  {art}
+</svg>
