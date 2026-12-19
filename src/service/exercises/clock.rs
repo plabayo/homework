@@ -219,7 +219,7 @@ fn freeplay_section() -> impl rama::http::protocols::html::IntoHtml {
                 id = "freeplay-back",
                 // Not `button-reset`: that class is the exercise framework's
                 // "terug naar menu", which would step back in history again.
-                class = "btn-lift",
+                class = "default-button tertiary",
                 icons::icon(Icon::CHEVRON_LEFT),
                 " terug naar menu",
             ),

@@ -109,6 +109,7 @@ const ctx = createContext({
     },
     scrollBehavior: () => "auto",
     setLeaveGuard: () => {},
+    imageObjectURLs: new Map(),
     shuffle: (arr) => arr,
 });
 

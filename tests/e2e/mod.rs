@@ -41,5 +41,6 @@ mod review_context;
 mod screens;
 mod security_pwa;
 mod show_all_outcomes;
+mod time_sense;
 mod woordenboek;
 mod written_arithmetic;

@@ -92,6 +92,7 @@ impl Icon {
     pub const EX_ADVANCED_MATHBOX: Self = Self("ex-advanced-mathbox");
     pub const EX_MULTIPLICATIONS: Self = Self("ex-multiplications");
     pub const EX_THERMOMETER: Self = Self("ex-thermometer");
+    pub const EX_TIME_SENSE: Self = Self("ex-time-sense");
     pub const EX_CLOCK: Self = Self("ex-clock");
     pub const EX_DIGITAL_CLOCK: Self = Self("ex-digital-clock");
     pub const EX_FRACTION_SENSE: Self = Self("ex-fraction-sense");

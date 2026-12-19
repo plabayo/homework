@@ -139,6 +139,7 @@ pub(super) fn exercise(info: &ExerciseInfo) -> Card {
         .first()
         .copied()
         .unwrap_or(("Oefen mee", info.label));
+    let card_description;
     let (prompt, description, art) = match info.id {
         "clock" => (
             "Hoe laat is het?",
@@ -212,17 +213,27 @@ pub(super) fn exercise(info: &ExerciseInfo) -> Card {
         ),
         "multiplications" => ("Ken jij de tafels?", example, centered(348, 86, example)),
         "mathbox" => ("Welk getal ontbreekt?", example, centered(348, 74, example)),
-        "flashcards" => (
-            "Oefen met je eigen kaartjes.",
-            example,
-            format!(
-                r#"<g fill="white" stroke="{BLUE}" stroke-width="6">
-           <rect x="784" y="204" width="326" height="214" rx="16" transform="rotate(-10 947 311)"/>
-           <rect x="771" y="217" width="326" height="214" rx="16"/></g>{}{}"#,
-                centered(308, 44, "Hoofdstad"),
-                centered(368, 44, "van België?")
-            ),
-        ),
+        "flashcards" if let [(_, front), (_, back), ..] = info.preview => {
+            card_description = format!("Voorkant: {front} Achterkant: {back}.");
+
+            (
+                "Oefen met je eigen kaartjes.",
+                card_description.as_str(),
+                format!(
+                    r##"<g transform="rotate(-6 923 207)">
+                    <rect x="755" y="106" width="336" height="202" rx="18" fill="white" stroke="{BLUE}" stroke-width="6"/>
+                    <text x="923" y="229" font-size="66" text-anchor="middle">{}</text>
+                    </g>
+                    <g transform="rotate(5 952 430)">
+                    <rect x="784" y="329" width="336" height="202" rx="18" fill="{BLUE}"/>
+                    <text x="952" y="452" font-size="64" text-anchor="middle" fill="white">{}</text>
+                    </g>
+                    <path d="M1088 255q80 45 11 113m-2 -37 2 37 36 -6" stroke="#122b49" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"##,
+                    escape(front),
+                    escape(back)
+                ),
+            )
+        }
         "leeskaarten" => (
             "Lees de klank en het woord.",
             example,

@@ -34,8 +34,8 @@ fn page_body() -> impl IntoHtml {
             class = "page-intro",
             p!(
                 "Korte versie: er bestaat geen account, er bestaan geen cookies, ",
-                "er wordt niets aan derden doorgegeven, behalve het woord dat je in het ",
-                "woordenboek opzoekt. Alle oefendata leeft op het toestel van het kind. ",
+                "voor het woordenboek en foto’s maakt je browser rechtstreeks verbinding met Wikimedia. ",
+                "Alle oefendata blijft op het toestel van het kind. ",
                 "De server bewaart zelf niets.",
             ),
         ),
@@ -43,6 +43,15 @@ fn page_body() -> impl IntoHtml {
         section_what_stays_on_device(),
         section_what_the_server_sees(),
         section_dictionary(),
+        section!(
+            class = "about-section",
+            h2!("Foto’s van Wikimedia Commons"),
+            p!(
+                "Bij flitskaarten en tijdsbegrip haalt je browser foto’s rechtstreeks bij Wikimedia Commons op. ",
+                "Wikimedia ziet je IP-adres en de bestandsnaam of zoekterm. Je browser bewaart de foto’s ",
+                "op je toestel voor later gebruik. Onze server ontvangt en bewaart de foto’s niet."
+            ),
+        ),
         section_microphone(),
         section_changes_and_contact(),
         site_footer(),

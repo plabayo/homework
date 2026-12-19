@@ -1,0 +1,724 @@
+/* Copyright (C) 2024-2026 Plabayo
+   License: https://github.com/plabayo/homework/blob/main/LICENSE
+   Source-available; non-commercial use only. */
+
+.time-topics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 16px;
+}
+#form-setup {
+    gap: 24px;
+}
+.time-count #num-exercises {
+    width: 5rem;
+}
+.time-count,
+.time-topics label,
+.time-support label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 42px;
+}
+#exercise-feedback:empty {
+    display: none;
+}
+.time-sources {
+    text-align: end;
+    margin-block-start: 8px;
+}
+.time-sources button {
+    anchor-name: --photo-credits;
+    padding: 8px 0 8px 8px;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.time-sources button:is(:hover, :focus-visible) {
+    text-decoration: underline;
+}
+#time-credits {
+    text-align: start;
+    width: min(23rem, 100vw - 32px);
+    max-height: calc(100dvh - 32px);
+    padding: 16px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--fg);
+    box-shadow: var(--shadow-card);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+#photo-sources {
+    margin-block: 8px;
+}
+#time-credits p {
+    margin: 0;
+    color: var(--muted);
+    font-size: inherit;
+    line-height: 1.4;
+}
+@supports (position-area: top) {
+    #time-credits {
+        position-anchor: --photo-credits;
+        position-area: top span-left;
+        position-try-fallbacks: flip-block;
+        justify-self: end;
+        max-height: calc(100% - 12px);
+        inset: auto;
+        margin: 6px 0;
+    }
+}
+.time-task {
+    width: min(100%, 33rem);
+    position: relative;
+    container-type: inline-size;
+    text-align: start;
+    font-size: 1.25rem;
+    line-height: 1.45;
+}
+.time-task p,
+.time-paper p {
+    margin: 0;
+    font-size: inherit;
+    color: inherit;
+}
+.time-task .time-question,
+.time-paper .time-question {
+    font-weight: 600;
+    margin-block-start: 0.4em;
+}
+.time-task .time-question:first-child,
+.time-paper .time-question:first-child {
+    margin-block-start: 0;
+}
+.time-strip {
+    --mark: 1.1em;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-block: 1em;
+    font-size: 1em;
+    text-align: center;
+}
+.time-sky {
+    --mark: 2em;
+}
+.time-strip > div {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.45em;
+}
+.time-strip > div:not(:last-child)::before,
+.time-strip > div:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--mark) / 2);
+    right: calc(-50% + var(--mark) / 2 + 0.6em);
+    color: var(--muted);
+}
+.time-strip > div:not(:last-child)::before {
+    width: calc(100% - var(--mark) - 1.2em);
+    border-top: 1.5px solid;
+}
+.time-strip > div:not(:last-child)::after {
+    width: 0.34em;
+    height: 0.34em;
+    border-top: 1.5px solid;
+    border-right: 1.5px solid;
+    transform: translateY(-40%) rotate(45deg);
+}
+.time-mark {
+    width: var(--mark);
+    height: var(--mark);
+    display: grid;
+    place-items: center;
+}
+.time-mark .icon {
+    width: 100%;
+    height: 100%;
+    stroke-width: 1.6;
+}
+.time-mark:empty::before {
+    content: "";
+    border: 0.22em solid;
+    border-radius: 50%;
+}
+.time-gap:has(.time-word:empty) .time-mark::before {
+    width: 80%;
+    height: 80%;
+    border: 2px dashed var(--muted);
+}
+.time-word {
+    height: calc(1.45em + 1px);
+}
+.time-gap .time-word {
+    min-width: 85%;
+    border-bottom: 1px solid var(--muted);
+}
+.time-task:has(.time-help) .time-question:has(+ :is(.time-strip, .time-calendar)) {
+    padding-inline-end: 44px;
+}
+.time-calendar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin: 1em auto;
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    overflow: hidden;
+    text-align: center;
+}
+.time-calendar > div + div {
+    border-inline-start: 1px solid var(--border-soft);
+}
+.time-caption,
+.time-date {
+    display: block;
+    padding: 0.45em 0.2em;
+}
+.time-caption {
+    font-size: 0.92em;
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--accent-tint);
+}
+.time-date {
+    padding-block: 0.7em;
+    line-height: 1.4;
+    font-weight: 550;
+}
+.time-calendar .time-gap {
+    display: block;
+    width: 88%;
+    height: 1.4em;
+    margin: auto;
+    border-bottom: 1px solid var(--muted);
+}
+.time-photo {
+    height: clamp(80px, 23cqi, 120px);
+    margin-block-end: 14px;
+}
+.time-photo + #time-question {
+    text-align: center;
+}
+.time-photo img {
+    display: block;
+    margin-inline: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
+.time-lives {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.45em 0.9em;
+}
+.time-lives > div {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    grid-column: 1 / -1;
+}
+.time-dots {
+    display: flex;
+    gap: 0.2em;
+}
+.time-dots i {
+    width: 0.56em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 0.29em solid currentColor;
+}
+.time-order {
+    --card-height: 50px;
+    display: grid;
+    gap: 1em;
+    margin-block: 1em 0.25em;
+    font-size: 1.1rem;
+    text-align: center;
+}
+.time-week {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: start;
+}
+.time-table {
+    display: grid;
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+}
+.time-cell {
+    display: grid;
+    grid-template-columns: 2em minmax(0, 1fr);
+}
+.time-week .time-cell + .time-cell {
+    border-top: 1px solid var(--border-soft);
+}
+.time-index {
+    display: grid;
+    place-items: center;
+    background: var(--accent-tint);
+    font-size: 0.95em;
+    color: var(--muted);
+}
+.time-slot,
+.time-given,
+.time-home {
+    display: grid;
+    place-items: stretch;
+    height: var(--card-height);
+    padding: 3px;
+    min-width: 0;
+}
+.time-given {
+    align-content: center;
+    gap: 3px;
+    font-weight: 550;
+}
+.time-slot:empty::before {
+    content: "";
+    border: 1px dashed var(--muted);
+    border-radius: 5px;
+}
+.time-slot.over {
+    background: var(--accent-tint);
+    outline: 2px solid var(--accent);
+}
+.time-bank {
+    display: grid;
+    gap: 1px;
+    align-content: start;
+    padding-block: 1px;
+}
+.time-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-content: center;
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+    min-height: 0;
+    padding: 2px;
+    font-size: inherit;
+    text-align: center;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.time-slot .time-card {
+    border-color: var(--accent);
+}
+.time-card.moving {
+    position: relative;
+    z-index: 3;
+    pointer-events: none;
+    box-shadow: var(--shadow-card);
+    cursor: grabbing;
+}
+.time-growth .time-table {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.time-growth .time-cell {
+    grid-template-columns: minmax(0, 1fr);
+}
+.time-growth .time-cell + .time-cell {
+    border-inline-start: 1px solid var(--border-soft);
+}
+.time-growth .time-index {
+    padding-block: 5px;
+}
+.time-growth .time-bank {
+    display: flex;
+    justify-content: center;
+}
+.time-growth .time-home {
+    width: 33.333%;
+}
+.time-growth:has(.time-card-photo) {
+    --photo: clamp(52px, 16cqi, 84px);
+    --card-height: calc(var(--photo) + 2.4em);
+}
+.time-card-photo,
+.time-card-photo img {
+    display: block;
+    width: 100%;
+    height: var(--photo);
+    min-width: 0;
+    object-fit: contain;
+}
+.time-order:not(:has(.time-bank)) {
+    grid-template-columns: 1fr;
+}
+@container (max-width: 24rem) {
+    .time-order {
+        font-size: 1rem;
+        gap: 8px;
+    }
+    .time-week .time-cell {
+        grid-template-columns: 1.45em minmax(0, 1fr);
+    }
+}
+[data-short] .time-growth:has(.time-card-photo) {
+    --photo: 48px;
+}
+.time-paper-order {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin-top: var(--answer-gap);
+    border: 1px solid;
+    text-align: center;
+}
+.time-paper-order span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 15mm;
+    padding-inline-start: 4mm;
+}
+.time-paper-order small {
+    position: absolute;
+    inset: 1mm auto auto 1.5mm;
+    font-size: 10pt;
+    color: var(--muted);
+}
+.time-paper-order span + span {
+    border-left: 1px solid;
+}
+.time-paper-order:has(:nth-child(5)) {
+    grid-auto-flow: row;
+    width: 80mm;
+}
+.time-paper-order:has(:nth-child(5)) span + span {
+    border-left: none;
+    border-top: 1px solid;
+}
+.time-task .option-list {
+    max-inline-size: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    margin-block: 1em 0.6em;
+}
+.time-task .option {
+    font-size: 1.15rem;
+    min-height: 50px;
+    padding-inline: 8px;
+}
+.time-task:has(.time-help) #time-question:first-child:not(:has(.time-strip, .time-calendar)) {
+    padding-inline-end: 44px;
+}
+.time-help {
+    position: absolute;
+    top: -8px;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    cursor: help;
+}
+.time-help span {
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1;
+}
+.time-help:is(:hover, :focus-visible),
+.time-help:has(+ :popover-open) {
+    color: var(--accent);
+}
+/* The popover enters the top layer before the toggle event. Keep it
+   measurable but invisible until it has its final coordinates. */
+#time-tip:not([data-positioned]) {
+    visibility: hidden;
+}
+#time-tip {
+    --bubble: color-mix(in srgb, var(--paper) 88%, var(--accent));
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: max-content;
+    max-width: min(18rem, 100vw - 24px);
+    overflow: visible;
+    padding: 0.65rem 0.9rem;
+    background: var(--bubble);
+    color: var(--fg);
+    border: none;
+    border-radius: var(--radius);
+    box-shadow: 0 5px 18px rgb(0 0 0 / 24%);
+    font-size: 1.05rem;
+    line-height: 1.4;
+    pointer-events: auto;
+}
+#time-tip::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: var(--pointer);
+    border: 8px solid transparent;
+    border-top-color: var(--bubble);
+    transform: translateX(-50%);
+}
+#time-tip.below::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: var(--bubble);
+}
+@container (max-width: 29rem) {
+    .time-task .option-list:has(:nth-child(3)) {
+        grid-template-columns: 1fr;
+    }
+    .time-calendar,
+    .time-strip {
+        font-size: clamp(1rem, 4.65cqi, 1.2rem);
+    }
+    .time-lives {
+        font-size: 1.1rem;
+        column-gap: 0.5em;
+    }
+    .time-dots {
+        gap: 0.12em;
+    }
+    .time-dots i {
+        width: 0.45em;
+        border-width: 0.23em;
+    }
+}
+@container (max-width: 23rem) {
+    .time-calendar:has(> :nth-child(3)) {
+        grid-auto-flow: row;
+    }
+    .time-calendar:has(> :nth-child(3)) > div {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: stretch;
+        border-inline-start: none;
+    }
+    .time-calendar:has(> :nth-child(3)) > div + div {
+        border-top: 1px solid var(--border-soft);
+    }
+    .time-calendar:has(> :nth-child(3)) .time-caption {
+        border-bottom: 0;
+        border-right: 1px solid var(--border-soft);
+        font-size: inherit;
+    }
+    .time-calendar:has(> :nth-child(3)) .time-date {
+        padding-block: 0.45em;
+    }
+}
+@container (max-width: 21rem) {
+    .time-strip:not(.time-sky) {
+        grid-template-columns: 1fr;
+        gap: 0.9em;
+    }
+    .time-strip:not(.time-sky) > div {
+        grid-template-columns: var(--mark) 1fr;
+        align-items: center;
+        justify-items: start;
+        text-align: start;
+    }
+    .time-strip:not(.time-sky) > div:not(:last-child)::before {
+        top: 100%;
+        left: calc(var(--mark) / 2);
+        height: 0.75em;
+        width: 0;
+        border-left: 1.5px solid;
+    }
+    .time-strip:not(.time-sky) > div:not(:last-child)::after {
+        top: calc(100% + 0.75em);
+        left: calc(var(--mark) / 2);
+        transform: translate(-40%, -100%) rotate(135deg);
+    }
+}
+[data-short] .time-strip {
+    margin-block: 0.5em;
+}
+[data-short] .time-photo {
+    height: 62px;
+}
+[data-short] .time-task .option-list {
+    margin-block: 8px;
+}
+[data-short] .time-task .option {
+    min-height: 44px;
+    padding-block: 6px;
+}
+.print-sheet .print-items {
+    grid-template-columns: 1fr;
+    gap: 8mm;
+}
+.print-sheet .print-item {
+    padding: 0;
+    border: 0;
+}
+.time-section {
+    --answer-gap: 3mm;
+    --pair-width: 116mm;
+    width: 100%;
+    text-align: start;
+    font-size: 14pt;
+    line-height: 1.4;
+}
+/* Pagination starts a fresh list on each page. */
+.time-direction {
+    display: none;
+}
+.time-paper:first-child .time-direction {
+    display: block;
+    font-size: 15pt;
+    padding-block-end: 2mm;
+    border-bottom: 0.4mm solid currentColor;
+}
+.time-paper + .time-paper {
+    border-top: 0.3mm solid #abb5bf;
+}
+.time-row {
+    display: grid;
+    grid-template-columns: 3ch minmax(0, 1fr);
+    align-items: baseline;
+    gap: 3mm;
+    padding-block: 6mm;
+}
+.time-number {
+    text-align: end;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.time-row:has(.time-run, .time-calendar) {
+    align-items: center;
+}
+.time-pair {
+    display: grid;
+    gap: var(--answer-gap);
+}
+.time-paper .time-lives {
+    margin-top: var(--answer-gap);
+}
+.time-pair .time-line {
+    width: var(--pair-width);
+    margin: 0;
+    height: 10mm;
+}
+.time-bank-paper,
+.time-paper-options {
+    --rule: 0.3mm solid #8395a6;
+    background: #edf5fb;
+    color: #14181f;
+    border: var(--rule);
+}
+.time-bank-paper {
+    width: fit-content;
+    max-width: 100%;
+    padding: 2.5mm 5mm;
+    white-space: nowrap;
+}
+.time-bank-paper span + span::before {
+    content: "–";
+    margin-inline: 3mm;
+    color: var(--muted);
+}
+.time-bank-paper:has(:nth-child(6)) {
+    font-size: 13pt;
+    padding-inline: 3mm;
+}
+.time-bank-paper:has(:nth-child(6)) span + span::before {
+    margin-inline: 1.5mm;
+}
+.time-paper-options {
+    width: min(100%, 48mm);
+    margin-inline: auto;
+    text-align: start;
+}
+.time-paper-options span {
+    display: flex;
+    align-items: center;
+    gap: 2.5mm;
+    padding: 2.5mm 3mm;
+}
+.time-paper-options span + span {
+    border-top: var(--rule);
+}
+/* Short prompts and their choices share the same left edge. In a
+   timeline or calendar the choices stay stacked in the missing slot. */
+.time-pair .time-paper-options {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    margin: 0;
+}
+.time-pair .time-paper-options span {
+    padding-inline: 5mm;
+}
+.time-pair .time-paper-options span + span {
+    border-top: 0;
+    border-inline-start: var(--rule);
+}
+.time-pair .time-paper-options:has(> :last-child:nth-child(2)),
+.time-paper .time-calendar:has(> :last-child:nth-child(2)),
+.time-run:has(> :last-child:nth-child(3)) {
+    width: var(--pair-width);
+}
+.time-paper-options span::before {
+    content: "";
+    flex: none;
+    width: 5mm;
+    height: 5mm;
+    background: white;
+    border: 0.35mm solid currentColor;
+    border-radius: 50%;
+}
+.time-run {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: center;
+    text-align: center;
+}
+.time-run:has(> :last-child:nth-child(3)) {
+    grid-template-columns: 1fr auto 1fr;
+}
+.time-run > span {
+    font-size: 19pt;
+    color: var(--muted);
+}
+.time-paper .time-calendar {
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+}
+.time-paper .time-calendar > div {
+    display: grid;
+    grid-template-rows: auto 1fr;
+}
+.time-paper .time-caption {
+    background: none;
+    padding-block: 1mm;
+}
+.time-paper .time-date {
+    display: grid;
+    align-items: center;
+    padding-block: var(--answer-gap) 0;
+}
+.time-paper .time-calendar .time-gap {
+    height: auto;
+    border: 0;
+    font-weight: 400;
+}
+.time-line {
+    display: block;
+    height: 13mm;
+    border-bottom: 0.3mm solid currentColor;
+    margin-inline: 3mm;
+}

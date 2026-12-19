@@ -24,8 +24,8 @@ fn main() {
         .emit()
         .unwrap();
 
-    emit_inline_hashes().expect("inline-asset hash discovery failed");
-    emit_importmap_hash().expect("importmap hash computation failed");
+    let asset_hash = emit_inline_hashes().expect("inline-asset hash discovery failed");
+    emit_importmap_hash(&asset_hash).expect("importmap hash computation failed");
 }
 
 /// The importmap inlined on every page maps the `@homework` bare specifier
@@ -37,7 +37,7 @@ fn main() {
 /// build the `InlineImportmap` paired with its CSP source.
 ///
 /// Format must stay byte-identical to `layout::page`'s rendered importmap.
-fn emit_importmap_hash() -> std::io::Result<()> {
+fn emit_importmap_hash(asset_hash: &str) -> std::io::Result<()> {
     // Match `GitclBuilder::default().sha(true)` (short SHA via `git
     // rev-parse --short HEAD`). If vergen ever changes its abbreviation
     // strategy this would drift — the new e2e tests catch that as a CSP
@@ -48,6 +48,15 @@ fn emit_importmap_hash() -> std::io::Result<()> {
     let sha = std::str::from_utf8(&sha.stdout)
         .expect("git short sha is ASCII")
         .trim();
+
+    // Local previews can change many times between commits. Give each
+    // asset revision a fresh URL even with immutable browser/SW caches.
+    let sha = if std::env::var("PROFILE").as_deref() == Ok("debug") {
+        format!("{sha}-{}", &asset_hash[..12])
+    } else {
+        sha.to_owned()
+    };
+    println!("cargo:rustc-env=HOMEWORK_ASSET_VERSION={sha}");
 
     let body = format!(
         r#"{{"imports":{{"@homework":"/homework.js?v={sha}","@flashcards-data":"/flashcards-data.js?v={sha}","@flashcards-search":"/flashcards-search.js?v={sha}","@woordenboek-data":"/woordenboek-data.js?v={sha}","@leeskaarten-data":"/leeskaarten-data.js?v={sha}"}}}}"#
@@ -88,7 +97,7 @@ fn emit_importmap_hash() -> std::io::Result<()> {
 /// Windows clone whose working tree holds CRLF endings still produces
 /// the same digest the HTML5 parser computes from the served content
 /// (which is always LF inside `<script>` / `<style>`).
-fn emit_inline_hashes() -> std::io::Result<()> {
+fn emit_inline_hashes() -> std::io::Result<String> {
     let root = Path::new("src").join("service");
     let mut files = Vec::new();
     walk(&root, &mut files)?;
@@ -107,8 +116,8 @@ fn emit_inline_hashes() -> std::io::Result<()> {
 
     let out_dir = std::env::var_os("OUT_DIR").expect("OUT_DIR is always set by cargo");
     let dest = Path::new(&out_dir).join("inline_hashes.rs");
-    std::fs::write(dest, out)?;
-    Ok(())
+    std::fs::write(dest, &out)?;
+    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha256::digest(out.as_bytes())))
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {

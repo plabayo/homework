@@ -2538,6 +2538,8 @@ export function createScreenWakeLockController({
  *      feedbackHtml?: string      — trusted, already-escaped HTML shown under
  *                                   the retry hint of a wrong attempt
  *   evaluateSkip?: (q) => null | { skipRemainingFillIn?: boolean, feedback?: string }
+ *   onHistoryLoaded?: (sessions) => void      — newest first, including an empty
+ *                                               list after history is cleared
  *   annotateOutcome?: (outcome) => void       — add exercise data (structured-
  *                                               cloneable) to a recorded outcome;
  *                                               may set practiceAgain + practiceLabel.
@@ -4117,6 +4119,7 @@ async function setupHistoryView(spec) {
         // Fetch up to the retention cap so the partition + weekly aggregation
         // sees everything available; cheap (~600KB worst case).
         const sessions = await listSessions(exerciseId, SESSION_RETENTION_CAP);
+        spec?.onHistoryLoaded?.(sessions);
         const totalSessions = await countSessions(exerciseId);
         const mistakes = await recentMistakes(exerciseId, 1);
 
@@ -4493,3 +4496,120 @@ window.addEventListener("DOMContentLoaded", () => {
     setupExercisePreviews();
     hydrateHomeStats();
 });
+
+// ---------- Wikimedia Commons image cache ----------
+//
+// The Commons action API and the upload.wikimedia.org media CDN both expose
+// permissive CORS headers (Access-Control-Allow-Origin: *), so all fetches
+// below work from any origin — localhost during development and
+// https://elementary.training in production.  The `origin=*` query parameter
+// is required so the action API includes CORS response headers.
+
+export const WM_API = "https://commons.wikimedia.org/w/api.php";
+const WM_DB_NAME = "homework-wikimedia-v1";
+const WM_STORE = "blobs";
+
+// Session-level map: filename → objectURL.  Populated lazily by wmLoad().
+export const imageObjectURLs = new Map();
+
+let _wmDbHandle = null;
+async function wmDb() {
+    if (_wmDbHandle) return _wmDbHandle;
+    _wmDbHandle = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(WM_DB_NAME, 1);
+        req.onupgradeneeded = (e) => e.target.result.createObjectStore(WM_STORE);
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+    });
+    return _wmDbHandle;
+}
+
+export async function wmDbGet(filename) {
+    try {
+        const db = await wmDb();
+        return await new Promise((resolve) => {
+            const req = db.transaction(WM_STORE).objectStore(WM_STORE).get(filename);
+            req.onsuccess = () => resolve(req.result ?? null);
+            req.onerror = () => resolve(null);
+        });
+    } catch {
+        return null;
+    }
+}
+
+async function wmDbPut(filename, blob) {
+    try {
+        const db = await wmDb();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(WM_STORE, "readwrite");
+            tx.objectStore(WM_STORE).put(blob, filename);
+            tx.oncomplete = resolve;
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    } catch (_e) {}
+}
+
+// Resolve a Commons filename to a thumbnail URL via the action API.
+async function wmResolveThumb(filename, width) {
+    const params = new URLSearchParams({
+        action: "query",
+        titles: filename,
+        prop: "imageinfo",
+        iiprop: "url",
+        iiurlwidth: String(width),
+        format: "json",
+        origin: "*",
+    });
+    const resp = await fetch(`${WM_API}?${params}`, { credentials: "omit", referrerPolicy: "no-referrer" });
+    const data = await resp.json();
+    for (const page of Object.values(data.query?.pages ?? {})) {
+        const info = page.imageinfo?.[0];
+        if (info?.thumburl) return info.thumburl;
+        if (info?.url) return info.url;
+    }
+    throw new Error(`No image info for ${filename}`);
+}
+
+// Ensure a file is in imageObjectURLs; load from IDB cache or fetch if needed.
+const pendingImages = new Map();
+export async function wmLoad(filename) {
+    if (!pendingImages.has(filename)) {
+        pendingImages.set(
+            filename,
+            loadImageBlob(filename).finally(() => pendingImages.delete(filename)),
+        );
+    }
+    return pendingImages.get(filename);
+}
+
+async function loadImageBlob(filename) {
+    if (imageObjectURLs.has(filename)) return imageObjectURLs.get(filename);
+    let blob = await wmDbGet(filename);
+    if (!blob) {
+        const thumbUrl = await wmResolveThumb(filename, 400);
+        const resp = await fetch(thumbUrl, { credentials: "omit", referrerPolicy: "no-referrer" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${thumbUrl}`);
+        blob = await resp.blob();
+        await wmDbPut(filename, blob);
+    }
+    const url = URL.createObjectURL(blob);
+    imageObjectURLs.set(filename, url);
+    return url;
+}
+
+// Revoke object URLs for filenames not in `keep`. Pass an empty array to
+// drop everything (used on pagehide).
+export function wmRevokeExcept(keep) {
+    const keepSet = new Set(keep);
+    for (const [fn, url] of imageObjectURLs) {
+        if (keepSet.has(fn)) continue;
+        try {
+            URL.revokeObjectURL(url);
+        } catch {}
+        imageObjectURLs.delete(fn);
+    }
+}
+
+// On page-unload, drop *all* outstanding object URLs so the browser can
+// reclaim the underlying blob memory immediately rather than waiting for GC.
+window.addEventListener("pagehide", () => wmRevokeExcept([]));

@@ -62,6 +62,12 @@ What the Montessori idea means for screens in this app:
   answer field and the way forward. Settings, history and help live on other
   screens. If a question needs a hint, the hint belongs to the question, not
   to a sidebar.
+- **Use photos only when they help explain the task.** Prefer real, familiar
+  objects for concrete sequences. A label or line often suffices for abstract
+  relationships. For Commons photos keep file titles and credits in the
+  exercise and use `wmLoad` from `@homework` at runtime. The browser shares
+  its IndexedDB cache with flashcards. Keep photos out of the repository,
+  server and precache. Make the question usable if the photo fails to load.
 - **Control of error lies in the material.** Feedback says what is so
   ("8 − 3 is 5"), shows it in the material (the hand that should point
   elsewhere) and lets the child try again. It does not praise, scold or

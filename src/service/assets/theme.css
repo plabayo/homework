@@ -418,6 +418,16 @@
         padding-inline: 8px;
         font-weight: 600;
     }
+    .time-mode > label,
+    .time-mode #deadline-section > label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+    }
+    .time-mode #deadline-field {
+        margin-block-start: 12px;
+    }
     .field-hint {
         color: var(--muted);
         font-size: 0.9rem;
@@ -451,6 +461,16 @@
         width: 100%;
         min-width: 0;
     }
+    /* Keep a plain text label and its control centred as a pair.
+       Labels containing other elements keep their own layout. */
+    :where(label:has(> input:is([type="checkbox"], [type="radio"]):only-child)) {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    input:is([type="checkbox"], [type="radio"]) {
+        flex-shrink: 0;
+    }
     input[type="checkbox"] {
         inline-size: 1.1rem;
         block-size: 1.1rem;
@@ -475,6 +495,20 @@
         background: var(--accent);
         color: var(--accent-fg);
         border-color: var(--accent);
+    }
+    .default-button.tertiary {
+        padding: 0.5rem 0.25rem;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.875rem;
+        font-weight: 400;
+    }
+    .default-button.tertiary:hover,
+    .default-button.tertiary:focus-visible {
+        color: var(--fg);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
     button:focus-visible,
     input:focus-visible,
@@ -582,7 +616,7 @@
         margin: 0;
     }
     /* Single tight row at the top of the play / result page that holds the
-   "begin opnieuw" button and the "oefening N van M" label, so they don't
+   "terug naar menu" button and the "oefening N van M" label, so they don't
    stack and eat ~80px of vertical space on a phone. */
     .exercise-meta {
         display: flex;

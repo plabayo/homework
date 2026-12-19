@@ -22,6 +22,7 @@ pub mod mathbox;
 pub mod multiplications;
 pub mod percentages;
 pub mod thermometer;
+pub mod time_sense;
 pub mod woordenboek;
 pub mod written_arithmetic;
 
@@ -94,6 +95,7 @@ static ALL_EXERCISES: &[ExerciseInfo] = &[
     mathbox::INFO,
     multiplications::INFO,
     thermometer::INFO,
+    time_sense::INFO,
     clock::INFO,
     digital_clock::INFO,
     fraction_sense::INFO,
@@ -255,6 +257,7 @@ pub fn practice_checkbox(
 /// fieldset somewhere in their setup form.
 pub fn time_mode_fieldset() -> impl IntoHtml {
     fieldset!(
+        class = "time-mode",
         legend!("Tijdsmodus"),
         label!(
             input!(r#type = "checkbox", id = "time-mode", name = "time-mode",),
@@ -351,7 +354,7 @@ pub fn exercise_scaffold(
                 class = "exercise-meta",
                 button!(
                     r#type = "button",
-                    class = "default-button button-reset btn-lift",
+                    class = "default-button tertiary button-reset",
                     icons::icon(Icon::CHEVRON_LEFT),
                     " terug naar menu"
                 ),
@@ -414,7 +417,7 @@ pub fn exercise_scaffold(
                 class = "exercise-meta",
                 button!(
                     r#type = "button",
-                    class = "default-button button-reset btn-lift",
+                    class = "default-button tertiary button-reset",
                     icons::icon(Icon::CHEVRON_LEFT),
                     " terug naar menu"
                 ),
@@ -438,7 +441,7 @@ fn print_section(info: ExerciseInfo) -> impl IntoHtml {
             class = "exercise-meta print-toolbar",
             button!(
                 r#type = "button",
-                class = "default-button button-reset btn-lift",
+                class = "default-button tertiary button-reset",
                 icons::icon(Icon::CHEVRON_LEFT),
                 " terug naar menu"
             ),
