@@ -103,7 +103,12 @@ func nativeControlsInclude(_ labels: [String]) throws -> Bool {
     return labels.allSatisfy { label in roots.contains(where: { $0.contains(label) }) }
 }
 
-func startPractice() throws {
+func openSafari() throws {
+    // The tip's close button sits directly over a deck's delete button.
+    // On slow runners the tip may vanish between screenshot and touch.
+    // Handle first launch on a plain text page with no controls underneath.
+    try run(["xcrun", "simctl", "openurl", udid, baseURL + "/robots.txt"])
+
     // AXe reads the application frame to orient even a coordinate touch.
     // On a cold runner the screen can be visible before that read works.
     // Wait here, before locating a target that might move during startup.
@@ -112,25 +117,25 @@ func startPractice() throws {
             throw Failure("Waiting for the simulator accessibility tree.")
         }
     }
+    try retrying(10, every: 2) {
+        let visible = try labels()
+        if let tip = visible.first(where: { $0.text.contains("view bookmarks") }) {
+            try tap(x: screen.width * 0.90, y: tip.y)
+            throw Failure("Waiting for Safari's first-run tip to close.")
+        }
+        guard visible.contains(where: { $0.text.contains("sitemap") || $0.text.contains("allow") || $0.text.contains("user-agent") }) else {
+            throw Failure("Waiting for Safari to display robots.txt.")
+        }
+    }
+}
+
+func startPractice() throws {
     let deadline = Date().addingTimeInterval(5 * 60)
     var lastLabels: [String] = []
     var deckReady = false
     while Date() < deadline {
         let visible = try labels()
         lastLabels = visible.map { $0.text }
-        // Safari's first-run tip can be visible even when AXe cannot tap its
-        // Close control by label. The close button is right of the title.
-        if let tip = visible.first(where: { $0.text.contains("view bookmarks") }) {
-            do {
-                try tap(x: screen.width * 0.90, y: tip.y)
-            } catch {
-                // Recheck the screen before touching it again. The tip may
-                // have disappeared while the simulator was responding.
-                fputs("Could not dismiss Safari tip: \(error)\n", stderr)
-            }
-            Thread.sleep(forTimeInterval: 0.8)
-            continue
-        }
         // The server-rendered “flitskaarten” breadcrumb appears before the
         // deck loads. Wait for the deck or its controls before swiping, then
         // keep scrolling even when the heading has moved off screen.
@@ -180,6 +185,7 @@ func checkQuestion(_ index: Int) throws -> String {
 }
 
 do {
+    try openSafari()
     try run(["xcrun", "simctl", "openurl", udid, baseURL + "/extra/flashcards#deck=__example_french__"])
     try startPractice()
     for index in 1...2 {
