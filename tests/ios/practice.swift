@@ -93,13 +93,25 @@ struct Node: Decodable {
     }
 }
 
-func nativeControlsInclude(_ labels: [String]) throws -> Bool {
+func nativeControls() throws -> [Node] {
     let tree = try run([axe, "describe-ui", "--minimal-keys", "--udid", udid])
-    let roots = try JSONDecoder().decode([Node].self, from: tree)
+    return try JSONDecoder().decode([Node].self, from: tree)
+}
+
+func nativeControlsInclude(_ labels: [String]) throws -> Bool {
+    let roots = try nativeControls()
     return labels.allSatisfy { label in roots.contains(where: { $0.contains(label) }) }
 }
 
 func startPractice() throws {
+    // AXe reads the application frame to orient even a coordinate touch.
+    // On a cold runner the screen can be visible before that read works.
+    // Wait here, before locating a target that might move during startup.
+    try retrying(8, every: 3) {
+        guard try !nativeControls().isEmpty else {
+            throw Failure("Waiting for the simulator accessibility tree.")
+        }
+    }
     let deadline = Date().addingTimeInterval(5 * 60)
     var lastLabels: [String] = []
     var deckReady = false
@@ -109,7 +121,13 @@ func startPractice() throws {
         // Safari's first-run tip can be visible even when AXe cannot tap its
         // Close control by label. The close button is right of the title.
         if let tip = visible.first(where: { $0.text.contains("view bookmarks") }) {
-            try tap(x: screen.width * 0.90, y: tip.y)
+            do {
+                try tap(x: screen.width * 0.90, y: tip.y)
+            } catch {
+                // Recheck the screen before touching it again. The tip may
+                // have disappeared while the simulator was responding.
+                fputs("Could not dismiss Safari tip: \(error)\n", stderr)
+            }
             Thread.sleep(forTimeInterval: 0.8)
             continue
         }
