@@ -102,6 +102,7 @@ export const {
     randomInt,
     renderAllOutcomes,
     renderHistoryGroups,
+    shuffle,
     simplifyFraction,
     uniqueDeck,
     weeklyBuckets,

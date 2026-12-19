@@ -5,7 +5,7 @@
 use super::helpers::{
     click, set_checkbox, set_input_value, wait_for_css, wait_for_nonempty_text, wait_for_text,
 };
-use super::{BrowserHarness, Duration, TestApp, TestResult};
+use super::{BrowserHarness, By, Duration, TestApp, TestResult};
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "requires a browser (Chrome/Edge/Firefox) and its driver; run via `just test-e2e`"]
@@ -89,6 +89,128 @@ async fn advanced_mathbox_preview_and_decimal_comparison() -> TestResult<()> {
     "#, vec![]).await?;
     click(driver, "#button-check").await?;
     wait_for_text(driver, "#result h3", "1 / 1", timeout).await?;
+    driver.clone().quit().await?;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and driver"]
+async fn advanced_mathbox_decimal_choices_and_mixed_round() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    let timeout = Duration::from_secs(10);
+    driver.goto(app.url("/3/advanced-mathbox")).await?;
+    wait_for_css(driver, "#form-setup", timeout).await?;
+    let digit = "input[name='practice'][value='digit']";
+    click(driver, digit).await?;
+    assert!(
+        !driver
+            .find(By::Css("#place-example"))
+            .await?
+            .is_displayed()
+            .await?
+    );
+    click(driver, "#place-options summary").await?;
+    wait_for_text(driver, "#place-example", "42", timeout).await?;
+    click(driver, digit).await?;
+    click(driver, "input[name='practice'][value='verschil']").await?;
+    click(driver, "input[name='practice'][value='delen']").await?;
+    click(driver, "#include-decimals").await?;
+    let division = "input[name='decimal-kind'][value='delen']";
+    assert!(!driver.find(By::Css(division)).await?.is_selected().await?);
+    assert!(
+        driver
+            .find(By::Css("input[name='decimal-kind'][value='som']"))
+            .await?
+            .is_selected()
+            .await?
+    );
+    assert!(
+        !driver
+            .find(By::Css("input[name='decimal-kind'][value='digit']"))
+            .await?
+            .is_displayed()
+            .await?
+    );
+    click(driver, "#include-remainders").await?;
+    click(driver, division).await?;
+    assert!(
+        driver
+            .find(By::Css("input[name='decimal-position'][value='mixed']"))
+            .await?
+            .is_selected()
+            .await?
+    );
+    let second = "input[name='decimal-position'][value='second']";
+    click(driver, second).await?;
+    let slider = driver.find(By::Css("#decimal-share")).await?;
+    wait_for_text(driver, "#share-value", "50%", timeout).await?;
+    assert!(
+        driver
+            .find(By::Css("#include-remainders"))
+            .await?
+            .is_displayed()
+            .await?
+    );
+    slider.send_keys(thirtyfour::prelude::Key::End).await?;
+    wait_for_text(driver, "#share-value", "100%", timeout).await?;
+    assert!(
+        !driver
+            .find(By::Css("#include-remainders"))
+            .await?
+            .is_displayed()
+            .await?
+    );
+    click(driver, division).await?;
+    assert!(
+        driver
+            .find(By::Css("#include-remainders"))
+            .await?
+            .is_displayed()
+            .await?
+    );
+    slider.send_keys(thirtyfour::prelude::Key::Left).await?;
+    wait_for_text(driver, "#share-value", "95%", timeout).await?;
+    set_input_value(driver, "#num-exercises", "4").await?;
+    click(driver, "#form-setup button[type='submit']").await?;
+    let mut decimals = 0;
+    for index in 0..4 {
+        wait_for_text(
+            driver,
+            "#exercise-title",
+            &format!("oefening {} van 4", index + 1),
+            timeout,
+        )
+        .await?;
+        let prompt = wait_for_nonempty_text(driver, "#exercise-content p", timeout).await?;
+        let divide = prompt.contains('÷');
+        if prompt.contains(',') {
+            assert!(!divide);
+            let (left, right) = prompt.split_once('+').ok_or("expected an addition")?;
+            assert!(!left.contains(',') && right.contains(','));
+            decimals += 1;
+        }
+        driver
+            .execute(
+                r#"
+            const [a,b] = document.querySelector('#exercise-content p').textContent
+                .replace(/\s/g, "").replaceAll(",", ".").replace("=", "").split(/[+÷]/).map(Number);
+            document.querySelector('#answer').value = arguments[0] ? String(Math.floor(a/b)) : (a+b).toFixed(arguments[1] ? 1 : 0);
+            if (arguments[0]) document.querySelector('#answer-remainder').value = a%b || "";
+        "#,
+                vec![divide.into(), prompt.contains(',').into()],
+            )
+            .await?;
+        click(driver, "#button-check").await?;
+    }
+    assert_eq!(decimals, 2);
+    wait_for_text(driver, "#result h3", "4 / 4", timeout).await?;
+    driver.goto(app.url("/3/advanced-mathbox")).await?;
+    wait_for_css(driver, "#decimal-options:not([hidden])", timeout).await?;
+    assert!(driver.find(By::Css(second)).await?.is_selected().await?);
+    wait_for_text(driver, "#share-value", "95%", timeout).await?;
+    assert!(!driver.find(By::Css(division)).await?.is_selected().await?);
     driver.clone().quit().await?;
     Ok(())
 }

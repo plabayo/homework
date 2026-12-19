@@ -4,7 +4,9 @@
 
 use crate::service::icons::Icon;
 use rama::http::Request;
-use rama::http::protocols::html::{IntoHtml, div, fieldset, input, label, legend, p};
+use rama::http::protocols::html::{
+    IntoHtml, details, div, fieldset, input, label, legend, p, span, summary,
+};
 use rama::http::service::web::response::IntoResponse;
 
 use crate::service::exercises::{
@@ -98,10 +100,10 @@ fn config_fields() -> impl IntoHtml {
                     practice_checkbox("delen", "delen (÷)", Checked::No),
                 ),
             ),
-            div!(
+            details!(
                 id = "place-options",
-                class = "nested-options",
                 hidden? = true,
+                summary!("Wat betekenen de letters?"),
                 p!(
                     id = "place-example",
                     "In 42 staat bij T het cijfer 4. De waarde is 40."
@@ -115,19 +117,6 @@ fn config_fields() -> impl IntoHtml {
                     id = "fraction-places",
                     class = "field-hint",
                     "t = tienden · h = honderdsten · d = duizendsten"
-                ),
-            ),
-            div!(
-                id = "division-options",
-                class = "nested-options",
-                hidden? = true,
-                label!(
-                    input!(
-                        r#type = "checkbox",
-                        id = "include-remainders",
-                        name = "include-remainders"
-                    ),
-                    " ook delingen met rest"
                 ),
             ),
         ),
@@ -165,28 +154,106 @@ fn config_fields() -> impl IntoHtml {
             ),
             div!(
                 id = "decimal-options",
-                class = "nested-options",
                 hidden? = true,
-                p!("Tot hoeveel cijfers na de komma?"),
                 div!(
-                    class = "number-limits",
-                    label!(
+                    role = "group",
+                    "aria-labelledby" = "decimal-kinds-label",
+                    p!(
+                        id = "decimal-kinds-label",
+                        "Bij welke oefeningen wil je kommagetallen?"
+                    ),
+                    p!(
+                        class = "field-hint",
+                        "Vink aan waar je kommagetallen wilt. De andere oefeningen blijven met hele getallen."
+                    ),
+                    div!(id = "decimal-kinds", class = "number-topics"),
+                    p!(
+                        id = "decimal-hint",
+                        class = "field-hint",
+                        "aria-live" = "polite",
+                        hidden? = true
+                    ),
+                ),
+                div!(
+                    class = "decimal-share",
+                    label!(r#for = "decimal-share", "Hoe vaak kommagetallen?"),
+                    div!(
+                        class = "share-control",
                         input!(
-                            r#type = "radio",
-                            name = "decimal-places",
-                            value = "1",
-                            checked? = true
+                            r#type = "range",
+                            id = "decimal-share",
+                            name = "decimal-share",
+                            min = "5",
+                            max = "100",
+                            step = "5",
+                            value = "50"
                         ),
-                        " tienden"
+                        span!(id = "share-value", "aria-hidden" = "true", "50%"),
                     ),
-                    label!(
-                        input!(r#type = "radio", name = "decimal-places", value = "2"),
-                        " honderdsten"
+                ),
+                div!(
+                    id = "decimal-positions",
+                    role = "group",
+                    "aria-labelledby" = "position-label",
+                    hidden? = true,
+                    p!(id = "position-label", "Welk getal krijgt een komma?"),
+                    div!(
+                        class = "number-limits",
+                        [
+                            ("mixed", "gemengd"),
+                            ("first", "alleen het eerste"),
+                            ("second", "alleen het tweede"),
+                            ("both", "allebei")
+                        ]
+                        .into_iter()
+                        .map(|(value, text)| label!(
+                            input!(
+                                r#type = "radio",
+                                name = "decimal-position",
+                                value = value,
+                                checked? = (value == "mixed").then_some("")
+                            ),
+                            text
+                        ))
+                        .collect::<Vec<_>>(),
                     ),
-                    label!(
-                        input!(r#type = "radio", name = "decimal-places", value = "3"),
-                        " duizendsten"
+                ),
+                div!(
+                    role = "group",
+                    "aria-labelledby" = "precision-label",
+                    p!(id = "precision-label", "Tot hoeveel cijfers na de komma?"),
+                    div!(
+                        class = "number-limits",
+                        label!(
+                            input!(
+                                r#type = "radio",
+                                name = "decimal-places",
+                                value = "1",
+                                checked? = true
+                            ),
+                            " 1 cijfer (4,7)"
+                        ),
+                        label!(
+                            input!(r#type = "radio", name = "decimal-places", value = "2"),
+                            " 2 cijfers (4,72)"
+                        ),
+                        label!(
+                            input!(r#type = "radio", name = "decimal-places", value = "3"),
+                            " 3 cijfers (4,725)"
+                        ),
                     ),
+                ),
+            ),
+            div!(
+                id = "division-options",
+                hidden? = true,
+                label!(
+                    input!(
+                        r#type = "checkbox",
+                        id = "include-remainders",
+                        name = "include-remainders"
+                    ),
+                    " ook delingen met rest (hele getallen)"
                 ),
             ),
         ),

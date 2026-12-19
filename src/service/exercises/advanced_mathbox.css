@@ -9,6 +9,7 @@
 }
 .number-group {
     display: grid;
+    align-content: start;
 }
 .number-group p {
     font-weight: 600;
@@ -25,6 +26,61 @@
     gap: 6px;
     min-height: 40px;
 }
+#place-options summary {
+    cursor: pointer;
+    color: var(--accent);
+    padding-block: 8px;
+}
+#place-options p {
+    margin-block: 4px;
+    font-size: 0.9rem;
+}
+
+#decimal-options {
+    display: grid;
+    gap: 12px;
+    padding-inline-start: 16px;
+    border-inline-start: 2px solid var(--border);
+}
+#decimal-kinds-label,
+#position-label,
+#precision-label {
+    font-weight: 600;
+}
+#decimal-kinds {
+    margin-block-start: 6px;
+    row-gap: 0;
+}
+.decimal-share {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 12px;
+}
+.share-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 12rem;
+    max-inline-size: 20rem;
+    min-inline-size: 0;
+}
+#decimal-share {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 32px;
+    accent-color: var(--accent);
+}
+#share-value {
+    min-inline-size: 5ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+#division-options {
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 10px;
+}
+
 .advanced-comparison .option-list {
     grid-template-columns: repeat(3, 1fr);
     max-width: 20rem;
@@ -114,15 +170,9 @@
 }
 
 .number-sum,
-.number-sign,
-.number-rest {
-    display: grid;
-    align-items: baseline;
-    gap: 5mm;
-}
-
-.number-sum,
 .number-sign {
+    display: grid;
+    gap: 5mm;
     min-height: 14mm;
     align-items: center;
     padding-inline: 5mm;
@@ -144,9 +194,4 @@
 
 .number-sign > :first-child {
     text-align: end;
-}
-
-.number-rest {
-    grid-template-columns: 1fr auto 16mm;
-    align-items: end;
 }

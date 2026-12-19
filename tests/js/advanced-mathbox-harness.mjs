@@ -7,7 +7,7 @@ import { createContext, runInContext } from "node:vm";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { formatScaledNumber, parseStrictInt, uniqueDeck } from "./history-harness.mjs";
+import { formatScaledNumber, parseStrictInt, shuffle, uniqueDeck } from "./history-harness.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(dir, "../../src/service/exercises/advanced_mathbox.js"), "utf8");
@@ -18,9 +18,10 @@ const patched = src.replace(
 
 let randomValues = [];
 const testMath = Object.create(Math);
-testMath.random = () => randomValues.shift() ?? 0.5;
+testMath.random = () => randomValues.shift() ?? Math.random();
 
 const ctx = createContext({
+    shuffle,
     uniqueDeck,
     Array,
     Object,
@@ -48,7 +49,7 @@ const ctx = createContext({
 
 runInContext(patched, ctx);
 
-export const { buildDeck, formatNatural, placeQuestion, composeQuestion, generateQuestion, isCorrect, expression } = ctx;
+export const { answerText, buildDeck, formatNatural, placeQuestion, composeQuestion, generateQuestion, isCorrect, expression } = ctx;
 
 export function withRandom(values, callback) {
     randomValues = [...values];

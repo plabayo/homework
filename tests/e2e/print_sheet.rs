@@ -383,6 +383,7 @@ async fn print_sheet_getallenbegrip_leaves_room_for_handwriting() -> TestResult<
         .await?;
     }
     click(driver, "input[name='maximum'][value='1000000']").await?;
+    click(driver, "#include-remainders").await?;
     click(driver, "#include-decimals").await?;
     click(driver, "input[name='decimal-places'][value='3']").await?;
     set_input_value(driver, "#num-exercises", "50").await?;
@@ -394,6 +395,19 @@ async fn print_sheet_getallenbegrip_leaves_room_for_handwriting() -> TestResult<
     assert_eq!(count(driver, ".number-group-sheet").await?, 8);
     assert_eq!(count(driver, ".number-paper .print-write-line").await?, 50);
     assert!(count(driver, ".number-sign").await? > 0);
+    let headings = driver.execute(r#"
+        return [...document.querySelectorAll(".number-direction")].every(heading =>
+            !heading.textContent.includes("Bijvoorbeeld") && heading.querySelector("strong").textContent.length > 0);
+    "#, vec![]).await?;
+    assert_eq!(headings.json(), true);
+    let divisions = driver.execute(r#"
+        const rows = [...document.querySelectorAll(".number-paper")].filter(row => row.querySelector(".number-sum")?.textContent.includes("÷"));
+        return rows.length > 0 && rows.every(row =>
+            row.querySelector(".number-direction").textContent.includes("Is er een rest?") &&
+            !row.querySelector(".number-sum").textContent.includes("rest") &&
+            row.querySelectorAll(".print-write-line").length === 1);
+    "#, vec![]).await?;
+    assert_eq!(divisions.json(), true);
     let fits = driver.execute(r#"
         return [...document.querySelectorAll(".number-paper")].every(row => {
             const line = row.querySelector(".print-write-line");
@@ -424,6 +438,10 @@ async fn print_sheet_getallenbegrip_leaves_room_for_handwriting() -> TestResult<
     }
     click(driver, "#button-print").await?;
     wait_for_css_count(driver, ".number-paper", 50, TIMEOUT).await?;
+    let decimals = driver.execute(r#"
+        return [...document.querySelectorAll(".number-sum")].filter(row => row.textContent.includes(",")).length;
+    "#, vec![]).await?;
+    assert_eq!(decimals.json(), 25);
     let continued = driver.execute(r#"
         const pages = [...document.querySelectorAll(".print-page")];
         return pages.length > 1 && pages.every(page => {
