@@ -142,6 +142,12 @@ const FEEDBACK = {
     delen: "maak de deling",
 };
 
+function comparisonRight(q) {
+    return formatScaledNumber(q.b, q.precision)
+        .replace(/(,\d*?)0+$/, "$1")
+        .replace(/,$/, "");
+}
+
 function expression(q) {
     if (q.kind === "compose") {
         const term = ({ count, power }) => count + PLACES[power + 3];
@@ -150,12 +156,7 @@ function expression(q) {
     const a = formatScaledNumber(q.a, q.precision);
     if (q.kind === "digit") return `Welk cijfer staat bij ${PLACES[q.power + 3]} in ${a}?`;
     if (q.kind === "value") return `Wat is de waarde van ${PLACES[q.power + 3]} in ${a}?`;
-    if (q.kind === "compare") {
-        const b = formatScaledNumber(q.b, q.precision)
-            .replace(/(,\d*?)0+$/, "$1")
-            .replace(/,$/, "");
-        return `${a} ? ${b}`;
-    }
+    if (q.kind === "compare") return `${a} ? ${comparisonRight(q)}`;
     const b =
         q.kind === "delen" || q.kind === "vermenigvuldigen" ? formatNatural(q.b) : formatScaledNumber(q.b, q.precision);
     return `${a} ${SYMBOLS[q.kind]} ${b}`;
@@ -243,6 +244,30 @@ function isCorrect(q, given) {
     return Number(whole) * 1000 + Number(fraction.padEnd(3, "0")) === q.answer * 10 ** (3 - q.precision);
 }
 
+const PRINT_TASKS = {
+    digit: ["Schrijf het gevraagde cijfer.", "Bijvoorbeeld: T in 43 → 4"],
+    value: ["Schrijf de waarde van het cijfer.", "Bijvoorbeeld: T in 43 → 40"],
+    compose: ["Schrijf als één getal.", "Bijvoorbeeld: 4T + 3E = 43"],
+    compare: ["Vul &lt;, = of &gt; in tussen de getallen."],
+    som: ["Tel op."],
+    verschil: ["Trek af."],
+    vermenigvuldigen: ["Vermenigvuldig."],
+    delen: ["Deel."],
+};
+
+function paperRow(q) {
+    const line = '<span class="print-write-line"></span>';
+    if (q.kind === "compare") {
+        return `<div class="number-sign"><span>${formatScaledNumber(q.a, q.precision)}</span>${line}<span>${comparisonRight(q)}</span></div>`;
+    }
+    const task =
+        q.kind === "digit" || q.kind === "value"
+            ? `${PLACES[q.power + 3]} in ${formatScaledNumber(q.a, q.precision)}`
+            : promptText(q);
+    const answer = q.remainder > 0 ? `<span class="number-rest">${line} rest ${line}</span>` : line;
+    return `<div class="number-sum"><span>${task}</span>${answer}</div>`;
+}
+
 const FIELDS = [
     { field: "include-decimals", type: "checkbox", key: "includeDecimals" },
     { field: "decimal-places", type: "radio", key: "decimalPlaces" },
@@ -300,8 +325,24 @@ runExercise({
         if (remainder) return () => ({ quotient: answer.value, remainder: remainder.value });
         return () => answer.value;
     },
-    renderPrint(q, root) {
-        root.innerHTML = renderPlay(q);
+    printLegend() {
+        return `<p class="number-instructions">Schrijf je tussenstappen op je kladblad en hier alleen je antwoorden. Geef beide bladen aan je mentor.</p>`;
+    },
+    prepareDeck(deck, mode) {
+        if (mode !== "print") return deck;
+        // Keep each task together on paper. The shared paginator can split
+        // a long group at a row and repeat the instruction on the next page.
+        return Object.keys(PRINT_TASKS)
+            .map((kind) => deck.filter((q) => q.kind === kind))
+            .filter((group) => group.length > 0);
+    },
+    renderPrint(group, root) {
+        const [title, example] = PRINT_TASKS[group[0].kind];
+        const heading = `<div class="number-direction"><strong>${title}</strong>${example ? `<span>${example}</span>` : ""}</div>`;
+        root.innerHTML = `<div class="number-group-sheet" data-print-split>${group
+            .map((q) => `<div class="number-paper">${heading}${paperRow(q)}</div>`)
+            .join("")}</div>`;
+        return { count: group.length };
     },
     isCorrect,
     describe(q) {

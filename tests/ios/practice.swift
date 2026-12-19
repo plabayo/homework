@@ -102,6 +102,7 @@ func nativeControlsInclude(_ labels: [String]) throws -> Bool {
 func startPractice() throws {
     let deadline = Date().addingTimeInterval(5 * 60)
     var lastLabels: [String] = []
+    var deckReady = false
     while Date() < deadline {
         let visible = try labels()
         lastLabels = visible.map { $0.text }
@@ -112,8 +113,13 @@ func startPractice() throws {
             Thread.sleep(forTimeInterval: 0.8)
             continue
         }
-        // On a cold simulator openurl returns before Safari has drawn the page.
-        guard lastLabels.contains(where: { $0.contains("kaart") || $0.contains("oefen") || $0.contains("woordjes") }) else {
+        // The server-rendered “flitskaarten” breadcrumb appears before the
+        // deck loads. Wait for the deck or its controls before swiping, then
+        // keep scrolling even when the heading has moved off screen.
+        if lastLabels.contains(where: { $0.contains("woordjes") || $0.contains("oefen") }) {
+            deckReady = true
+        }
+        guard deckReady else {
             Thread.sleep(forTimeInterval: 1)
             continue
         }
@@ -121,7 +127,9 @@ func startPractice() throws {
             try tap(start)
             return
         }
-        try run([axe, "swipe", "--udid", udid, "--start-x", "170", "--start-y", "570", "--end-x", "170", "--end-y", "305", "--duration", "0.4"])
+        try retrying(3, every: 1) {
+            try run([axe, "swipe", "--udid", udid, "--start-x", "170", "--start-y", "570", "--end-x", "170", "--end-y", "305", "--duration", "0.4"])
+        }
         Thread.sleep(forTimeInterval: 0.8)
     }
     throw Failure("Could not start practice in Safari. Found \(lastLabels). Screenshot: \(screenshot.path)")

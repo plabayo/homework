@@ -2549,12 +2549,13 @@ export function createScreenWakeLockController({
  *   isCorrect: (q, given) => boolean
  *   describe?: (q) => string                  — short label for history
  *   onBeforeReset?: () => void               — called before returning to setup (e.g. to clean up exercise-specific state)
- *   renderPrint?: (q, root, { index, deck, mode }) => void | false | { prompt?, lang? }
+ *   renderPrint?: (q, root, { index, deck, mode }) => void | false | { prompt?, lang?, count? }
  *      Fill `root` with a paper version of the question; enables the
  *      "afdrukken" button. Answer inputs and option buttons may be left
  *      in: the framework turns them into boxes to write in and options to
  *      circle. `prompt` is a short instruction above the item. Return false
  *      to leave a question out (e.g. one already printed as part of a group).
+ *      For a group, count gives the number of answers towards the score.
  *      Items never break across pages; a list marked `data-print-split` that
  *      makes its item taller than a page continues in items of its own.
  *      The sheet has no answer key: the grown-up corrects it.
@@ -3779,7 +3780,7 @@ export function runExercise(spec) {
                 return;
             }
             // No item numbers: next to sums they read as one more number.
-            number++;
+            number += printed?.count ?? 1;
             if (printed?.prompt) {
                 const prompt = document.createElement("p");
                 prompt.className = "print-prompt";

@@ -358,3 +358,80 @@ async fn print_sheet_continues_a_long_list_on_the_next_pages() -> TestResult<()>
     driver.clone().quit().await?;
     Ok(())
 }
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and driver"]
+async fn print_sheet_getallenbegrip_leaves_room_for_handwriting() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    driver.goto(app.url("/3/advanced-mathbox")).await?;
+    wait_for_css(driver, "#button-print:not([hidden])", TIMEOUT).await?;
+    for kind in [
+        "digit",
+        "value",
+        "compose",
+        "compare",
+        "delen",
+        "vermenigvuldigen",
+    ] {
+        set_checkbox(
+            driver,
+            &format!("input[name='practice'][value='{kind}']"),
+            true,
+        )
+        .await?;
+    }
+    click(driver, "input[name='maximum'][value='1000000']").await?;
+    click(driver, "#include-decimals").await?;
+    click(driver, "input[name='decimal-places'][value='3']").await?;
+    set_input_value(driver, "#num-exercises", "50").await?;
+    click(driver, "#button-print").await?;
+    wait_for_css_count(driver, ".number-paper", 50, TIMEOUT).await?;
+    wait_for_text(driver, ".number-instructions", "kladblad", TIMEOUT).await?;
+    assert_eq!(count(driver, ".number-instructions").await?, 1);
+    wait_for_text(driver, ".print-total", "50", TIMEOUT).await?;
+    assert_eq!(count(driver, ".number-group-sheet").await?, 8);
+    assert_eq!(count(driver, ".number-paper .print-write-line").await?, 50);
+    assert!(count(driver, ".number-sign").await? > 0);
+    let fits = driver.execute(r#"
+        return [...document.querySelectorAll(".number-paper")].every(row => {
+            const line = row.querySelector(".print-write-line");
+            const bottom = row.closest(".print-page-body").getBoundingClientRect().bottom;
+            return row.offsetHeight >= 50 && line.offsetHeight >= 35 && line.offsetWidth >= (row.querySelector(".number-sign") ? 50 : 300)
+                && row.scrollWidth <= row.clientWidth + 1 && row.getBoundingClientRect().bottom <= bottom + 1;
+        });
+    "#, vec![]).await?;
+    assert_eq!(fits.json(), true);
+    // A long section needs its instruction again after each page break.
+    driver.back().await?;
+    wait_for_css(driver, "#page-setup:not([hidden])", TIMEOUT).await?;
+    for kind in [
+        "digit",
+        "value",
+        "compose",
+        "compare",
+        "delen",
+        "vermenigvuldigen",
+        "verschil",
+    ] {
+        set_checkbox(
+            driver,
+            &format!("input[name='practice'][value='{kind}']"),
+            false,
+        )
+        .await?;
+    }
+    click(driver, "#button-print").await?;
+    wait_for_css_count(driver, ".number-paper", 50, TIMEOUT).await?;
+    let continued = driver.execute(r#"
+        const pages = [...document.querySelectorAll(".print-page")];
+        return pages.length > 1 && pages.every(page => {
+            const titles = [...page.querySelectorAll(".number-direction")].filter(el => el.offsetHeight > 0);
+            return titles.length === 1 && titles[0].textContent === "Tel op.";
+        });
+    "#, vec![]).await?;
+    assert_eq!(continued.json(), true);
+    driver.clone().quit().await?;
+    Ok(())
+}

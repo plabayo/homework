@@ -69,10 +69,84 @@
 }
 
 /* ---------- print sheet ----------
-   Handwritten five- and six-digit answers need a wider box. */
-.print-item .print-blank {
-    inline-size: 7em;
+   One task per section and one question per line. */
+.number-instructions {
+    margin: 2mm 0 0;
+    text-wrap: balance;
+    font-size: 11pt;
+    line-height: 1.4;
 }
-.print-item .remainder-field .print-blank {
-    inline-size: 4em;
+
+.print-sheet .print-items {
+    grid-template-columns: 1fr;
+    gap: 7mm;
+}
+
+.print-sheet .print-item {
+    padding: 0;
+    border: 0;
+}
+
+.number-group-sheet {
+    width: 100%;
+    text-align: start;
+    font-size: 14pt;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A split list starts with a new first child on each sheet. */
+.number-direction {
+    display: none;
+}
+
+.number-paper:first-child .number-direction {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4mm;
+    border-bottom: 0.4mm solid currentColor;
+    padding-bottom: 2mm;
+    margin-bottom: 1mm;
+}
+
+.number-direction span {
+    font-size: 11pt;
+}
+
+.number-sum,
+.number-sign,
+.number-rest {
+    display: grid;
+    align-items: baseline;
+    gap: 5mm;
+}
+
+.number-sum,
+.number-sign {
+    min-height: 14mm;
+    align-items: center;
+    padding-inline: 5mm;
+}
+
+.number-sum {
+    grid-template-columns: 1fr 82mm;
+}
+
+.number-paper .print-write-line {
+    block-size: 10mm;
+    border-block-end: 0.3mm solid var(--muted);
+}
+
+.number-sign {
+    grid-template-columns: 1fr 18mm 1fr;
+    column-gap: 9mm;
+}
+
+.number-sign > :first-child {
+    text-align: end;
+}
+
+.number-rest {
+    grid-template-columns: 1fr auto 16mm;
+    align-items: end;
 }
