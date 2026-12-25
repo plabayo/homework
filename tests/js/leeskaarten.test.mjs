@@ -7,6 +7,7 @@ import { test } from "node:test";
 import {
     archiveToDeck,
     blankDeck,
+    buildPrintCards,
     buildRound,
     capitalize,
     cardsByGroup,
@@ -316,6 +317,15 @@ test("a round shows each chosen card once, in its chosen forms", () => {
     const shuffledRound = buildRound(deck, { shuffle: true }, seq(0, 0, 0, 0));
     assert.equal(shuffledRound.length, 4);
     assert.notDeepEqual(shuffledRound.map((i) => i.cardId), ["muis", "kat", "stoel", "los"]);
+});
+
+test("printing uses the first form by default and can separate every available form", () => {
+    const deck = wordDeck();
+    const settings = { forms: ["w", "l"], skip: ["stoel"] };
+    assert.deepEqual(buildPrintCards(deck), [["muis"], ["kat"], ["stoel"], ["maan"]]);
+    assert.deepEqual(buildPrintCards(deck, settings), [["muis", "de muis"], ["kat"], ["maan", "de maan"]]);
+    assert.deepEqual(buildPrintCards(deck, { ...settings, together: false }), [["muis"], ["de muis"], ["kat"], ["maan"], ["de maan"]]);
+    assert.deepEqual(buildPrintCards(deck, { forms: ["l"] }), [["de muis"], ["de stoel"], ["de maan"]]);
 });
 
 test("the voice span skips silence before and after, with room to spare", () => {

@@ -436,6 +436,20 @@ async fn time_sense_order_cards_can_be_corrected_before_submitting() -> TestResu
     set_input_value(driver, "#num-exercises", "1").await?;
     click(driver, "#form-setup button[type=submit]").await?;
     wait_for_css(driver, ".time-bank .time-card", TIMEOUT).await?;
+    wait_for_text(
+        driver,
+        ".time-cell:first-child .time-index",
+        "eerste",
+        TIMEOUT,
+    )
+    .await?;
+    wait_for_text(
+        driver,
+        ".time-cell:nth-child(2) .time-index",
+        "tweede",
+        TIMEOUT,
+    )
+    .await?;
     let check = driver.find(By::Css("#button-check")).await?;
     assert!(!check.is_enabled().await?);
     let cards = driver.find_all(By::Css(".time-bank .time-card")).await?;

@@ -23,13 +23,13 @@ rama = { git = "https://github.com/plabayo/rama.git", branch = "main", features 
 ] }
 resvg = { version = "0.51.0", default-features = false, features = ["text"] }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1.54", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros"] }
 
 [target.'cfg(unix)'.dependencies]
 jemallocator = "0.5"
 
 [target.'cfg(windows)'.dependencies]
-mimalloc = "0.1"
+mimalloc = "3.7"
 
 [build-dependencies]
 base64 = "0.23"

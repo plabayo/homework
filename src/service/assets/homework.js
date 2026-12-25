@@ -4342,7 +4342,7 @@ function relativeDate(ts) {
     if (days === 1) return "gisteren";
     if (days < 7) return `${days} dagen geleden`;
     if (days < 30) return `${Math.floor(days / 7)} weken geleden`;
-    return formatDate(ts).split(" ")[0];
+    return new Date(ts).toLocaleDateString("nl-BE", { year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
 // Scan all sessions newest-first and return those whose exerciseId starts with `prefix`.

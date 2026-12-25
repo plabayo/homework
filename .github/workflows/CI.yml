@@ -4,7 +4,7 @@ env:
   CARGO_TERM_COLOR: always
   RUST_TOOLCHAIN: stable
   NODE_VERSION: "26"
-  LIGHTHOUSE_VERSION: "13.9.0"
+  LIGHTHOUSE_VERSION: "13.9.1"
 
 on:
   push:
@@ -127,7 +127,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2
         with:
-          version: "2.6.11"
+          version: "2.6.12"
       - name: Biome CI
         run: biome ci --error-on-warnings src/service
 

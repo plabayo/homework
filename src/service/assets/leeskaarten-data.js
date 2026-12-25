@@ -331,6 +331,15 @@ export function buildRound(deck, practice, random = Math.random) {
     return p.shuffle ? shuffled(items, random) : items;
 }
 
+// Paper keeps deck order. Separate forms get one card each, never a random draw.
+export function buildPrintCards(deck, settings = {}) {
+    const cards = buildRound(deck, { ...settings, together: true, shuffle: false });
+    return cards.flatMap(({ texts }) => {
+        const forms = texts.map((t) => t.text);
+        return settings.together === false ? forms.map((form) => [form]) : [forms];
+    });
+}
+
 // Which letters the cards show: "schrijf" (the handwriting font) unless the
 // parent chose "druk", and always "druk" when the handwriting font could not
 // load. While it is still loading, the choice stands; the browser shows the

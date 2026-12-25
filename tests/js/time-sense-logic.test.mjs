@@ -50,6 +50,14 @@ test("every time question can be drawn and has one answer even with fewer choice
     }
 });
 
+test("beginning readers see the birthday numbers written out", () => {
+    const questions = TOPICS.length();
+    const birthday = questions.find(q => q.context.includes("verjaardag"));
+    assert.match(birthday.context, /eerste.*tweede/);
+    assert.equal(birthday.answer, "een jaar");
+    for (const q of questions) assert.doesNotMatch(q.context, /\d+(?:e|de|ste)\b/);
+});
+
 test("week and year boundaries wrap in both directions", () => {
     for (const q of TOPICS.near().concat(TOPICS.far())) {
         const weekdays=["maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag","zondag"];

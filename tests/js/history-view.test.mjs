@@ -16,7 +16,11 @@
 import { test } from "node:test";
 import assert from "node:assert";
 
-import { isoWeekStart, partitionForHistoryView, renderAllOutcomes, weeklyBuckets } from "./history-harness.mjs";
+import { isoWeekStart, partitionForHistoryView, relativeDate, renderAllOutcomes, weeklyBuckets } from "./history-harness.mjs";
+
+test("older home card dates have no trailing time separator", () => {
+    assert.equal(relativeDate(new Date(2020, 5, 22, 10, 47).getTime()), "22/06/2020");
+});
 
 // --- helpers ---------------------------------------------------------------
 

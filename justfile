@@ -6,8 +6,8 @@ export RUST_LOG := "info,homework=debug,rama_http=debug,rama_http_core=info"
 
 # Keep these in sync with CI and the schema in biome.json.
 node_major := "26"
-biome_version := "2.6.11"
-lighthouse_version := "13.9.0"
+biome_version := "2.6.12"
+lighthouse_version := "13.9.1"
 
 fmt *ARGS:
 	cargo fmt --all {{ARGS}}

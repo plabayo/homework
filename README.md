@@ -141,7 +141,14 @@ Flemish school handwriting model (SIL OFL 1.1), self-hosted under a path
 that carries its version, cached for good and precached for offline use.
 *Drukletters* switches to the device's own print letters, a choice the
 device remembers. If the handwriting font cannot load, the cards show
-drukletters and *schrijfletters* is shown as unavailable. In the editor each form is a named column, and a card is dragged by
+drukletters and *schrijfletters* is shown as unavailable.
+
+*Kaarten afdrukken* starts with all cards and the first form selected.
+Pick groups or single cards and choose the lettering. Print multiple forms
+together on one card or each on a separate card. Each A4 sheet has room
+for 24, 15 or 8 cards with cut lines. Practice settings stay as they were.
+
+In the editor each form is a named column, and a card is dragged by
 its grip (or moved with the arrow keys) to another place or group. *Meerdere
 kaarten kiezen* ticks several cards to move or delete them in one go, and
 *Zonder groep* can be given a name to become a group. A parent can record a

@@ -873,3 +873,90 @@ async fn leeskaarten_falls_back_to_drukletters_when_the_font_cannot_load() -> Te
     driver.clone().quit().await?;
     Ok(())
 }
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a browser and its driver; run via `just test-e2e`"]
+async fn leeskaarten_prints_cut_out_cards_without_changing_practice() -> TestResult<()> {
+    let app = TestApp::spawn()?;
+    let browser = BrowserHarness::spawn().await?;
+    let driver = &browser.driver;
+    open(driver, &app).await?;
+    click(driver, "[data-group='lange-klanken']").await?;
+    wait_for_text(driver, ".lk-start", "44 kaarten", TIMEOUT).await?;
+    click(driver, "input[name=use][value=print]").await?;
+    let print = "#lk-setup button[type=submit]";
+    wait_for_text(driver, print, "48 kaarten af op 2 bladen", TIMEOUT).await?;
+    wait_for_css(driver, "[data-form=klein]:checked", TIMEOUT).await?;
+    wait_for_css(driver, "[data-form=hoofdletter]:not(:checked)", TIMEOUT).await?;
+    click(driver, "[data-form=hoofdletter]").await?;
+    wait_for_css(driver, "input[name=together][value=yes]:checked", TIMEOUT).await?;
+    check_a11y(driver).await?;
+    js(
+        driver,
+        "window.print = () => document.body.dataset.printed = 'yes'",
+    )
+    .await?;
+    click(driver, print).await?;
+    wait_for_css(driver, "body[data-printed] .lk-sheets", TIMEOUT).await?;
+    let counts = js(
+        driver,
+        "return [...document.querySelectorAll('.lk-sheets .print-page')].map(page => page.childElementCount)",
+    )
+    .await?;
+    assert_eq!(counts, serde_json::json!([24, 24]));
+    assert_eq!(
+        js(
+            driver,
+            "return [...document.querySelectorAll('.lk-cut:first-child > div > span')].slice(0, 2).map(s => s.textContent).join(' ')"
+        )
+        .await?,
+        "a A"
+    );
+    let fits = js(
+        driver,
+        "return [...document.querySelectorAll('.lk-cut > div')].every(face => {
+            const [small, capital] = [...face.children].map(el => el.getBoundingClientRect());
+            return small.top === capital.top && small.right < capital.left
+                && face.scrollHeight <= face.clientHeight && face.scrollWidth <= face.clientWidth;
+        })",
+    )
+    .await?;
+    assert_eq!(fits, true);
+    js(
+        driver,
+        "window.dispatchEvent(new Event('afterprint')); delete document.body.dataset.printed",
+    )
+    .await?;
+    click(driver, "[data-group='korte-klanken']").await?;
+    click(driver, "[data-toggle-group='lange-klanken']").await?;
+    click(driver, "[data-card='lange-klanken-aa']").await?;
+    click(driver, "input[name=together][value=no]").await?;
+    click(driver, "input[name=letters][value=druk]").await?;
+    click(driver, "input[name=layout][value='2']").await?;
+    wait_for_text(driver, print, "84 kaarten af op 11 bladen", TIMEOUT).await?;
+    click(driver, print).await?;
+    wait_for_css(
+        driver,
+        "body[data-printed] .lk-sheets[data-letters=druk]",
+        TIMEOUT,
+    )
+    .await?;
+    let first_pair = js(
+        driver,
+        "return [...document.querySelectorAll('.lk-cut')].slice(0, 2).map(card => card.textContent)",
+    ).await?;
+    assert_eq!(first_pair, serde_json::json!(["ee", "Ee"]));
+    let last_page = js(
+        driver,
+        "return document.querySelector('.lk-sheets .print-page:last-child').childElementCount",
+    )
+    .await?;
+    assert_eq!(last_page, 4);
+    js(driver, "window.dispatchEvent(new Event('afterprint'))").await?;
+    assert!(driver.find_all(By::Css(".lk-sheets")).await?.is_empty());
+    click(driver, "input[name=use][value=practice]").await?;
+    wait_for_text(driver, ".lk-start", "44 kaarten", TIMEOUT).await?;
+    assert_eq!(js(driver, LETTERS_SHOWN).await?, "schrijf");
+    driver.clone().quit().await?;
+    Ok(())
+}

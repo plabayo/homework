@@ -13,6 +13,7 @@ import {
 import {
     archiveToDeck,
     blankDeck,
+    buildPrintCards,
     buildRound,
     cardsByGroup,
     DeckError,
@@ -68,6 +69,7 @@ const root = $("leeskaarten");
 // "import" on /extra/reading-cards/import, which shares this script.
 const VIEW = root.dataset.view ?? "";
 let lettersPreference = "schrijf";
+let printSettings = null;
 let fontState = "loading"; // loading | ready | failed
 try {
     if (localStorage.getItem(LETTERS_KEY) === "druk") lettersPreference = "druk";
@@ -75,8 +77,12 @@ try {
     // No storage: the default stands.
 }
 
+function currentLetters() {
+    return shownLetters(printSettings?.letters ?? lettersPreference, fontState);
+}
+
 function applyLetters() {
-    root.dataset.letters = shownLetters(lettersPreference, fontState);
+    root.dataset.letters = currentLetters();
     $("lk-letters")?.replaceWith(lettersField());
 }
 
@@ -106,14 +112,14 @@ function loadHandwriting() {
 
 function lettersField() {
     const failed = fontState === "failed";
-    const schrijf = radioInput("letters", "schrijf", shownLetters(lettersPreference, fontState) === "schrijf");
+    const schrijf = radioInput("letters", "schrijf", currentLetters() === "schrijf");
     schrijf.disabled = failed;
     return h(
         "fieldset",
         { id: "lk-letters", class: "lk-letters" },
         h("legend", { text: "Letters" }),
         h("label", { class: "lk-check" }, schrijf, h("span", { class: "lk-letters-schrijf", text: "schrijfletters" })),
-        radio("letters", "druk", shownLetters(lettersPreference, fontState) === "druk", "drukletters"),
+        radio("letters", "druk", currentLetters() === "druk", "drukletters"),
         failed
             ? h("p", {
                   class: "lk-hint",
@@ -125,14 +131,18 @@ function lettersField() {
 }
 
 function chooseLetters(value) {
-    lettersPreference = value === "druk" ? "druk" : "schrijf";
-    try {
-        localStorage.setItem(LETTERS_KEY, lettersPreference);
-    } catch {
-        // Kept for this visit only.
+    if (printSettings) {
+        printSettings.letters = value;
+    } else {
+        lettersPreference = value === "druk" ? "druk" : "schrijf";
+        try {
+            localStorage.setItem(LETTERS_KEY, lettersPreference);
+        } catch {
+            // Kept for this visit only.
+        }
     }
     applyLetters();
-    $("lk-letters")?.querySelector(`input[value="${lettersPreference}"]`)?.focus();
+    $("lk-letters")?.querySelector("input:checked")?.focus();
 }
 // A phone or tablet without a keyboard: keyboard shortcuts are not mentioned.
 const TOUCH_ONLY = window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
@@ -445,6 +455,8 @@ function duplicateForm(deck) {
 }
 
 function renderHome() {
+    printSettings = null;
+    root.dataset.letters = currentLetters();
     show("home");
     const list =
         decks.length > 0
@@ -691,13 +703,20 @@ if (drop) {
 
 // ---------- practice setup ----------
 
+// Printing starts with every card, independent of the saved practice round.
+const layouts = [
+    { columns: 4, rows: 6 },
+    { columns: 3, rows: 5 },
+    { columns: 2, rows: 4 },
+];
+
 function setupForm(deck) {
     if (!deck) return null;
-    const p = normalizePractice(deck, deck.practice);
+    const p = normalizePractice(deck, printSettings ?? deck.practice);
     const chosen = new Set(p.cards);
     const readable = deck.cards.filter((c) => textOf(c));
     const form = h("form", { class: "lk-setup", id: "lk-setup", "aria-labelledby": "lk-setup-title" });
-    form.append(h("h2", { id: "lk-setup-title", text: `Oefenen met „${deck.name}"` }));
+    form.append(h("h2", { id: "lk-setup-title", text: deck.name }));
     if (readable.length === 0) {
         form.append(
             h("p", { class: "lk-empty", text: "Dit deck heeft nog geen kaarten met tekst. Voeg ze toe via Bewerk." }),
@@ -705,6 +724,15 @@ function setupForm(deck) {
         return form;
     }
 
+    form.append(
+        h(
+            "fieldset",
+            {},
+            h("legend", { text: "Wat wil je doen?" }),
+            radio("use", "practice", !printSettings, "Oefenen"),
+            radio("use", "print", !!printSettings, "Kaarten afdrukken"),
+        ),
+    );
     const cardsField = h("fieldset", { class: "lk-cards-field" }, h("legend", { text: "Welke kaarten?" }));
     const sections = cardsByGroup(deck)
         .map((s) => ({ ...s, cards: s.cards.filter((c) => textOf(c)) }))
@@ -770,13 +798,49 @@ function setupForm(deck) {
             h(
                 "div",
                 { class: "lk-sub" },
-                radio("together", "yes", p.together, "samen tonen"),
-                radio("together", "no", !p.together, "telkens één, willekeurig"),
+                radio("together", "yes", p.together, printSettings ? "samen op één kaart" : "samen tonen"),
+                radio(
+                    "together",
+                    "no",
+                    !p.together,
+                    printSettings ? "elke vorm op een aparte kaart" : "telkens één, willekeurig",
+                ),
             ),
         );
     }
     form.append(formsField);
     form.append(lettersField());
+
+    if (printSettings) {
+        const { layout } = printSettings;
+        const count = buildPrintCards(deck, p).length;
+        const pages = Math.ceil(count / (layout.columns * layout.rows));
+        form.append(
+            h(
+                "fieldset",
+                {},
+                h("legend", { text: "Kaarten per A4" }),
+                layouts.map(({ columns, rows }, i) =>
+                    radio(
+                        "layout",
+                        String(i),
+                        layouts[i] === layout,
+                        `${columns * rows} kaarten (${columns} × ${rows})`,
+                    ),
+                ),
+            ),
+            h("button", {
+                type: "submit",
+                class: "default-button primary",
+                icon: "i-printer",
+                disabled: !count,
+                text: count
+                    ? `Druk ${plural(count, "kaart", "kaarten")} af op ${plural(pages, "blad", "bladen")}`
+                    : "Kies kaarten en vormen met tekst",
+            }),
+        );
+        return form;
+    }
 
     const minutes = h("input", {
         type: "number",
@@ -832,18 +896,17 @@ function radio(name, value, checked, label) {
     return h("label", { class: "lk-check" }, radioInput(name, value, checked), h("span", { text: label }));
 }
 
-// Every change in the setup form updates the deck's remembered practice
-// settings, then redraws the form.
-async function updatePractice(change) {
+async function updateSelection(change) {
     const deck = deckById(selectedId);
     if (!deck) return;
-    const p = normalizePractice(deck, deck.practice);
+    const p = normalizePractice(deck, printSettings ?? deck.practice);
     change(p, deck);
-    deck.practice = practiceSettings(p);
+    if (printSettings) Object.assign(printSettings, practiceSettings(p));
+    else deck.practice = practiceSettings(p);
     const focusKey = document.activeElement?.dataset;
     $("lk-setup")?.replaceWith(setupForm(deck));
     restoreFocus(focusKey);
-    await saveDeck(deck);
+    if (!printSettings) await saveDeck(deck);
 }
 
 function restoreFocus(data) {
@@ -861,10 +924,21 @@ function restoreFocus(data) {
 els.home.addEventListener("change", (e) => {
     const t = e.target;
     if (!t.closest?.("#lk-setup")) return;
-    if (t.name === "letters") {
+    if (t.name === "use") {
+        say("");
+        const deck = deckById(selectedId);
+        printSettings = t.value === "print" ? { layout: layouts[0] } : null;
+        root.dataset.letters = currentLetters();
+        $("lk-setup").replaceWith(setupForm(deck));
+        $("lk-setup").querySelector("input[name=use]:checked").focus();
+    } else if (t.name === "layout") {
+        printSettings.layout = layouts[Number(t.value)];
+        $("lk-setup").replaceWith(setupForm(deckById(selectedId)));
+        $("lk-setup").querySelector("input[name=layout]:checked").focus();
+    } else if (t.name === "letters") {
         chooseLetters(t.value);
     } else if (t.dataset.group !== undefined) {
-        updatePractice((p, deck) => {
+        updateSelection((p, deck) => {
             const ids = deck.cards.filter((c) => (c.group ?? "") === t.dataset.group && textOf(c)).map((c) => c.id);
             const skip = new Set(p.skip);
             for (const id of ids) {
@@ -874,27 +948,28 @@ els.home.addEventListener("change", (e) => {
             p.skip = [...skip];
         });
     } else if (t.dataset.form !== undefined) {
-        updatePractice((p) => {
+        updateSelection((p) => {
             const set = new Set(p.forms);
             if (t.checked) set.add(t.dataset.form);
             else if (set.size > 1) set.delete(t.dataset.form);
             p.forms = [...set];
         });
     } else if (t.name === "together") {
-        updatePractice((p) => {
+        updateSelection((p) => {
             p.together = t.value === "yes";
         });
+        $("lk-setup").querySelector("input[name=together]:checked").focus();
     } else if (t.name === "mode") {
-        updatePractice((p) => {
+        updateSelection((p) => {
             p.mode = t.value;
         });
     } else if (t.id === "lk-minutes") {
-        updatePractice((p) => {
+        updateSelection((p) => {
             const m = Number(t.value);
             if (Number.isFinite(m) && m >= 0.5 && m <= 30) p.minutes = m;
         });
     } else if (t.id === "lk-shuffle") {
-        updatePractice((p) => {
+        updateSelection((p) => {
             p.shuffle = t.checked;
         });
     }
@@ -903,7 +978,7 @@ els.home.addEventListener("change", (e) => {
 els.home.addEventListener("click", (e) => {
     const pick = e.target.closest("[data-card]");
     if (pick) {
-        updatePractice((p) => {
+        updateSelection((p) => {
             const skip = new Set(p.skip);
             if (skip.has(pick.dataset.card)) skip.delete(pick.dataset.card);
             else skip.add(pick.dataset.card);
@@ -916,15 +991,71 @@ els.home.addEventListener("click", (e) => {
         const key = toggle.dataset.toggleGroup;
         if (openGroups.has(key)) openGroups.delete(key);
         else openGroups.add(key);
-        updatePractice(() => {});
+        updateSelection(() => {});
     }
 });
 
 els.home.addEventListener("submit", (e) => {
     if (e.target.id !== "lk-setup") return;
     e.preventDefault();
-    startPractice();
+    if (printSettings) printCards(deckById(selectedId), printSettings);
+    else startPractice();
 });
+
+// Keep the last row the same size even on a nearly empty page. Measure
+// in physical units with the chosen font, before opening the print dialog.
+async function printCards(deck, settings) {
+    const cards = buildPrintCards(deck, settings);
+    if (cards.length === 0) return;
+    const { columns, rows } = settings.layout;
+    const perPage = columns * rows;
+    const sheets = h("div", {
+        class: "lk lk-sheets",
+        "data-letters": root.dataset.letters,
+        "aria-hidden": "true",
+        style: `--columns: ${columns}; --rows: ${rows}`,
+    });
+    for (let i = 0; i < cards.length; i += perPage) {
+        sheets.append(
+            h(
+                "div",
+                { class: "print-page" },
+                cards.slice(i, i + perPage).map((forms) =>
+                    h(
+                        "div",
+                        { class: "lk-cut" },
+                        h(
+                            "div",
+                            {},
+                            forms.map((text) => h("span", { text })),
+                        ),
+                    ),
+                ),
+            ),
+        );
+    }
+    document.querySelector(".lk-sheets")?.remove();
+    document.body.append(sheets);
+    await document.fonts?.ready;
+    if (!sheets.isConnected) return;
+    // Batch reads and writes so a long deck only needs one layout per size.
+    const overflows = (face) => face.scrollHeight > face.clientHeight || face.scrollWidth > face.clientWidth;
+    let faces = [...sheets.querySelectorAll(".lk-cut > div")];
+    for (let size = 36; size >= 10; size -= 2) {
+        faces = faces.filter(overflows);
+        if (faces.length === 0) break;
+        for (const face of faces) face.style.fontSize = `${size}pt`;
+    }
+    if (faces.some(overflows)) {
+        sheets.remove();
+        say("De tekst past niet op de kaart. Kies minder kaarten per blad of minder vormen.", { error: true });
+        els.status.scrollIntoView({ block: "nearest" });
+        return;
+    }
+    say("");
+    window.addEventListener("afterprint", () => sheets.remove(), { once: true });
+    window.print();
+}
 
 // ---------- editor ----------
 

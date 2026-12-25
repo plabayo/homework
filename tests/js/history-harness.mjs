@@ -100,6 +100,7 @@ export const {
     partitionForHistoryView,
     pickWeighted,
     randomInt,
+    relativeDate,
     renderAllOutcomes,
     renderHistoryGroups,
     shuffle,

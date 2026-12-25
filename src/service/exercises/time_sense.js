@@ -88,7 +88,7 @@ function relativeDays(distance) {
 function dayParts() {
     const clues = [
         ["De zon komt op.", "De dag begint."],
-        ["De zon staat op haar hoogst.", "Tijd voor de lunch."],
+        ["De zon staat hoog. Het is tijd voor de lunch.", "De ochtend is net voorbij."],
         ["De zon gaat onder.", "Het wordt donker."],
         ["Het is donker. De avond is voorbij.", "Het is nog geen ochtend."],
     ];
@@ -138,10 +138,10 @@ const CHICKEN = ["ei", "kuiken", "kip"];
 
 function stories() {
     const stages = [
-        [PLANT, 0, 1, "Wat groeit er eerst uit het zaadje?"],
+        [PLANT, 0, 1, "Wat groeit eerst uit het zaadje?"],
         [PLANT, 1, 0, "Wat was het plantje eerst?"],
-        [PLANT, 1, 2, "Wat groeit er later aan het plantje?"],
-        [PLANT, 2, 1, "Wat zag je daartussen?", "Eerst een zaadje. Nu een bloem."],
+        [PLANT, 1, 2, "Wat groeit aan het plantje?"],
+        [PLANT, 2, 1, "Wat kwam ertussen?", "Eerst een zaadje. Nu een bloem."],
         [CHICKEN, 0, 1, "Wat zie je daarna?", "Het ei gaat open."],
         [CHICKEN, 1, 0, "Wat was er eerst?", "Nu zie je een kuiken."],
         [CHICKEN, 1, 2, "Wat wordt het kuiken later?"],
@@ -154,24 +154,20 @@ function stories() {
             { photo: pool[from] },
             pool[to],
             pool,
-            from === 2
-                ? "Denk aan de stap in het midden."
-                : from < to
-                  ? "Denk aan wat er daarna gebeurt."
-                  : "Denk terug. Hoe was het toen?",
+            from === 2 ? "Wat zie je in het midden?" : from < to ? "Wat komt daarna?" : "Wat kwam ervoor?",
         ),
     );
 }
 
 function durations() {
     const entries = [
-        ["Van nu tot morgen op dit uur.", 0, "Je slaapt één keer."],
-        ["Van deze ochtend tot morgen vroeg.", 0, "Hoe vaak slaap je dan?"],
+        ["Van nu tot morgen op dezelfde tijd.", 0, "Je slaapt één keer."],
+        ["De zon komt op. Je wacht tot ze weer opkomt.", 0, "Hoe vaak slaap je dan?"],
         ["Van maandag tot en met zondag.", 1, "Tel de dagen op je vingers."],
         ["Je slaapt 7 nachten op kamp.", 1, "Tel van maandag tot en met zondag."],
         ["Van 1 mei tot en met 31 mei.", 2, "Dit is heel mei."],
         ["Van 1 april tot en met 30 april.", 2, "Na 30 april komt 1 mei."],
-        ["Van je 6e tot je 7e verjaardag.", 3, "Hoe vaak ben je jarig?"],
+        ["Van je eerste tot je tweede verjaardag.", 3, "Denk aan je vorige verjaardag."],
         ["Van 1 januari tot en met 31 december.", 3, "Tel de maanden."],
     ];
     return entries.map(([context, i, hint]) =>
@@ -223,7 +219,7 @@ function calendar(items, noun) {
             const direction = before ? "vóór" : "na";
             return question(
                 "",
-                `${noun} komt vlak ${direction} ${item}?`,
+                `${noun} komt ${direction} ${item}?`,
                 { anchor: item, before },
                 cycle(items, i + step),
                 items,
@@ -435,6 +431,8 @@ function promptHtml(q, fill) {
         <p class="time-question">${escapeHtml(q.ask)}</p>`;
 }
 
+const POSITIONS = ["eerste", "tweede", "derde", "vierde", "vijfde", "zesde", "zevende"];
+
 function orderCards(q, review) {
     const growth = q.kind === "growthOrder";
     const labels = ["eerst", "dan", "laatst"];
@@ -445,7 +443,7 @@ function orderCards(q, review) {
     const cells = q.scene.order.map((word, i) => {
         const given = review || q.fixed?.[i];
         return `<div class="time-cell">
-            <span class="time-index">${growth ? labels[i] : i + 1}</span>
+            <span class="time-index">${growth ? labels[i] : POSITIONS[i]}</span>
             <div class="${given ? "time-given" : "time-slot"}">${given ? content(word) : ""}</div>
         </div>`;
     });
@@ -641,7 +639,7 @@ document.querySelector("#photo-sources").innerHTML = Object.entries(PHOTOS)
 
 function paperQuestion(q, mode) {
     if (q.scene.order) {
-        const cells = q.fixed.map((word, i) => `<span><small>${i + 1}</small>${escapeHtml(word ?? "")}</span>`);
+        const cells = q.fixed.map((word, i) => `<span><small>${POSITIONS[i]}</small>${escapeHtml(word ?? "")}</span>`);
         const words = q.options.map((word) => `<span>${escapeHtml(word)}</span>`).join("");
         return `<div class="time-bank-paper">${words}</div>
             <div class="time-paper-order">${cells.join("")}</div>`;

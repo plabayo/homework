@@ -956,3 +956,53 @@
 .lk-letters input:disabled + span {
     color: var(--muted);
 }
+
+/* The shared print-page supplies A4 sizing and page breaks. */
+.lk-sheets .print-page {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+    block-size: 296mm;
+    padding: 12mm;
+    color: black;
+}
+.lk-cut {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 3mm 5mm;
+    outline: 0.2mm dashed #888;
+}
+.lk-cut > div {
+    display: grid;
+    /* Keep a pair on one line. The fitting pass shrinks both forms together. */
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    place-content: safe center;
+    column-gap: 0.55em;
+    font: 400 38pt / 1.5 var(--lk-show);
+    text-align: center;
+}
+.lk-cut > div:has(:only-child),
+.lk-cut > div:has(:nth-child(3)) {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    row-gap: 0.15em;
+    overflow-wrap: normal;
+}
+@media screen {
+    .lk-sheets {
+        position: fixed;
+        inset: 0 auto auto 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+}
+@media print {
+    body:has(> .lk-sheets) > :not(.lk-sheets) {
+        display: none !important;
+    }
+    .lk-sheets {
+        display: block;
+    }
+}
